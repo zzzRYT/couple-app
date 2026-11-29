@@ -291,6 +291,10 @@ sections: 이 화면의 문구
 | `set.me.birthday.none` | 넣지 않음 | Not set | 未設定 | 신규 · EN·JA 초안 |
 | `set.me.birthday.clear` | 생일 지우기 | Remove birthday | 誕生日を削除 | 신규 · EN·JA 초안 (ND16) |
 | `set.me.birthday.partnerWait` | {name}님은 아직 생일을 넣지 않았어요. 둘 다 넣으면 서로 보여요. | {name} hasn't added a birthday yet. Once you both do, you'll see each other's. | {name}さんはまだ誕生日を入れていません。ふたりとも入れるとお互いに表示されます。 | 신규 · EN·JA 초안 |
+| `set.me.photo.choose` | 사진 고르기 | Choose photo | 写真を選ぶ | 신규 · EN·JA 초안 |
+| `set.me.photo.remove` | 사진 지우기 | Remove photo | 写真を削除 | 신규 · EN·JA 초안 |
+| `set.me.photo.failed` | 사진을 바꾸지 못했어요. 다시 해 주세요. | Couldn't change the photo. Please try again. | 写真を変更できませんでした。もう一度お試しください。 | 신규 · EN·JA 초안 |
+| `a11y.me.photo` | 프로필 사진 바꾸기 | Change profile photo | プロフィール写真を変更 | 신규 · EN·JA 초안 |
 | `set.section.us` | 우리 | Us | ふたり | 신규 · EN·JA 초안 |
 | `set.us.start` | 사귄 날 | Start date | 付き合った日 | 신규 · EN·JA 초안 |
 | `set.us.partner` | 상대 | Partner | 相手 | 신규 · EN·JA 초안 |
@@ -575,6 +579,16 @@ sections: 이 화면의 문구
 | `cal.delete.title` | 일정을 삭제할까요? | Delete this event? | 予定を削除しますか？ | 신규 · EN·JA 초안 |
 | `cal.gone.title` | 이미 삭제된 일정이에요 | This event was already deleted | この予定はすでに削除されています | 신규 · EN·JA 초안 |
 | `cal.gone.body` | {name}님이 삭제했어요. 달력으로 돌아갈게요. | {name} deleted it. Going back to the calendar. | {name}さんが削除しました。カレンダーに戻ります。 | 신규 · EN·JA 초안 |
+| `cal.comment.title` | 댓글 {n} | Comments {n} | コメント {n} | 신규 · EN·JA 초안 |
+| `cal.comment.count` | 댓글 {n} | {n} comments | コメント{n}件 | 신규 · EN·JA 초안 |
+| `cal.comment.empty` | 아직 댓글이 없어요 | No comments yet | まだコメントはありません | 신규 · EN·JA 초안 |
+| `cal.comment.ph` | 댓글 남기기 | Add a comment | コメントを書く | 신규 · EN·JA 초안 |
+| `cal.comment.send` | 댓글 보내기 | Send comment | コメントを送信 | 신규 · EN·JA 초안 |
+| `cal.comment.err.long` | 댓글은 200자까지 쓸 수 있어요 | Comments can be up to 200 characters | コメントは200文字までです | 신규 · EN·JA 초안 |
+| `cal.comment.err` | 댓글을 보내지 못했어요. 다시 시도해 주세요. | Couldn't send the comment. Please try again. | コメントを送信できませんでした。もう一度お試しください。 | 신규 · EN·JA 초안 |
+| `cal.comment.delete` | 댓글 삭제 | Delete comment | コメントを削除 | 신규 · EN·JA 초안 |
+| `cal.comment.delete.title` | 댓글을 삭제할까요? | Delete this comment? | コメントを削除しますか？ | 신규 · EN·JA 초안 |
+| `cal.comment.a11y` | {name}, {time}, {body} | {name}, {time}, {body} | {name}、{time}、{body} | 신규 · EN·JA 초안 |
 | `cal.notify.now` | 지금 시작해요 | Starting now | まもなく始まります | 신규 · EN·JA 초안 |
 | `cal.notify.min` | {n}분 후에 시작해요 | Starts in {n} minutes | {n}分後に始まります | 신규 · EN·JA 초안 |
 | `cal.notify.hour` | 1시간 후에 시작해요 | Starts in 1 hour | 1時間後に始まります | 신규 · EN·JA 초안 |
