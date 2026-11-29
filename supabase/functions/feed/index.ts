@@ -1,7 +1,7 @@
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { AppError, toResponse } from '../_shared/errors.ts';
 import { createHandler, defaultDeps, json, route, uuidParam, type Deps } from '../_shared/http.ts';
-import { reencodePhoto } from '../_shared/image.ts';
+import { reencodeFeedPhoto } from '../_shared/image.ts';
 import { serviceClient } from '../_shared/db.ts';
 import { HOME_COVER_BUCKET } from '../_shared/spaceStorage.ts';
 import { pageLimit, pageOf, parseCursor } from './page.ts';
@@ -50,7 +50,7 @@ function photoBytes(value: unknown): Uint8Array {
   try { return Uint8Array.from(atob(value), (char) => char.charCodeAt(0)); } catch { throw new AppError('COVER_INVALID_IMAGE'); }
 }
 
-export function feedHandler(deps: Deps, storage: FeedStorage, processImage = reencodePhoto) {
+export function feedHandler(deps: Deps, storage: FeedStorage, processImage = reencodeFeedPhoto) {
   /** The app never sees object paths: each post leaves with a short-lived signed URL instead. */
   async function withUrls(rows: PostRow[]) {
     const urls = await storage.signedUrls(rows.map((row) => row.path), SIGNED_TTL_SECONDS);
