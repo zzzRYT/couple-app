@@ -1,0 +1,20 @@
+appId: com.jinjinstar.aroom.dev
+---
+# Starts on the empty feed after `partner --post`; "연결됐어요" and the notification pre-prompt may be up first.
+- tapOn:
+    text: "시작하기"
+    optional: true
+- tapOn:
+    text: "알림 켜기|나중에"
+    optional: true
+- tapOn:
+    text: "허용|Allow"
+    optional: true
+- tapOn: "피드 탭.*"
+# Pull down to refresh; the partner's newest post leads the feed.
+- swipe:
+    start: 50%, 30%
+    end: 50%, 80%
+- extendedWaitUntil:
+    visible: "하루의 사진"
+    timeout: 20000

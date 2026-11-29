@@ -1,0 +1,9 @@
+appId: com.jinjinstar.aroom.dev
+---
+# Starts anywhere in the tabs. The calendar leads to the anniversaries list, a pushed screen with a back control.
+- tapOn: "달력 탭.*"
+- tapOn: "기념일 보기"
+- extendedWaitUntil:
+    visible: "다가오는 기념일|오늘"
+    timeout: 20000
+- assertVisible: "뒤로"

@@ -1,0 +1,12 @@
+appId: com.jinjinstar.aroom.dev
+---
+# Starts anywhere in the tabs with the partner's posts made today. Opens the calendar, where today carries its anniversary and its feed posts.
+- tapOn: "달력 탭.*"
+- extendedWaitUntil:
+    visible: "기념일 보기"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "하루의 사진, 바다 보러 간 날"
+    direction: DOWN
+    timeout: 30000
+    speed: 30

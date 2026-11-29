@@ -1,0 +1,8 @@
+appId: com.jinjinstar.aroom.dev
+---
+# Continues from feed-calendar. A day's post opens the feed tab on that post, with the way back to the newest.
+- tapOn: "하루의 사진, 바다 보러 간 날"
+- extendedWaitUntil:
+    visible: "최신 글 보기"
+    timeout: 20000
+- assertVisible: "하루의 사진"
