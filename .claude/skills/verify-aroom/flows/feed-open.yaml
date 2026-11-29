@@ -1,0 +1,7 @@
+appId: com.jinjinstar.aroom.dev
+---
+# Starts on home after home-dday. Opens the feed from the home header and stops on the empty feed.
+- tapOn: "피드 열기"
+- extendedWaitUntil:
+    visible: "아직 올린 사진이 없어요"
+    timeout: 20000
