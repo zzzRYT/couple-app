@@ -8,7 +8,7 @@ import { useAppColor } from '../../theme/useAppColor';
 const tabIcons = {
   home: { default: require('../../../assets/tabs/home.png'), selected: require('../../../assets/tabs/home-selected.png') },
   calendar: { default: require('../../../assets/tabs/calendar.png'), selected: require('../../../assets/tabs/calendar-selected.png') },
-  anniversaries: { default: require('../../../assets/tabs/anniversaries.png'), selected: require('../../../assets/tabs/anniversaries-selected.png') },
+  feed: { default: require('../../../assets/tabs/feed.png'), selected: require('../../../assets/tabs/feed-selected.png') },
   settings: { default: require('../../../assets/tabs/settings.png'), selected: require('../../../assets/tabs/settings-selected.png') },
 };
 /* eslint-enable @typescript-eslint/no-require-imports */
@@ -22,7 +22,7 @@ export default function TabLayout() {
     <NativeTabs tintColor={color.primary} iconColor={color.text2} labelStyle={{ color: color.text2 }}>
       <NativeTabs.Trigger name="home" accessibilityLabel={label('tab.home', 1, path === '/home')}><NativeTabs.Trigger.Label>{t('tab.home')}</NativeTabs.Trigger.Label><NativeTabs.Trigger.Icon src={tabIcons.home} renderingMode="template" drawable="home" /></NativeTabs.Trigger>
       <NativeTabs.Trigger name="calendar/index" accessibilityLabel={label('tab.cal', 2, path.startsWith('/calendar'))}><NativeTabs.Trigger.Label>{t('tab.cal')}</NativeTabs.Trigger.Label><NativeTabs.Trigger.Icon src={tabIcons.calendar} renderingMode="template" drawable="calendar" /></NativeTabs.Trigger>
-      <NativeTabs.Trigger name="anniversaries/index" accessibilityLabel={label('tab.anniv', 3, path.startsWith('/anniversaries'))}><NativeTabs.Trigger.Label>{t('tab.anniv')}</NativeTabs.Trigger.Label><NativeTabs.Trigger.Icon src={tabIcons.anniversaries} renderingMode="template" drawable="favorite" /></NativeTabs.Trigger>
+      <NativeTabs.Trigger name="feed" accessibilityLabel={label('feed.title', 3, path === '/feed')}><NativeTabs.Trigger.Label>{t('feed.title')}</NativeTabs.Trigger.Label><NativeTabs.Trigger.Icon src={tabIcons.feed} renderingMode="template" drawable="photo_library" /></NativeTabs.Trigger>
       <NativeTabs.Trigger name="settings/index" accessibilityLabel={label('tab.settings', 4, path.startsWith('/settings'))}><NativeTabs.Trigger.Label>{t('tab.settings')}</NativeTabs.Trigger.Label><NativeTabs.Trigger.Icon src={tabIcons.settings} renderingMode="template" drawable="settings" /></NativeTabs.Trigger>
     </NativeTabs>
   );

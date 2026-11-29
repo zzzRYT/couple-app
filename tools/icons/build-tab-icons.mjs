@@ -12,7 +12,8 @@ const glyphs = {
   home: '<path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',
   // From the V0-13 board (design/canvas/project/V0-13-calendar.dc.html).
   calendar: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>',
-  anniversaries: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M12 18s-3-1.9-3-3.8a1.5 1.5 0 0 1 3-.6 1.5 1.5 0 0 1 3 .6c0 1.9-3 3.8-3 3.8z"/>',
+  // The app's `image` line icon (apps/mobile/src/ui/Icon.tsx) with the tab glyphs' rounded frame; no board draws a feed tab yet.
+  feed: '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M3.5 16l5.5-5 4.5 4 2.5-2.5 4.5 4"/><circle cx="15.5" cy="9.5" r="1.3"/>',
   settings: '<path d="M10.3 2.8h3.4l.5 2.2a7.4 7.4 0 0 1 1.7 1l2.1-.8 1.7 3-1.6 1.6a7.5 7.5 0 0 1 0 2l1.6 1.6-1.7 3-2.1-.8a7.4 7.4 0 0 1-1.7 1l-.5 2.2h-3.4l-.5-2.2a7.4 7.4 0 0 1-1.7-1l-2.1.8-1.7-3 1.6-1.6a7.5 7.5 0 0 1 0-2L4.3 8.2l1.7-3 2.1.8a7.4 7.4 0 0 1 1.7-1z"/><circle cx="12" cy="11" r="3"/>',
 };
 const variants = { '': 2, '-selected': 2.2 };

@@ -1,0 +1,109 @@
+import { Alert } from 'react-native';
+import { act, fireEvent, waitFor } from '@testing-library/react-native';
+import type { FeedPost } from '../../../lib/client';
+import { ME, PARTNER } from '../../../test/fixtures';
+import { renderWithI18n } from '../../../test/render';
+import { FeedScreen } from '../FeedScreen';
+import type { FeedState } from '../model';
+
+const post = (id: string, overrides: Partial<FeedPost> = {}): FeedPost => ({ id, authorId: PARTNER, caption: '바다 보러 간 날', photoUrl: `https://example.invalid/${id}.jpg`, width: 1080, height: 1350, createdAt: '2026-11-28T03:00:00Z', likeCount: 1, likedByMe: false, commentCount: 2, ...overrides });
+const photo = { uri: 'file:///picked.jpg', base64: 'AAAA', width: 1080, height: 1350 };
+function setup(state: FeedState, overrides: Partial<Parameters<typeof FeedScreen>[0]> = {}) {
+  const props = {
+    state, me: ME, nameOf: (id: string | null) => id === ME ? '나리' : '도담', timeZone: 'Asia/Seoul', offline: false, syncedAt: null,
+    onRefresh: jest.fn(), onMore: jest.fn(), onLike: jest.fn(async () => {}), onDelete: jest.fn(async () => {}), onPhotoError: jest.fn(),
+    pick: jest.fn(async () => photo), onPost: jest.fn(async () => {}), onCommentCount: jest.fn(),
+    comments: { load: jest.fn(async () => [{ id: 'c1', authorId: ME, body: '또 가자', createdAt: '2026-11-28T04:00:00Z' }]), add: jest.fn(async (_post: string, body: string) => ({ id: 'c2', authorId: ME, body, createdAt: '2026-11-28T05:00:00Z' })), remove: jest.fn(async () => {}) },
+    ...overrides,
+  };
+  return { props, render: () => renderWithI18n(<FeedScreen {...props} />) };
+}
+
+it('V0-F20-AC-10 an error offers a retry', async () => {
+  const { props, render } = setup({ status: 'error', posts: [], next: null });
+  const screen = await render();
+  await fireEvent.press(screen.getByText(screen.t('common.retry')));
+  expect(props.onRefresh).toHaveBeenCalled();
+});
+
+it('V0-F20-AC-10 an empty feed invites the first photo, and loading shows neither', async () => {
+  const empty = await setup({ status: 'ready', posts: [], next: null }).render();
+  expect(empty.getByText(empty.t('feed.empty.title'))).toBeTruthy();
+  await empty.unmount();
+  const loading = await setup({ status: 'loading', posts: [], next: null }).render();
+  expect(loading.queryByText(loading.t('feed.empty.title'))).toBeNull();
+});
+
+it('V0-F20-AC-05 V0-F20-AC-06 draws a card at its reserved height; the heart toggles and a double tap only likes', async () => {
+  const { props, render } = setup({ status: 'ready', posts: [post('a'), post('b', { authorId: ME, likedByMe: true })], next: null });
+  const screen = await render();
+  const photos = screen.getAllByLabelText(screen.t('feed.photo.a11y', { name: '도담' }));
+  // The 750pt test window less 20pt gutters: a 4:5 photo reserves 710 x 888 before it loads.
+  expect(photos[0]!.props.style).toMatchObject({ width: 710, height: 888 });
+  expect(screen.getByText(screen.t('feed.end'))).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText(screen.t('feed.like')));
+  expect(props.onLike).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'a' }), true);
+  await fireEvent.press(screen.getByLabelText(screen.t('feed.unlike')));
+  expect(props.onLike).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'b' }), false);
+  jest.mocked(props.onLike).mockClear();
+  const mine = screen.getByLabelText(screen.t('feed.photo.a11y', { name: '나리' }));
+  await fireEvent.press(mine);
+  await fireEvent.press(mine);
+  expect(props.onLike).not.toHaveBeenCalled();
+  await fireEvent.press(photos[0]!);
+  await fireEvent.press(photos[0]!);
+  expect(props.onLike).toHaveBeenCalledTimes(1);
+  expect(props.onLike).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'a' }), true);
+});
+
+it('V0-F20-AC-08 only the writer sees delete, and it asks before deleting', async () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  const { props, render } = setup({ status: 'ready', posts: [post('a'), post('b', { authorId: ME })], next: 'cursor' });
+  const screen = await render();
+  expect(screen.getAllByLabelText(screen.t('feed.delete'))).toHaveLength(1);
+  expect(screen.queryByText(screen.t('feed.end'))).toBeNull();
+  await fireEvent.press(screen.getByLabelText(screen.t('feed.delete')));
+  expect(props.onDelete).not.toHaveBeenCalled();
+  const buttons = alert.mock.calls[0]![2]!;
+  await act(async () => { buttons[1]!.onPress!(); });
+  expect(props.onDelete).toHaveBeenCalledWith(expect.objectContaining({ id: 'b' }));
+  alert.mockRestore();
+});
+
+it('V0-F20-AC-02 posts the picked photo with its trimmed caption and keeps the sheet open on failure', async () => {
+  const onPost = jest.fn<Promise<void>, [typeof photo, string]>().mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(undefined);
+  const { render } = setup({ status: 'ready', posts: [], next: null }, { onPost });
+  const screen = await render();
+  await fireEvent.press(screen.getByText(screen.t('feed.empty.cta')));
+  const field = await screen.findByPlaceholderText(screen.t('feed.compose.ph'));
+  await fireEvent.changeText(field, '  첫 사진  ');
+  const send = () => fireEvent.press(screen.getAllByText(screen.t('feed.new')).at(-1)!);
+  await send();
+  expect(await screen.findByText(screen.t('feed.compose.err'))).toBeTruthy();
+  await send();
+  await waitFor(() => expect(screen.queryByPlaceholderText(screen.t('feed.compose.ph'))).toBeNull());
+  expect(onPost).toHaveBeenLastCalledWith(photo, '첫 사진');
+});
+
+it('V0-F20-AC-07 opens the thread, adds a comment and counts it', async () => {
+  const { props, render } = setup({ status: 'ready', posts: [post('a')], next: null });
+  const screen = await render();
+  await fireEvent.press(screen.getByLabelText(screen.t('feed.comments', { n: 2 })));
+  expect(await screen.findByText('또 가자')).toBeTruthy();
+  await fireEvent.changeText(screen.getByPlaceholderText(screen.t('feed.comment.ph')), ' 좋아 ');
+  await fireEvent.press(screen.getByLabelText(screen.t('feed.comment.send')));
+  expect(await screen.findByText('좋아')).toBeTruthy();
+  expect(props.comments.add).toHaveBeenCalledWith('a', '좋아');
+  expect(props.onCommentCount).toHaveBeenCalledWith('a', 1);
+});
+
+it('V0-F20-AC-01 V0-F20-AC-11 the feed tab has no back control, and a feed opened on an older post offers the newest posts', async () => {
+  const onLatest = jest.fn();
+  const anchored = await setup({ status: 'ready', posts: [post('a')], next: null }, { onLatest }).render();
+  expect(anchored.queryByTestId('screen-back')).toBeNull();
+  await fireEvent.press(anchored.getByText(anchored.t('feed.latest')));
+  expect(onLatest).toHaveBeenCalled();
+  await anchored.unmount();
+  const newest = await setup({ status: 'ready', posts: [post('a')], next: null }).render();
+  expect(newest.queryByText(newest.t('feed.latest'))).toBeNull();
+});
