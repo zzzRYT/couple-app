@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Alert, FlatList, Image, RefreshControl, View, useWindowDimensions } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { FeedPost } from '../../lib/client';
@@ -26,13 +26,15 @@ export function FeedScreen({ state, me, nameOf, timeZone, offline, syncedAt, onB
   const [photo, setPhoto] = useState<PickedPhoto | null>(null); const [caption, setCaption] = useState(''); const [posting, setPosting] = useState(false); const [postFailed, setPostFailed] = useState(false);
   const [openPost, setOpenPost] = useState<string | null>(null); const [notice, setNotice] = useState<Notice | null>(null);
   const hideNotice = useCallback(() => setNotice(null), []);
+  const list = useRef<FlatList<FeedPost>>(null);
   const start = async () => {
     try { const picked = await pick(); if (picked) { setCaption(''); setPostFailed(false); setPhoto(picked); } } catch { setNotice('feed.pick.err'); }
   };
   const send = async () => {
     if (!photo) return;
     setPosting(true); setPostFailed(false);
-    try { await onPost(photo, caption.trim()); setPhoto(null); } catch { setPostFailed(true); } finally { setPosting(false); }
+    // The new post leads the feed, so the list goes back to the top to show it.
+    try { await onPost(photo, caption.trim()); setPhoto(null); list.current?.scrollToOffset({ offset: 0, animated: false }); } catch { setPostFailed(true); } finally { setPosting(false); }
   };
   const like = useCallback((post: FeedPost, liked: boolean) => { onLike(post, liked).catch(() => setNotice('feed.like.err')); }, [onLike]);
   const openComments = useCallback((post: FeedPost) => setOpenPost(post.id), []);
@@ -49,7 +51,7 @@ export function FeedScreen({ state, me, nameOf, timeZone, offline, syncedAt, onB
     {offline && <OfflineBand syncedAt={syncedAt} />}
     {state.status === 'loading' && <Skeleton label={t('state.loading')} height={width} />}
     {state.status === 'error' && <Banner kind="danger" text={t('feed.error.title')} body={t('state.error.body')} action={{ label: t('common.retry'), onPress: onRefresh }} />}
-    {state.status !== 'loading' && state.status !== 'error' && <FlatList data={state.posts} keyExtractor={(post) => post.id} renderItem={renderItem} style={{ flex: 1 }}
+    {state.status !== 'loading' && state.status !== 'error' && <FlatList ref={list} data={state.posts} keyExtractor={(post) => post.id} renderItem={renderItem} style={{ flex: 1 }}
       // A card is about a screen tall: a short window keeps few photos decoded, and the next page is asked for two screens early.
       initialNumToRender={3} maxToRenderPerBatch={3} windowSize={7} onEndReachedThreshold={2} onEndReached={onMore}
       refreshControl={<RefreshControl refreshing={state.status === 'refreshing'} onRefresh={onRefresh} />} showsVerticalScrollIndicator={false}
