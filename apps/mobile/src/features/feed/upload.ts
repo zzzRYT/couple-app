@@ -1,4 +1,4 @@
-import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { uploadPlan } from './model';
 
@@ -9,7 +9,10 @@ export async function pickPhoto(): Promise<PickedPhoto | null> {
   const asset = result.canceled ? undefined : result.assets[0];
   if (!asset) return null;
   const plan = uploadPlan(asset.width, asset.height);
-  const photo = await manipulateAsync(asset.uri, [...(plan.crop ? [{ crop: plan.crop }] : []), ...(plan.resize ? [{ resize: plan.resize }] : [])], { compress: 0.8, format: SaveFormat.JPEG, base64: true });
+  const context = ImageManipulator.manipulate(asset.uri);
+  if (plan.crop) context.crop(plan.crop);
+  if (plan.resize) context.resize(plan.resize);
+  const photo = await (await context.renderAsync()).saveAsync({ format: SaveFormat.JPEG, compress: 0.8, base64: true });
   if (!photo.base64) throw new Error('COVER_INVALID_IMAGE');
   return { uri: photo.uri, base64: photo.base64, width: photo.width, height: photo.height };
 }

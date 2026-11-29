@@ -6,6 +6,7 @@ import { V1_FEATURES } from '../config/features';
 import { FeedScreen } from '../features/feed/FeedScreen';
 import { canLoadMore, feedReducer, initialFeed, PAGE_SIZE, RELOAD_MAX } from '../features/feed/model';
 import { pickPhoto, type PickedPhoto } from '../features/feed/upload';
+import { useProfiles } from '../features/space/profiles';
 import { useSpace } from '../features/space/SpaceContext';
 import { useApp } from '../lib/AppContext';
 import type { FeedPost } from '../lib/client';
@@ -16,7 +17,7 @@ import { Screen, Skeleton } from '../ui/components';
 /** Signed photo URLs last five minutes; a photo that fails after this long is taken as expired, not broken. */
 const URL_REFRESH_MS = 4 * 60 * 1000;
 export default function FeedRoute() {
-  const { client } = useApp(); const { state: space, spaceId } = useSpace(); const { t } = useTranslation();
+  const { client } = useApp(); const { state: space, spaceId } = useSpace(); const { t } = useTranslation(); const profiles = useProfiles();
   const [feed, dispatch] = useReducer(feedReducer, initialFeed);
   const latest = useRef(feed); latest.current = feed;
   const busy = useRef(false); const loadedAt = useRef(0); const likes = useRef(serialQueue()).current; const postKey = useRef<{ uri: string; key: string } | null>(null);
@@ -62,10 +63,8 @@ export default function FeedRoute() {
     remove: (postId: string, commentId: string) => client.deleteFeedComment(spaceId!, postId, commentId),
   }), [client, spaceId]);
   const commentCount = useCallback((id: string, delta: number) => dispatch({ type: 'commented', id, delta }), []);
-  const me = snapshot?.me.userId ?? '';
-  const myName = snapshot?.me.displayName ?? t('cal.by.me');
-  const partnerName = snapshot?.members.find((member) => member.userId !== me)?.displayName ?? t('home.pending.partner');
-  const nameOf = useCallback((authorId: string | null) => authorId === me ? myName : partnerName, [me, myName, partnerName]);
+  const me = profiles?.me.userId ?? '';
+  const nameOf = useCallback((authorId: string | null) => (authorId === profiles?.me.userId ? profiles.me.name : profiles?.partner.name) ?? '', [profiles]);
   if (!V1_FEATURES.feed) return <Redirect href="/home" />;
   if (!snapshot || !spaceId) return <Screen onBack={() => router.back()}><Skeleton label={t('state.loading')} height={72} /></Screen>;
   return <FeedScreen state={feed} me={me} nameOf={nameOf} timeZone={snapshot.space.timeZone} offline={space.offline} syncedAt={space.lastSyncedAt}
