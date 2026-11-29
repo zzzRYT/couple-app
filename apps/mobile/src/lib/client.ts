@@ -22,6 +22,10 @@ export type Snapshot = {
   promptSession: PromptSession | null; catalogVersion: number | string; serverTime: string; members: { userId: string; aiConsentState: 'not_given' | 'granted' | 'revoked'; displayName: string | null; birthday: Birthday | null; hasBirthday: boolean }[]; me: { userId: string; displayName: string | null; birthday: (Birthday & { year: number | null }) | null }; anniversaries: CustomAnniversary[]; events: CalendarEvent[];
 };
 export type HomeCover = { status: 'none' | 'ready'; version: number; signedUrl?: string; signedUrlExpiresAt?: string; crop?: { x: number; y: number; width: number; height: number }; uploadedBy: string | null; updatedAt: string | null };
+/** `photoUrl` is a signed URL that expires within minutes; `next` is the cursor of the following page, null at the end. */
+export type FeedPost = { id: string; authorId: string | null; caption: string; photoUrl: string; width: number; height: number; createdAt: string; likeCount: number; likedByMe: boolean; commentCount: number };
+export type FeedPage = { posts: FeedPost[]; next: string | null };
+export type FeedComment = { id: string; authorId: string | null; body: string; createdAt: string };
 export type MySpace = { active: { spaceId: string } | null; ended: { kind: 'ended' | 'disconnect' | 'account_deleted'; by: 'me' | 'partner'; at: string } | null };
 export type Preview = { previewId: string; sceneDocument: SceneDocument; roomPresentation: RoomPresentation; roomThemeDocument: RoomThemeDocument; expiresAt: string; baseVersion?: number; placed?: number; requested?: number };
 export type MilestoneItem = { key: string; kind: 'day' | 'anniversary'; milestoneDate: string; days?: number | null; anniversaryN?: number | null };
@@ -78,6 +82,13 @@ export function createClient(api: Api) {
     homeCoverUploadUrl: (spaceId: string, contentType: string, byteSize: number) => api.json<{ uploadId: string; uploadUrl: string; expiresAt: string }>(routes.homeCoverUploadUrl(spaceId), { method: 'POST', body: { contentType, byteSize }, keyInBody: true }),
     finishHomeCoverUpload: (spaceId: string, uploadId: string, crop: { x: number; y: number; width: number; height: number }) => api.json<HomeCover>(routes.homeCover(spaceId), { method: 'PUT', body: { uploadId, crop }, keyInBody: true }),
     removeHomeCover: (spaceId: string) => api.json<void>(routes.homeCover(spaceId), { method: 'DELETE', body: {}, keyInBody: true }),
+    feedPosts: (spaceId: string, limit: number, before?: string | null) => api.json<FeedPage>(routes.feedPosts(spaceId, limit, before)),
+    createFeedPost: (spaceId: string, image: string, caption: string, idempotencyKey: string) => api.json<FeedPost>(routes.feedPosts(spaceId), { method: 'POST', body: { image, caption }, idempotencyKey, timeoutMs: 60_000 }),
+    deleteFeedPost: (spaceId: string, postId: string) => api.json<void>(routes.feedPost(spaceId, postId), { method: 'DELETE' }),
+    setFeedLike: (spaceId: string, postId: string, liked: boolean) => api.json<{ likeCount: number; likedByMe: boolean }>(routes.feedLike(spaceId, postId), { method: liked ? 'PUT' : 'DELETE' }),
+    feedComments: (spaceId: string, postId: string) => api.json<{ comments: FeedComment[] }>(routes.feedComments(spaceId, postId)),
+    createFeedComment: (spaceId: string, postId: string, body: string, idempotencyKey: string) => api.json<FeedComment>(routes.feedComments(spaceId, postId), { method: 'POST', body: { body }, idempotencyKey }),
+    deleteFeedComment: (spaceId: string, postId: string, commentId: string) => api.json<void>(routes.feedComment(spaceId, postId, commentId), { method: 'DELETE' }),
     /** No automatic retry: a resent request after acceptance only meets a revoked session. */
     deleteAccount: (reauth: Reauth) => api.json<{ state: 'requested' }>(routes.deleteAccount(), { method: 'POST', body: { confirm: true, reauth }, retries: 0 }),
     storeAppleToken: (authorizationCode: string) => api.json<{ stored: boolean }>(routes.appleToken(), { method: 'POST', body: { authorizationCode }, retries: 0 }),

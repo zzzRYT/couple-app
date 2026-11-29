@@ -12,6 +12,7 @@ import { formattedMonthDay } from '../../features/anniversaries/format';
 import { usePassword } from '../../features/auth/PasswordContext';
 import { SetPasswordSheet } from '../../features/auth/SetPasswordFlow';
 import { Wordmark } from '../../ui/Wordmark';
+import { V1_FEATURES } from '../../config/features';
 export default function HomeRoute() {
   const { client, userId } = useApp();
   const { shouldPrompt, markPromptSeen } = usePassword();
@@ -50,7 +51,7 @@ export default function HomeRoute() {
   const shownEdit = errorShown ? null : partnerEdited;
   useEffect(() => { if (shownEdit) void SecureStore.setItemAsync(shownEdit.key, shownEdit.changedAt); }, [shownEdit]);
   return <>
-    {errorShown ? <V0Error offline={!failed} title={<Wordmark />} retry={() => void refresh()} /> : <V0HomeScreen state={state} now={now} onRefresh={() => void refresh()} onAnniversaries={() => router.navigate('/anniversaries')} onOpenInvite={(reissue) => router.push(reissue ? { pathname: '/invite', params: { reissue: '1' } } : '/invite')} onHaveCode={() => router.push('/connect-code')} celebration={milestone.celebration} closedMilestoneKey={milestone.preset && !milestone.celebration ? milestone.preset.key : null} onSeen={() => { if (milestone.celebration) void milestone.seen(milestone.celebration); }} partnerEdited={shownEdit?.text} onHidePartnerEdited={hidePartnerEdited} seenKeys={seenKeys} seenReady={seenReady} onLocalSeen={(key) => { if (!seenKey) return; const next = [...seenKeys.filter((entry) => entry !== key), key].slice(-50); setSeenKeys(next); void SecureStore.setItemAsync(seenKey, JSON.stringify(next)); }} onOccurrence={(item) => router.push({ pathname: '/anniversary/[key]', params: { key: encodeURIComponent(item.key) } })} />}
+    {errorShown ? <V0Error offline={!failed} title={<Wordmark />} retry={() => void refresh()} /> : <V0HomeScreen state={state} now={now} onRefresh={() => void refresh()} onAnniversaries={() => router.navigate('/anniversaries')} onOpenInvite={(reissue) => router.push(reissue ? { pathname: '/invite', params: { reissue: '1' } } : '/invite')} onHaveCode={() => router.push('/connect-code')} onFeed={V1_FEATURES.feed ? () => router.push('/feed') : undefined} celebration={milestone.celebration} closedMilestoneKey={milestone.preset && !milestone.celebration ? milestone.preset.key : null} onSeen={() => { if (milestone.celebration) void milestone.seen(milestone.celebration); }} partnerEdited={shownEdit?.text} onHidePartnerEdited={hidePartnerEdited} seenKeys={seenKeys} seenReady={seenReady} onLocalSeen={(key) => { if (!seenKey) return; const next = [...seenKeys.filter((entry) => entry !== key), key].slice(-50); setSeenKeys(next); void SecureStore.setItemAsync(seenKey, JSON.stringify(next)); }} onOccurrence={(item) => router.push({ pathname: '/anniversary/[key]', params: { key: encodeURIComponent(item.key) } })} />}
     <SetPasswordSheet visible={!!shouldPrompt} onLater={() => void markPromptSeen()} onCreate={() => { void markPromptSeen(); router.push('/settings/set-password'); }} />
   </>;
 }

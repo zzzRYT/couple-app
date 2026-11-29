@@ -32,6 +32,11 @@ export const routes = {
   milestonePreview: (spaceId: string, sessionId: string) => `milestones/spaces/${spaceId}/prompt-session/${sessionId}/milestone-preview`,
   homeCover: (spaceId: string) => `home-cover/spaces/${spaceId}/home-cover`,
   homeCoverUploadUrl: (spaceId: string) => `home-cover/spaces/${spaceId}/home-cover/upload-url`,
+  feedPosts: (spaceId: string, limit?: number, before?: string | null) => `feed/spaces/${spaceId}/posts${limit ? `?limit=${limit}${before ? `&before=${encodeURIComponent(before)}` : ''}` : ''}`,
+  feedPost: (spaceId: string, postId: string) => `feed/spaces/${spaceId}/posts/${postId}`,
+  feedLike: (spaceId: string, postId: string) => `feed/spaces/${spaceId}/posts/${postId}/like`,
+  feedComments: (spaceId: string, postId: string) => `feed/spaces/${spaceId}/posts/${postId}/comments`,
+  feedComment: (spaceId: string, postId: string, commentId: string) => `feed/spaces/${spaceId}/posts/${postId}/comments/${commentId}`,
   /** `POST /account/deletion`, the body-safe alias of `DELETE /account`. */
   deleteAccount: () => 'account/account/deletion',
   appleToken: () => 'account/account/apple-token',
