@@ -52,3 +52,17 @@ export async function reencodeCover(input: Uint8Array, crop: Crop): Promise<Proc
     throw new Error('COVER_INVALID_IMAGE');
   }
 }
+
+export const PHOTO_MAX_WIDTH = 1080;
+/** Decode, bound the width, and encode a fresh JPEG; like the cover, the pixel-only output carries no EXIF or location. */
+export async function reencodePhoto(input: Uint8Array): Promise<ProcessedImage> {
+  const header = inspectCoverHeader(input);
+  if (!header || header.width < 1 || header.height < 1 || header.width * header.height > MAX_PIXELS) throw new Error('COVER_INVALID_IMAGE');
+  try {
+    const image = await Image.decode(input);
+    if (image.width > PHOTO_MAX_WIDTH) image.resize(PHOTO_MAX_WIDTH, Image.RESIZE_AUTO);
+    return { bytes: await image.encodeJPEG(85), width: image.width, height: image.height };
+  } catch {
+    throw new Error('COVER_INVALID_IMAGE');
+  }
+}
