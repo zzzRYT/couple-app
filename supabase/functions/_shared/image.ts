@@ -69,3 +69,18 @@ export async function reencodeProfilePhoto(input: Uint8Array): Promise<Uint8Arra
     throw new Error('PHOTO_INVALID_IMAGE');
   }
 }
+
+const FEED_PHOTO_MAX_WIDTH = 1080;
+/** Bounds a feed JPEG to 1080px wide and encodes it fresh; like the cover, re-encoding drops EXIF/GPS from the upload. */
+export async function reencodeFeedPhoto(input: Uint8Array): Promise<ProcessedImage> {
+  const header = inspectCoverHeader(input);
+  if (header?.format !== 'image/jpeg' || header.width < 1 || header.height < 1 || header.width * header.height > MAX_PIXELS) throw new Error('PHOTO_INVALID_IMAGE');
+  try {
+    const image = await Image.decode(input);
+    if (image.width !== header.width || image.height !== header.height) throw new Error('PHOTO_INVALID_IMAGE');
+    if (image.width > FEED_PHOTO_MAX_WIDTH) image.resize(FEED_PHOTO_MAX_WIDTH, Image.RESIZE_AUTO);
+    return { bytes: await image.encodeJPEG(85), width: image.width, height: image.height };
+  } catch {
+    throw new Error('PHOTO_INVALID_IMAGE');
+  }
+}

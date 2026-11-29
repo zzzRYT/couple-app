@@ -206,15 +206,16 @@ async function session(args) {
 
 /**
  * A second test user joins the last session's space through the app's own invitation and profile endpoints, then
- * optionally writes calendar events (each `--comment` after an `--event` comments on it) as that partner, so a proof can show both partners' entries on one device.
+ * optionally writes calendar events (each `--comment` after an `--event` comments on it) and feed posts (`--post`) as that partner, so a proof can show both partners' entries on one device.
  */
 async function partner(args) {
   const owner = state().users.findLast((user) => user.spaceId);
   if (!owner) throw new Error('No session with a space; run session --space DATE first');
   const name = args.includes('--name') ? args[args.indexOf('--name') + 1] : '하루';
-  const events = [];
+  const events = [], posts = [];
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--event') events.push({ event: args[++i], comments: [] });
+    else if (args[i] === '--post') posts.push(args[++i]);
     else if (args[i] === '--comment') {
       if (!events.length) throw new Error('--comment follows the --event it comments on');
       events.at(-1).comments.push(args[++i]);
@@ -247,6 +248,13 @@ async function partner(args) {
       if (comment.status !== 201) throw new Error(`partner comment: ${comment.status} ${JSON.stringify(comment.json)}`);
       console.log(`Partner comment on "${title}": ${body}`);
     }
+  }
+  for (const post of posts) {
+    const [file, caption = ''] = (post ?? '').split('|');
+    if (!file) throw new Error('--post needs "<jpeg path>|caption"');
+    const made = await api('POST', `/functions/v1/feed/spaces/${owner.spaceId}/posts`, publishable, tokens.access_token, { image: readFileSync(file).toString('base64'), caption });
+    if (made.status !== 201) throw new Error(`partner post: ${made.status} ${JSON.stringify(made.json)}`);
+    console.log(`Partner post "${caption}" ${made.json.width}x${made.json.height}`);
   }
   console.log(`Partner ${name} (${user.email}) joined space ${owner.spaceId}`);
 }
@@ -319,8 +327,8 @@ const USAGE = `usage: aroom.mjs <command>
   launch [--fresh]           create/boot the verification simulator, install and start the app (--fresh: empty app data)
   session [--space DATE] [--no-open]
                              new test user on Aroom-dev (optionally with a space), signed in through the auth-callback link
-  partner [--name NAME] [--photo JPEG] [--event "title|YYYY-MM-DD|HH:MM|alert|together|me|partner" [--comment TEXT]...]...
-                             second test user joins the last session's space (invitation + profile), optionally setting a photo and writing events
+  partner [--name NAME] [--photo JPEG] [--event "title|YYYY-MM-DD|HH:MM|alert|together|me|partner" [--comment TEXT]...]... [--post "JPEG|caption"]...
+                             second test user joins the last session's space (invitation + profile), optionally setting a photo and writing events and feed posts
   drive <flow>               run flows/<flow>.yaml with Maestro as the last session user (MAESTRO_EMAIL, MAESTRO_PASSWORD)
   shot <feature>/<name>      screenshot to design/evidence/verify-aroom/<feature>/<name>.png
   cleanup                    delete test users, spaces and the simulator; evidence stays`;

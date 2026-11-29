@@ -2,7 +2,7 @@ import { Fragment, useCallback, useState } from 'react';
 import { Image, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppText, Card, Chip, Skeleton, Toast, useTabBarClearance } from '../../ui/components';
+import { AppText, Card, Chip, IconButton, Skeleton, Toast, useTabBarClearance } from '../../ui/components';
 import { OfflineBand } from '../space/OfflineBand';
 import { Icon, type IconName } from '../../ui/Icon';
 import { mascotPoses } from '../../scene/catalog';
@@ -21,7 +21,7 @@ import { formattedDate, formattedYearMonthDay, occurrenceTitle, relativeDate } f
 import { splitBigDay, useLargeText } from '../../ui/textScale';
 import { Wordmark } from '../../ui/Wordmark';
 
-export function V0HomeScreen({ state, now, onAnniversaries, onRefresh, onOpenInvite, onHaveCode, celebration, closedMilestoneKey = null, onSeen, partnerEdited, onHidePartnerEdited, seenKeys = [], seenReady = true, onLocalSeen, onOccurrence }: { state: SpaceState; now: string; onAnniversaries: () => void; onRefresh: () => void; onOpenInvite: (reissue: boolean) => void; onHaveCode?: () => void; celebration: MilestoneCelebration | null; closedMilestoneKey?: string | null; onSeen: () => void; partnerEdited?: string | null; onHidePartnerEdited?: () => void; seenKeys?: string[]; seenReady?: boolean; onLocalSeen?: (key: string) => void; onOccurrence?: (item: Occurrence) => void }) {
+export function V0HomeScreen({ state, now, onAnniversaries, onRefresh, onOpenInvite, onHaveCode, onFeed, celebration, closedMilestoneKey = null, onSeen, partnerEdited, onHidePartnerEdited, seenKeys = [], seenReady = true, onLocalSeen, onOccurrence }: { state: SpaceState; now: string; onAnniversaries: () => void; onRefresh: () => void; onOpenInvite: (reissue: boolean) => void; onHaveCode?: () => void; /** V1 only: opens the couple feed. */ onFeed?: () => void; celebration: MilestoneCelebration | null; closedMilestoneKey?: string | null; onSeen: () => void; partnerEdited?: string | null; onHidePartnerEdited?: () => void; seenKeys?: string[]; seenReady?: boolean; onLocalSeen?: (key: string) => void; onOccurrence?: (item: Occurrence) => void }) {
   const { t, i18n } = useTranslation(); const { emphasis } = useType();
   const color = useAppColor(); const insets = useSafeAreaInsets(); const clearance = useTabBarClearance(); const large = useLargeText();
   const [copied, setCopied] = useState<boolean | null>(null);
@@ -65,7 +65,7 @@ export function V0HomeScreen({ state, now, onAnniversaries, onRefresh, onOpenInv
     : partnerEdited ? { text: partnerEdited, icon: 'info', onHide: onHidePartnerEdited, duration: 4500 } : null;
   return <View style={{ flex: 1, backgroundColor: color.bg }}>
     <ScrollView style={{ flex: 1 }} refreshControl={<RefreshControl refreshing={false} onRefresh={onRefresh} />} contentContainerStyle={{ paddingTop: insets.top, paddingHorizontal: 20, paddingBottom: clearance + 16, gap: 14 }}>
-      <View style={{ minHeight: 48, justifyContent: 'center' }}><Wordmark /></View>
+      <View style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><Wordmark />{onFeed && <IconButton plain icon="image" label={t('feed.open')} onPress={onFeed} />}</View>
       {state.offline && <OfflineBand syncedAt={state.lastSyncedAt} />}
       <View style={{ alignItems: 'center', gap: 4 }}>
         {mascot && <Image accessibilityLabel={t('mascot.alt.wave')} source={mascotPoses.wave_main} resizeMode="contain" style={{ width: 96, height: 96 }} />}
