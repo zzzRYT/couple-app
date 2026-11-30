@@ -86,7 +86,8 @@ export default function FeedRoute() {
   const me = profiles?.me.userId ?? '';
   const nameOf = useCallback((authorId: string | null) => (authorId === profiles?.me.userId ? profiles.me.name : profiles?.partner.name) ?? '', [profiles]);
   if (!snapshot || !spaceId) return <Screen><Skeleton label={t('state.loading')} height={72} /></Screen>;
-  return <FeedScreen key={`${at}:${visit}`} initialPostId={postId} state={feed} me={me} nameOf={nameOf} timeZone={snapshot.space.timeZone} offline={space.offline} syncedAt={space.lastSyncedAt}
+  // Back returns to where the feed was opened from: the calendar for a calendar-opened post, otherwise home.
+  return <FeedScreen key={`${at}:${visit}`} onBack={() => router.navigate(at ? '/calendar' : '/home')} initialPostId={postId} state={feed} me={me} nameOf={nameOf} timeZone={snapshot.space.timeZone} offline={space.offline} syncedAt={space.lastSyncedAt}
     onRefresh={newest} onLatest={at ? newest : undefined} onMore={() => void more()} onLike={like} onDelete={remove} onPhotoError={refreshUrls}
     dated={dated} datedStatus={datedStatus} onDatedRefresh={() => void loadDated()} onDatedPhotoError={refreshUrls} onEditDate={editDate} pick={pickPhoto} onPost={post} comments={comments} onCommentCount={commentCount} />;
 }

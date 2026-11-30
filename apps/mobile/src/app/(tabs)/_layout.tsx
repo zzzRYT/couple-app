@@ -18,8 +18,9 @@ export default function TabLayout() {
   const color = useAppColor();
   const path = usePathname();
   const label = (key: string, n: number, selected: boolean) => t('a11y.tab', { name: t(key), total: 4, n, sel: selected ? t('a11y.tab.sel') : '' });
+  // The feed is full screen; its back control leads to the other tabs.
   return (
-    <NativeTabs tintColor={color.primary} iconColor={color.text2} labelStyle={{ color: color.text2 }}>
+    <NativeTabs hidden={path === '/feed'} tintColor={color.primary} iconColor={color.text2} labelStyle={{ color: color.text2 }}>
       <NativeTabs.Trigger name="home" accessibilityLabel={label('tab.home', 1, path === '/home')}><NativeTabs.Trigger.Label>{t('tab.home')}</NativeTabs.Trigger.Label><NativeTabs.Trigger.Icon src={tabIcons.home} renderingMode="template" drawable="home" /></NativeTabs.Trigger>
       <NativeTabs.Trigger name="calendar/index" accessibilityLabel={label('tab.cal', 2, path.startsWith('/calendar'))}><NativeTabs.Trigger.Label>{t('tab.cal')}</NativeTabs.Trigger.Label><NativeTabs.Trigger.Icon src={tabIcons.calendar} renderingMode="template" drawable="calendar" /></NativeTabs.Trigger>
       <NativeTabs.Trigger name="feed" accessibilityLabel={label('feed.title', 3, path === '/feed')}><NativeTabs.Trigger.Label>{t('feed.title')}</NativeTabs.Trigger.Label><NativeTabs.Trigger.Icon src={tabIcons.feed} renderingMode="template" drawable="photo_library" /></NativeTabs.Trigger>
