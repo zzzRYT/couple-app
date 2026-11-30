@@ -65,6 +65,10 @@ function commentBody(value: unknown): string {
   if (!trimmed || count(trimmed) > 200 || [...trimmed].length > 400) throw new AppError('INVALID_REQUEST');
   return trimmed;
 }
+function reactionEmoji(value: unknown): string {
+  if (typeof value !== 'string' || value.length > 64 || !/^\p{RGI_Emoji}$(?![\s\S])/v.test(value)) throw new AppError('INVALID_REQUEST');
+  return value;
+}
 function presetId(value: unknown): string | null {
   if (value === undefined || value === null) return null;
   if (typeof value !== 'string' || !/^[A-Za-z]{1,32}$/.test(value)) throw new AppError('INVALID_REQUEST');
@@ -127,6 +131,10 @@ export function spacesHandler(deps: Deps, photos: PhotoSigner = photoSigner(serv
       deps.db.rpc('update_space_event', { actor: userId, target: uuidParam(params.spaceId), p_id: uuidParam(params.eventId), p_expected_version: expectedVersion(body.expectedVersion), ...eventBody(body) })),
     route('DELETE', '/spaces/:spaceId/events/:eventId', async ({ userId, params, body, deps }) => {
       await deps.db.rpc('delete_space_event', { actor: userId, target: uuidParam(params.spaceId), p_id: uuidParam(params.eventId), p_expected_version: expectedVersion(body.expectedVersion) });
+      return new Response(null, { status: 204 });
+    }),
+    route('POST', '/spaces/:spaceId/events/:eventId/reactions', async ({ userId, params, body, deps }) => {
+      await deps.db.rpc('toggle_space_event_reaction', { actor: userId, target: uuidParam(params.spaceId), p_event: uuidParam(params.eventId), p_emoji: reactionEmoji(body.emoji) });
       return new Response(null, { status: 204 });
     }),
     route('POST', '/spaces/:spaceId/events/:eventId/comments', async ({ userId, params, body, deps }) =>

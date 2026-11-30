@@ -1,0 +1,211 @@
+diff --git a/lib/commonjs/components/CategoryItem.js b/lib/commonjs/components/CategoryItem.js
+index 2c21cc211ad46ec51682c006c3f055a184976ab1..34b16c320f3d2a5a0b23365d6d89ddfe13742048 100644
+--- a/lib/commonjs/components/CategoryItem.js
++++ b/lib/commonjs/components/CategoryItem.js
+@@ -19,13 +19,16 @@ const CategoryItem = _ref => {
+   const {
+     activeCategoryIndex,
+     theme,
+-    setActiveCategoryIndex
++    setActiveCategoryIndex,
++    translation
+   } = React.useContext(_KeyboardContext.KeyboardContext);
+   const handleSelect = () => {
+     handleScrollToCategory(index);
+     setActiveCategoryIndex(index);
+   };
+   return /*#__PURE__*/React.createElement(_reactNative.TouchableOpacity, {
++    accessibilityRole: "button",
++    accessibilityLabel: translation?.[item.category] ?? item.category,
+     onPress: handleSelect
+   }, /*#__PURE__*/React.createElement(_reactNative.View, {
+     style: styles.container
+diff --git a/lib/commonjs/components/EmojiCategory.js b/lib/commonjs/components/EmojiCategory.js
+index 2c01afda5264a8fb0f8687856ea5f7d71c644bef..5ebec1acfbc63c0e919770f06ab2d85e784ff6cf 100644
+--- a/lib/commonjs/components/EmojiCategory.js
++++ b/lib/commonjs/components/EmojiCategory.js
+@@ -115,13 +115,11 @@ const EmojiCategory = /*#__PURE__*/React.memo(_ref2 => {
+   const keyExtractor = React.useCallback(item => item.name, []);
+   const [maxIndex, setMaxIndex] = React.useState(0);
+ 
+-  // with InteractionManager we can show emojis after interaction is finished
+-  // It helps with delay during category change animation
+-  _reactNative.InteractionManager.runAfterInteractions(() => {
+-    if (maxIndex === 0 && data.length) {
+-      setMaxIndex(minimalEmojisAmountToDisplay);
+-    }
+-  });
++  React.useEffect(() => {
++    if (maxIndex !== 0 || !data.length) return;
++    const frame = requestAnimationFrame(() => setMaxIndex(minimalEmojisAmountToDisplay));
++    return () => cancelAnimationFrame(frame);
++  }, [maxIndex, data.length, minimalEmojisAmountToDisplay]);
+   const onEndReached = () => {
+     if (maxIndex <= data.length) {
+       setMaxIndex(data.length);
+diff --git a/lib/commonjs/components/ModalWithBackdrop.js b/lib/commonjs/components/ModalWithBackdrop.js
+index befb2d6cb1aee73904b19b5bb3b0b44e2d2f41d4..7d826ffd2b2c1c69f802379374861fe2b46d09a8 100644
+--- a/lib/commonjs/components/ModalWithBackdrop.js
++++ b/lib/commonjs/components/ModalWithBackdrop.js
+@@ -46,6 +46,7 @@ const ModalWithBackdrop = _ref => {
+     animationType: "fade",
+     transparent: true
+   }, rest), /*#__PURE__*/React.createElement(_reactNative.TouchableOpacity, {
++    accessible: false,
+     style: [styles.modalContainer, {
+       backgroundColor: theme.backdrop
+     }],
+@@ -59,6 +60,7 @@ const ModalWithBackdrop = _ref => {
+     style: styles.modalContainer,
+     isSafeArea: !disableSafeArea
+   }, /*#__PURE__*/React.createElement(_reactNative.TouchableOpacity, {
++    accessible: false,
+     activeOpacity: 1
+   }, /*#__PURE__*/React.createElement(_reactNative.Animated.View, {
+     style: {
+diff --git a/lib/module/components/CategoryItem.js b/lib/module/components/CategoryItem.js
+index 6d2fbcb340ea68bfbdbf59fbc9ec9fd3af931f58..467b9aacc19800b1ead30baea7922eeb76a6dc24 100644
+--- a/lib/module/components/CategoryItem.js
++++ b/lib/module/components/CategoryItem.js
+@@ -11,13 +11,16 @@ export const CategoryItem = _ref => {
+   const {
+     activeCategoryIndex,
+     theme,
+-    setActiveCategoryIndex
++    setActiveCategoryIndex,
++    translation
+   } = React.useContext(KeyboardContext);
+   const handleSelect = () => {
+     handleScrollToCategory(index);
+     setActiveCategoryIndex(index);
+   };
+   return /*#__PURE__*/React.createElement(TouchableOpacity, {
++    accessibilityRole: "button",
++    accessibilityLabel: translation?.[item.category] ?? item.category,
+     onPress: handleSelect
+   }, /*#__PURE__*/React.createElement(View, {
+     style: styles.container
+diff --git a/lib/module/components/EmojiCategory.js b/lib/module/components/EmojiCategory.js
+index a858fed2c99eeb3fe0ff9e399ff4da1b2822e3da..9a36eb01d3ae17fe4ed7b7df961e2dd1e4c87436 100644
+--- a/lib/module/components/EmojiCategory.js
++++ b/lib/module/components/EmojiCategory.js
+@@ -8,7 +8,6 @@ import { useKeyboardStore } from '../store/useKeyboardStore';
+ import { parseEmoji } from '../utils/parseEmoji';
+ import { removeSkinToneModifier } from '../utils/skinToneSelectorUtils';
+ import { useKeyboard } from '../hooks/useKeyboard';
+-import { InteractionManager } from 'react-native';
+ const emptyEmoji = {
+   emoji: '',
+   name: 'blank emoji',
+@@ -108,13 +107,11 @@ export const EmojiCategory = /*#__PURE__*/React.memo(_ref2 => {
+   const keyExtractor = React.useCallback(item => item.name, []);
+   const [maxIndex, setMaxIndex] = React.useState(0);
+ 
+-  // with InteractionManager we can show emojis after interaction is finished
+-  // It helps with delay during category change animation
+-  InteractionManager.runAfterInteractions(() => {
+-    if (maxIndex === 0 && data.length) {
+-      setMaxIndex(minimalEmojisAmountToDisplay);
+-    }
+-  });
++  React.useEffect(() => {
++    if (maxIndex !== 0 || !data.length) return;
++    const frame = requestAnimationFrame(() => setMaxIndex(minimalEmojisAmountToDisplay));
++    return () => cancelAnimationFrame(frame);
++  }, [maxIndex, data.length, minimalEmojisAmountToDisplay]);
+   const onEndReached = () => {
+     if (maxIndex <= data.length) {
+       setMaxIndex(data.length);
+diff --git a/lib/module/components/ModalWithBackdrop.js b/lib/module/components/ModalWithBackdrop.js
+index 2e2b55e0883c430a04c08975bfb9eab8e0487325..641641c15c18669a5e9b27604ed58e1c20fc389f 100644
+--- a/lib/module/components/ModalWithBackdrop.js
++++ b/lib/module/components/ModalWithBackdrop.js
+@@ -38,6 +38,7 @@ export const ModalWithBackdrop = _ref => {
+     animationType: "fade",
+     transparent: true
+   }, rest), /*#__PURE__*/React.createElement(TouchableOpacity, {
++    accessible: false,
+     style: [styles.modalContainer, {
+       backgroundColor: theme.backdrop
+     }],
+@@ -51,6 +52,7 @@ export const ModalWithBackdrop = _ref => {
+     style: styles.modalContainer,
+     isSafeArea: !disableSafeArea
+   }, /*#__PURE__*/React.createElement(TouchableOpacity, {
++    accessible: false,
+     activeOpacity: 1
+   }, /*#__PURE__*/React.createElement(Animated.View, {
+     style: {
+diff --git a/src/components/CategoryItem.tsx b/src/components/CategoryItem.tsx
+index cfef1317181c989271eddb7a4982f3a59ff92967..175a0a467d50f0fb382767a0e7e4a5fa9b800382 100644
+--- a/src/components/CategoryItem.tsx
++++ b/src/components/CategoryItem.tsx
+@@ -11,7 +11,7 @@ type CategoryItemProps = {
+ }
+ 
+ export const CategoryItem = ({ item, index, handleScrollToCategory }: CategoryItemProps) => {
+-  const { activeCategoryIndex, theme, setActiveCategoryIndex } = React.useContext(KeyboardContext)
++  const { activeCategoryIndex, theme, setActiveCategoryIndex, translation } = React.useContext(KeyboardContext)
+ 
+   const handleSelect = () => {
+     handleScrollToCategory(index)
+@@ -19,7 +19,7 @@ export const CategoryItem = ({ item, index, handleScrollToCategory }: CategoryIt
+   }
+ 
+   return (
+-    <TouchableOpacity onPress={handleSelect}>
++    <TouchableOpacity accessibilityRole="button" accessibilityLabel={translation?.[item.category] ?? item.category} onPress={handleSelect}>
+       <View style={styles.container}>
+         <Icon
+           iconName={item.icon}
+diff --git a/src/components/EmojiCategory.tsx b/src/components/EmojiCategory.tsx
+index 6869a04f4b41d5f3fc168171f11b3c87d49448e0..37ce2a25238e106849e05029277a66346db794ce 100644
+--- a/src/components/EmojiCategory.tsx
++++ b/src/components/EmojiCategory.tsx
+@@ -14,7 +14,6 @@ import { useKeyboardStore } from '../store/useKeyboardStore'
+ import { parseEmoji } from '../utils/parseEmoji'
+ import { removeSkinToneModifier } from '../utils/skinToneSelectorUtils'
+ import { useKeyboard } from '../hooks/useKeyboard'
+-import { InteractionManager } from 'react-native'
+ 
+ const emptyEmoji: JsonEmoji = {
+   emoji: '',
+@@ -147,13 +146,11 @@ export const EmojiCategory = React.memo(
+ 
+     const [maxIndex, setMaxIndex] = React.useState(0)
+ 
+-    // with InteractionManager we can show emojis after interaction is finished
+-    // It helps with delay during category change animation
+-    InteractionManager.runAfterInteractions(() => {
+-      if (maxIndex === 0 && data.length) {
+-        setMaxIndex(minimalEmojisAmountToDisplay)
+-      }
+-    })
++    React.useEffect(() => {
++      if (maxIndex !== 0 || !data.length) return
++      const frame = requestAnimationFrame(() => setMaxIndex(minimalEmojisAmountToDisplay))
++      return () => cancelAnimationFrame(frame)
++    }, [maxIndex, data.length, minimalEmojisAmountToDisplay])
+ 
+     const onEndReached = () => {
+       if (maxIndex <= data.length) {
+diff --git a/src/components/ModalWithBackdrop.tsx b/src/components/ModalWithBackdrop.tsx
+index b1aad6d53751b8563bf74530a88bb64ff6e8df27..fc980ccf4ce590bd2bc8ed819aff483972c88dce 100644
+--- a/src/components/ModalWithBackdrop.tsx
++++ b/src/components/ModalWithBackdrop.tsx
+@@ -47,13 +47,14 @@ export const ModalWithBackdrop = ({
+   return (
+     <Modal visible={isOpen} animationType="fade" transparent={true} {...rest}>
+       <TouchableOpacity
++        accessible={false}
+         style={[styles.modalContainer, { backgroundColor: theme.backdrop }]}
+         activeOpacity={1}
+         onPress={handleClose}
+       >
+         <View style={[styles.modalContainer, { backgroundColor: theme.backdrop }]}>
+           <IsSafeAreaWrapper style={styles.modalContainer} isSafeArea={!disableSafeArea}>
+-            <TouchableOpacity activeOpacity={1}>
++            <TouchableOpacity accessible={false} activeOpacity={1}>
+               <Animated.View
+                 style={{
+                   transform: [{ translateY }],
