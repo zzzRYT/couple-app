@@ -19,13 +19,13 @@ jest.mock('expo-router/native-tabs', () => {
   return { NativeTabs };
 });
 
-it('V0-F03-AC-05 V0-F20-AC-01 draws the tab icons (house, calendar, picture, sun-gear) as tinted template images, heavier when selected, and reads each tab as its place out of four', async () => {
+it('V0-F03-AC-05 V0-F20-AC-01 draws the tab icons (house, calendar, stacked albums, sun-gear) as tinted template images, heavier when selected, and reads each tab as its place out of four', async () => {
   const screen = await renderWithI18n(<TabLayout />);
   const file = (asset: Asset) => asset.testUri.split('/').at(-1);
   expect(mockIcons.map((icon) => [file(icon.src!.default), file(icon.src!.selected), icon.renderingMode, icon.drawable, icon.sf])).toEqual([
     ['home.png', 'home-selected.png', 'template', 'home', undefined],
     ['calendar.png', 'calendar-selected.png', 'template', 'calendar', undefined],
-    ['feed.png', 'feed-selected.png', 'template', 'photo_library', undefined],
+    ['feed.png', 'feed-selected.png', 'template', undefined, undefined],
     ['settings.png', 'settings-selected.png', 'template', 'settings', undefined],
   ]);
   expect(mockTriggers.map((trigger) => trigger.accessibilityLabel)).toEqual(['tab.home', 'tab.cal', 'feed.title', 'tab.settings'].map((key, index) => screen.t('a11y.tab', { name: screen.t(key), total: 4, n: index + 1, sel: index === 0 ? screen.t('a11y.tab.sel') : '' })));
