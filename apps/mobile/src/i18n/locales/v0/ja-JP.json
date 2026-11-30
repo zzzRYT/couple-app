@@ -550,5 +550,12 @@
   "feed.latest": "最新の投稿を見る",
   "feed.row.title": "{name}の写真",
   "feed.row.a11y": "{name}の写真、{caption}",
+  "feed.tiles.title": "日付別",
+  "feed.tiles.list": "リスト",
+  "feed.tiles.back": "戻る",
+  "feed.tiles.date": "投稿日",
+  "feed.tiles.openPhoto": "写真を開く",
+  "feed.tiles.count": "写真{{n}}枚",
+  "feed.tiles.pile": "{{date}}、写真{{n}}枚",
   "mascot.name": "アルーミ"
 }

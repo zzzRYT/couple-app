@@ -8,7 +8,7 @@ const space = '10000000-0000-4000-8000-000000000081';
 const user = '00000000-0000-4000-8000-000000000081';
 const postId = '20000000-0000-4000-8000-000000000081';
 const path = `${space}/feed/${postId}.jpg`;
-const row = (id: string, createdAt: string) => ({ id, createdAt, path: `${space}/feed/${id}.jpg`, caption: '', likeCount: 0 });
+const row = (id: string, createdAt: string) => ({ id, createdAt, postDate: '2026-11-29', path: `${space}/feed/${id}.jpg`, caption: '', likeCount: 0 });
 
 function setup(fail: { upload?: boolean; finish?: boolean; remove?: boolean } = {}, rows = [row(postId, '2026-11-29T00:00:00+00:00')]) {
   const calls: { name: string; args: Record<string, unknown> }[] = [];
@@ -17,9 +17,9 @@ function setup(fail: { upload?: boolean; finish?: boolean; remove?: boolean } = 
   const deps: Deps = {
     db: { async rpc<T>(name: string, args: Record<string, unknown>) {
       calls.push({ name, args });
-      if (name === 'create_feed_post') return { id: postId, path } as T;
+      if (name === 'create_feed_post_dated' || name === 'create_feed_post') return { id: postId, path } as T;
       if (name === 'finish_feed_post') { if (fail.finish) throw new Error('DB_ERROR'); return rows[0] as T; }
-      if (name === 'list_feed_posts') return rows as T;
+      if (name === 'list_feed_posts' || name === 'list_feed_posts_dated') return rows as T;
       if (name === 'delete_feed_post') return path as T;
       if (name === 'create_feed_comment') return { id: postId, body: args.p_body } as T;
       if (name === 'set_feed_like') return { likeCount: 1, likedByMe: args.p_liked } as T;
@@ -45,12 +45,12 @@ const image = btoa('jpeg bytes');
 
 Deno.test('V0-F20-AC-02 a post creates its row, stores the re-encoded photo, then becomes ready with a signed URL and no path', async () => {
   const { handler, calls, uploads, names } = setup();
-  const response = await handler(request('', 'POST', { caption: '  바다  ', image }));
+  const response = await handler(request('', 'POST', { caption: '  바다  ', image, postDate: '2026-11-29' }));
   assertEquals(response.status, 201);
   const post = await response.json();
   assertEquals(post.photoUrl, `https://storage.example/${path}?token=short`);
   assertEquals('path' in post, false);
-  assertEquals(names(), ['create_feed_post', 'finish_feed_post']);
+  assertEquals(names(), ['create_feed_post_dated', 'finish_feed_post']);
   assertEquals(calls[0]!.args.p_caption, '바다');
   assertEquals({ bytes: calls[1]!.args.p_bytes, width: calls[1]!.args.p_width, height: calls[1]!.args.p_height }, { bytes: 10, width: 1080, height: 1350 });
   assertEquals(uploads, [path]);
@@ -58,19 +58,19 @@ Deno.test('V0-F20-AC-02 a post creates its row, stores the re-encoded photo, the
 
 Deno.test('V0-F20-AC-08 a failed upload or a failed finish removes the object and the pending row, so no object is left without a row', async () => {
   const upload = setup({ upload: true });
-  assertEquals((await upload.handler(request('', 'POST', { caption: '', image }))).status, 503);
-  assertEquals(upload.names(), ['create_feed_post', 'finish_feed_photo_removal']);
+  assertEquals((await upload.handler(request('', 'POST', { caption: '', image, postDate: '2026-11-29' }))).status, 503);
+  assertEquals(upload.names(), ['create_feed_post_dated', 'finish_feed_photo_removal']);
   const finish = setup({ finish: true });
-  assertEquals((await finish.handler(request('', 'POST', { caption: '', image }))).status, 503);
+  assertEquals((await finish.handler(request('', 'POST', { caption: '', image, postDate: '2026-11-29' }))).status, 503);
   assertEquals(finish.removals, [[path]]);
-  assertEquals(finish.names(), ['create_feed_post', 'finish_feed_post', 'finish_feed_photo_removal']);
+  assertEquals(finish.names(), ['create_feed_post_dated', 'finish_feed_post', 'finish_feed_photo_removal']);
 });
 
 Deno.test('V0-F20-AC-09 a bad photo or caption is refused before any row or object exists', async () => {
   const { handler, calls, uploads } = setup();
   const codes = [];
   for (const body of [{ caption: '', image: '' }, { caption: '', image: '***' }, { caption: '', image: 'A'.repeat(2 * 1024 * 1024 * 4 / 3 + 8) }, { caption: 'a'.repeat(301), image }, { image }]) {
-    codes.push((await (await handler(request('', 'POST', body))).json()).error.code);
+    codes.push((await (await handler(request('', 'POST', { postDate: '2026-11-29', ...body }))).json()).error.code);
   }
   assertEquals(codes, ['COVER_INVALID_IMAGE', 'COVER_INVALID_IMAGE', 'COVER_TOO_LARGE', 'INVALID_REQUEST', 'INVALID_REQUEST']);
   const declared = await handler(new Request(`https://app.example/spaces/${space}/posts`, { method: 'POST', headers: { Authorization: 'Bearer token', 'Content-Length': String(4 * 1024 * 1024) }, body: '{}' }));
@@ -124,4 +124,21 @@ Deno.test('V0-F20-AC-06 V0-F20-AC-07 like, unlike and comments pass the actor an
   assertEquals((await handler(request(`/${postId}/comments`, 'POST', { body: '   ' }))).status, 400);
   assertEquals((await handler(request(`/${postId}/comments/${postId}`, 'DELETE'))).status, 204);
   assertEquals(calls.map((call) => [call.name, call.args.p_liked ?? call.args.p_body ?? call.args.p_id]), [['set_feed_like', true], ['set_feed_like', false], ['create_feed_comment', '예쁘다'], ['delete_feed_comment', postId]]);
+});
+
+Deno.test('dated posts validate dates and page by date and id', async () => {
+  const rows = [row(postId, '2026-11-29T00:00:00Z'), row('20000000-0000-4000-8000-000000000082', '2026-11-28T00:00:00Z')];
+  const { handler, calls } = setup({}, rows);
+  assertEquals((await handler(request('', 'POST', { caption: '', image, postDate: '2026-02-30' }))).status, 400);
+  const page = await (await handler(request('?order=date&limit=1&month=2026-11'))).json();
+  assertEquals(page.next, `${postId}@2026-11-29`);
+  assertEquals(calls[0]!.args.p_month, '2026-11-01');
+  assertEquals((await handler(request('?order=date&before=invalid'))).status, 400);
+  assertEquals((await handler(request(`/${postId}`, 'PATCH', { postDate: 'invalid' }))).status, 400);
+});
+
+Deno.test('older clients without a date use the space-local creation date', async () => {
+  const { handler, names } = setup();
+  assertEquals((await handler(request('', 'POST', { caption: '', image }))).status, 201);
+  assertEquals(names(), ['create_feed_post', 'finish_feed_post']);
 });

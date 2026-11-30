@@ -2,7 +2,6 @@ import { memo, useRef, useState } from 'react';
 import { Animated, Image, Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { FeedPost } from '../../lib/client';
-import { todayIn } from '../../lib/dday';
 import { tokens } from '../../theme/tokens';
 import { useType } from '../../theme/typography';
 import { useAppColor } from '../../theme/useAppColor';
@@ -15,10 +14,10 @@ import { captionPreview, isDoubleTap, mediaHeight } from './model';
 
 export type PostCardProps = {
   post: FeedPost; width: number; mine: boolean; name: string; timeZone: string; offline: boolean;
-  onLike: (post: FeedPost, liked: boolean) => void; onComments: (post: FeedPost) => void; onDelete: (post: FeedPost) => void; onPhotoError: () => void;
+  onEditDate: (post: FeedPost) => void; onLike: (post: FeedPost, liked: boolean) => void; onComments: (post: FeedPost) => void; onDelete: (post: FeedPost) => void; onPhotoError: () => void;
 };
 /** One post in the order the feed reads: who and when, the photo at its reserved height, the actions, then the caption. Memoized so a like redraws one card. */
-export const PostCard = memo(function PostCard({ post, width, mine, name, timeZone, offline, onLike, onComments, onDelete, onPhotoError }: PostCardProps) {
+export const PostCard = memo(function PostCard({ post, width, mine, name, offline, onLike, onComments, onDelete, onEditDate, onPhotoError }: PostCardProps) {
   const { t, i18n } = useTranslation(); const color = useAppColor(); const { emphasis } = useType(); const reduced = useReducedMotion();
   const [expanded, setExpanded] = useState(false);
   const lastTap = useRef<number | null>(null); const pop = useRef(new Animated.Value(0)).current;
@@ -35,7 +34,8 @@ export const PostCard = memo(function PostCard({ post, width, mine, name, timeZo
   return <View style={{ width, borderWidth: tokens.border.outline.normal, borderColor: color.divider, borderRadius: tokens.radius.card, backgroundColor: color.surface, overflow: 'hidden' }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 12, minHeight: tokens.touch.minimum + 8 }}>
       <Avatar owner={mine ? 'me' : 'partner'} name={name} size={32} />
-      <View style={{ flex: 1 }}><AppText style={emphasis(15)}>{name}</AppText><AppText tone="text2" variant="bodySm">{formattedDate(todayIn(post.createdAt, timeZone), i18n.language, false)}</AppText></View>
+      <View style={{ flex: 1 }}><AppText style={emphasis(15)}>{name}</AppText><AppText tone="text2" variant="bodySm">{formattedDate(post.postDate, i18n.language, false)}</AppText></View>
+      {mine && <IconButton plain compact icon="clock" label={t('feed.tiles.date')} disabled={offline} onPress={() => onEditDate(post)} />}
       {mine && <IconButton plain compact icon="trash" label={t('feed.delete')} disabled={offline} onPress={() => onDelete(post)} />}
     </View>
     <Pressable accessibilityRole="image" accessibilityLabel={t('feed.photo.a11y', { name })} onPress={tapPhoto} style={{ width, height: mediaHeight(width, post.width, post.height), backgroundColor: color.surface2, alignItems: 'center', justifyContent: 'center' }}>

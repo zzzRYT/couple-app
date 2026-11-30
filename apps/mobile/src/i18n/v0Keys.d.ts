@@ -551,4 +551,11 @@ export type V0Key =
   | "feed.latest"
   | "feed.row.title"
   | "feed.row.a11y"
+  | "feed.tiles.title"
+  | "feed.tiles.list"
+  | "feed.tiles.back"
+  | "feed.tiles.date"
+  | "feed.tiles.openPhoto"
+  | "feed.tiles.count"
+  | "feed.tiles.pile"
   | "mascot.name";

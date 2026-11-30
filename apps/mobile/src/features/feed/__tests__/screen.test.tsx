@@ -4,14 +4,16 @@ import type { FeedPost } from '../../../lib/client';
 import { ME, PARTNER } from '../../../test/fixtures';
 import { renderWithI18n } from '../../../test/render';
 import { FeedScreen } from '../FeedScreen';
+import type { PickedPhoto } from '../upload';
 import type { FeedState } from '../model';
 
-const post = (id: string, overrides: Partial<FeedPost> = {}): FeedPost => ({ id, authorId: PARTNER, caption: '바다 보러 간 날', photoUrl: `https://example.invalid/${id}.jpg`, width: 1080, height: 1350, createdAt: '2026-11-28T03:00:00Z', likeCount: 1, likedByMe: false, commentCount: 2, ...overrides });
-const photo = { uri: 'file:///picked.jpg', base64: 'AAAA', width: 1080, height: 1350 };
+const post = (id: string, overrides: Partial<FeedPost> = {}): FeedPost => ({ id, authorId: PARTNER, caption: '바다 보러 간 날', photoUrl: `https://example.invalid/${id}.jpg`, width: 1080, height: 1350, createdAt: '2026-11-28T03:00:00Z', postDate: '2026-11-28', likeCount: 1, likedByMe: false, commentCount: 2, ...overrides });
+const photo = { uri: 'file:///picked.jpg', base64: 'AAAA', width: 1080, height: 1350, takenDate: null };
 function setup(state: FeedState, overrides: Partial<Parameters<typeof FeedScreen>[0]> = {}) {
   const props = {
     state, me: ME, nameOf: (id: string | null) => id === ME ? '나리' : '도담', timeZone: 'Asia/Seoul', offline: false, syncedAt: null,
     onRefresh: jest.fn(), onMore: jest.fn(), onLike: jest.fn(async () => {}), onDelete: jest.fn(async () => {}), onPhotoError: jest.fn(),
+    dated: [], datedStatus: 'ready' as const, onDatedRefresh: jest.fn(), onDatedPhotoError: jest.fn(), onEditDate: jest.fn(async () => {}),
     pick: jest.fn(async () => photo), onPost: jest.fn(async () => {}), onCommentCount: jest.fn(),
     comments: { load: jest.fn(async () => [{ id: 'c1', authorId: ME, body: '또 가자', createdAt: '2026-11-28T04:00:00Z' }]), add: jest.fn(async (_post: string, body: string) => ({ id: 'c2', authorId: ME, body, createdAt: '2026-11-28T05:00:00Z' })), remove: jest.fn(async () => {}) },
     ...overrides,
@@ -71,7 +73,7 @@ it('V0-F20-AC-08 only the writer sees delete, and it asks before deleting', asyn
 });
 
 it('V0-F20-AC-02 posts the picked photo with its trimmed caption and keeps the sheet open on failure', async () => {
-  const onPost = jest.fn<Promise<void>, [typeof photo, string]>().mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(undefined);
+  const onPost = jest.fn<Promise<void>, [PickedPhoto, string, string]>().mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(undefined);
   const { render } = setup({ status: 'ready', posts: [], next: null }, { onPost });
   const screen = await render();
   await fireEvent.press(screen.getByText(screen.t('feed.empty.cta')));
@@ -82,7 +84,7 @@ it('V0-F20-AC-02 posts the picked photo with its trimmed caption and keeps the s
   expect(await screen.findByText(screen.t('feed.compose.err'))).toBeTruthy();
   await send();
   await waitFor(() => expect(screen.queryByPlaceholderText(screen.t('feed.compose.ph'))).toBeNull());
-  expect(onPost).toHaveBeenLastCalledWith(photo, '첫 사진');
+  expect(onPost).toHaveBeenLastCalledWith(photo, '첫 사진', expect.any(String));
 });
 
 it('V0-F20-AC-07 opens the thread, adds a comment and counts it', async () => {
@@ -106,4 +108,18 @@ it('V0-F20-AC-01 V0-F20-AC-11 the feed tab has no back control, and a feed opene
   await anchored.unmount();
   const newest = await setup({ status: 'ready', posts: [post('a')], next: null }).render();
   expect(newest.queryByText(newest.t('feed.latest'))).toBeNull();
+});
+
+it('opens a dated pile, then the exact photo card and returns to its day', async () => {
+  const first = post('a'), second = post('b', { caption: '두 번째 사진' });
+  const { render } = setup({ status: 'ready', posts: [first, second], next: null }, { dated: [first, second] });
+  const screen = await render();
+  await fireEvent.press(screen.getByText(screen.t('feed.tiles.title')));
+  await fireEvent.press(screen.getByLabelText(screen.t('feed.tiles.pile', { date: '2026년 11월 28일', n: 2 })));
+  const photos = screen.getAllByLabelText(screen.t('feed.tiles.openPhoto'));
+  expect(photos).toHaveLength(2);
+  await fireEvent.press(photos[1]!);
+  expect(screen.getByText('두 번째 사진')).toBeTruthy();
+  await fireEvent.press(screen.getByText(screen.t('feed.tiles.back')));
+  expect(screen.getAllByLabelText(screen.t('feed.tiles.openPhoto'))).toHaveLength(2);
 });

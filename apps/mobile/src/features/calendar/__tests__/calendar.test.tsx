@@ -266,7 +266,7 @@ describe('EventEdit comments', () => {
 });
 
 describe('CalendarScreen feed posts and anniversaries', () => {
-  const photo = (id: string, authorId: string, caption: string) => ({ id, authorId, caption, photoUrl: `https://example.invalid/${id}.jpg`, width: 1080, height: 1350, createdAt: '2026-11-25T03:00:00+00:00', likeCount: 0, likedByMe: false, commentCount: 0 });
+  const photo = (id: string, authorId: string, caption: string) => ({ id, authorId, caption, photoUrl: `https://example.invalid/${id}.jpg`, width: 1080, height: 1350, createdAt: '2026-11-25T03:00:00+00:00', postDate: '2026-11-25', likeCount: 0, likedByMe: false, commentCount: 0 });
   const posts = new Map([['2026-11-25', [photo('p2', PARTNER, '바다 보러 간 날'), photo('p1', ME, '')]]]);
   const met = { id: 'met', title: '첫 만남', date: '2020-11-25', repeat: 'yearly' as const };
 
