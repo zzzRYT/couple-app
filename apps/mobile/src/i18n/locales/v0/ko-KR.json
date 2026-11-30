@@ -555,7 +555,7 @@
   "feed.tiles.back": "뒤로",
   "feed.tiles.date": "게시일",
   "feed.tiles.openPhoto": "사진 열기",
-  "feed.tiles.count": "사진 {{n}}장",
-  "feed.tiles.pile": "{{date}}, 사진 {{n}}장",
+  "feed.tiles.count": "사진 {n}장",
+  "feed.tiles.pile": "{date}, 사진 {n}장",
   "mascot.name": "아루미"
 }

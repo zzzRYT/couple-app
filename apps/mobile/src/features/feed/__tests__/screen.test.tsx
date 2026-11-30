@@ -115,7 +115,10 @@ it('opens a dated pile, then the exact photo card and returns to its day', async
   const { render } = setup({ status: 'ready', posts: [first, second], next: null }, { dated: [first, second] });
   const screen = await render();
   await fireEvent.press(screen.getByText(screen.t('feed.tiles.title')));
-  await fireEvent.press(screen.getByLabelText(screen.t('feed.tiles.pile', { date: '2026년 11월 28일', n: 2 })));
+  const pile = screen.t('feed.tiles.pile', { date: '2026년 11월 28일 (토)', n: 2 });
+  expect(pile).toContain('2026년 11월 28일 (토)');
+  expect(pile).toContain('2');
+  await fireEvent.press(screen.getByLabelText(pile));
   const photos = screen.getAllByLabelText(screen.t('feed.tiles.openPhoto'));
   expect(photos).toHaveLength(2);
   await fireEvent.press(photos[1]!);

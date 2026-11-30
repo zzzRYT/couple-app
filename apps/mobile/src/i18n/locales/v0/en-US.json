@@ -555,7 +555,7 @@
   "feed.tiles.back": "Back",
   "feed.tiles.date": "Post date",
   "feed.tiles.openPhoto": "Open photo",
-  "feed.tiles.count": "{{n}} photos",
-  "feed.tiles.pile": "{{date}}, {{n}} photos",
+  "feed.tiles.count": "{n} photos",
+  "feed.tiles.pile": "{date}, {n} photos",
   "mascot.name": "Aroomi"
 }

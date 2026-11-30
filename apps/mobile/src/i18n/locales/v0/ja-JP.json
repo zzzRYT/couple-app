@@ -555,7 +555,7 @@
   "feed.tiles.back": "戻る",
   "feed.tiles.date": "投稿日",
   "feed.tiles.openPhoto": "写真を開く",
-  "feed.tiles.count": "写真{{n}}枚",
-  "feed.tiles.pile": "{{date}}、写真{{n}}枚",
+  "feed.tiles.count": "写真{n}枚",
+  "feed.tiles.pile": "{date}、写真{n}枚",
   "mascot.name": "アルーミ"
 }

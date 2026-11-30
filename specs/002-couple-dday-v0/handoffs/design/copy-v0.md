@@ -644,5 +644,5 @@ sections: 이 화면의 문구
 | `feed.tiles.back` | 뒤로 | Back | 戻る | 신규 · EN·JA 초안 |
 | `feed.tiles.date` | 게시일 | Post date | 投稿日 | 신규 · EN·JA 초안 |
 | `feed.tiles.openPhoto` | 사진 열기 | Open photo | 写真を開く | 신규 · EN·JA 초안 |
-| `feed.tiles.count` | 사진 {{n}}장 | {{n}} photos | 写真{{n}}枚 | 신규 · EN·JA 초안 |
-| `feed.tiles.pile` | {{date}}, 사진 {{n}}장 | {{date}}, {{n}} photos | {{date}}、写真{{n}}枚 | 신규 · EN·JA 초안 |
+| `feed.tiles.count` | 사진 {n}장 | {n} photos | 写真{n}枚 | 신규 · EN·JA 초안 |
+| `feed.tiles.pile` | {date}, 사진 {n}장 | {date}, {n} photos | {date}、写真{n}枚 | 신규 · EN·JA 초안 |

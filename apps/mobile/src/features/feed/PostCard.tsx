@@ -34,7 +34,7 @@ export const PostCard = memo(function PostCard({ post, width, mine, name, offlin
   return <View style={{ width, borderWidth: tokens.border.outline.normal, borderColor: color.divider, borderRadius: tokens.radius.card, backgroundColor: color.surface, overflow: 'hidden' }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 12, minHeight: tokens.touch.minimum + 8 }}>
       <Avatar owner={mine ? 'me' : 'partner'} name={name} size={32} />
-      <View style={{ flex: 1 }}><AppText style={emphasis(15)}>{name}</AppText><AppText tone="text2" variant="bodySm">{formattedDate(post.postDate, i18n.language, false)}</AppText></View>
+      <View style={{ flex: 1 }}><AppText style={emphasis(15)}>{name}</AppText><AppText tone="text2" variant="bodySm">{formattedDate(post.postDate, i18n.language, true)}</AppText></View>
       {mine && <IconButton plain compact icon="clock" label={t('feed.tiles.date')} disabled={offline} onPress={() => onEditDate(post)} />}
       {mine && <IconButton plain compact icon="trash" label={t('feed.delete')} disabled={offline} onPress={() => onDelete(post)} />}
     </View>
