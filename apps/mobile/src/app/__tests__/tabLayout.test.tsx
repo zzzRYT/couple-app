@@ -8,9 +8,10 @@ type Asset = { testUri: string };
 type IconProps = { src?: { default: Asset; selected: Asset }; sf?: unknown; renderingMode?: string; drawable?: string };
 const mockIcons: IconProps[] = [];
 const mockTriggers: { name: string; accessibilityLabel?: string }[] = [];
-jest.mock('expo-router', () => ({ usePathname: () => '/home' }));
+let mockPath = '/home'; let mockHidden: boolean | undefined;
+jest.mock('expo-router', () => ({ usePathname: () => mockPath }));
 jest.mock('expo-router/native-tabs', () => {
-  const NativeTabs = ({ children }: { children: ReactNode }) => children;
+  const NativeTabs = ({ children, hidden }: { children: ReactNode; hidden?: boolean }) => { mockHidden = hidden; return children; };
   NativeTabs.Trigger = Object.assign(({ children, name, accessibilityLabel }: { children: ReactNode; name: string; accessibilityLabel?: string }) => { mockTriggers.push({ name, accessibilityLabel }); return children; }, {
     Label: () => null,
     Icon: (props: IconProps) => { mockIcons.push(props); return null; },
@@ -18,13 +19,13 @@ jest.mock('expo-router/native-tabs', () => {
   return { NativeTabs };
 });
 
-it('V0-F03-AC-05 V0-F20-AC-01 draws the tab icons (house, calendar, picture, sun-gear) as tinted template images, heavier when selected, and reads each tab as its place out of four', async () => {
+it('V0-F03-AC-05 V0-F20-AC-01 draws the tab icons (house, calendar, stacked albums, sun-gear) as tinted template images, heavier when selected, and reads each tab as its place out of four', async () => {
   const screen = await renderWithI18n(<TabLayout />);
   const file = (asset: Asset) => asset.testUri.split('/').at(-1);
   expect(mockIcons.map((icon) => [file(icon.src!.default), file(icon.src!.selected), icon.renderingMode, icon.drawable, icon.sf])).toEqual([
     ['home.png', 'home-selected.png', 'template', 'home', undefined],
     ['calendar.png', 'calendar-selected.png', 'template', 'calendar', undefined],
-    ['feed.png', 'feed-selected.png', 'template', 'photo_library', undefined],
+    ['feed.png', 'feed-selected.png', 'template', undefined, undefined],
     ['settings.png', 'settings-selected.png', 'template', 'settings', undefined],
   ]);
   expect(mockTriggers.map((trigger) => trigger.accessibilityLabel)).toEqual(['tab.home', 'tab.cal', 'feed.title', 'tab.settings'].map((key, index) => screen.t('a11y.tab', { name: screen.t(key), total: 4, n: index + 1, sel: index === 0 ? screen.t('a11y.tab.sel') : '' })));
@@ -35,4 +36,13 @@ it('V0-F03-AC-05 ships every tab glyph at the 25 pt tab size for 1x, 2x and 3x s
   for (const glyph of ['home', 'home-selected', 'calendar', 'calendar-selected', 'feed', 'feed-selected', 'settings', 'settings-selected']) {
     expect([width(`${glyph}.png`), width(`${glyph}@2x.png`), width(`${glyph}@3x.png`)]).toEqual([25, 50, 75]);
   }
+});
+
+it('V0-F20-AC-01 hides the tab bar on the full-screen feed only', async () => {
+  await renderWithI18n(<TabLayout />);
+  expect(mockHidden).toBe(false);
+  mockPath = '/feed';
+  await renderWithI18n(<TabLayout />);
+  expect(mockHidden).toBe(true);
+  mockPath = '/home';
 });

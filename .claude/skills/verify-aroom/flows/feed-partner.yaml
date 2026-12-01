@@ -10,7 +10,10 @@ appId: com.jinjinstar.aroom.dev
 - tapOn:
     text: "허용|Allow"
     optional: true
-- tapOn: "피드 탭.*"
+# The tab bar is hidden when the app is already on the full-screen feed.
+- tapOn:
+    text: "피드 탭.*"
+    optional: true
 # Pull down to refresh; the partner's newest post leads the feed.
 - swipe:
     start: 50%, 30%

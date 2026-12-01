@@ -1,12 +1,13 @@
+import { useEffect as mockUseEffect } from 'react';
 import { waitFor } from '@testing-library/react-native';
 import FeedRoute from '../../../app/(tabs)/feed';
 import { renderWithI18n } from '../../../test/render';
 import { cursorAt, PAGE_SIZE } from '../model';
 
 const mockParams: { at?: string } = {};
-jest.mock('expo-router', () => ({ router: { setParams: jest.fn() }, useLocalSearchParams: () => mockParams }));
+jest.mock('expo-router', () => ({ router: { setParams: jest.fn() }, useLocalSearchParams: () => mockParams, useFocusEffect: (effect: () => void) => mockUseEffect(effect, [effect]) }));
 const mockFeedPosts = jest.fn(async () => ({ posts: [], next: null }));
-const mockApp = { client: { feedPosts: mockFeedPosts } };
+const mockApp = { client: { feedPosts: mockFeedPosts, datedFeedPosts: jest.fn(async () => ({ posts: [], next: null })) } };
 jest.mock('../../../lib/AppContext', () => ({ useApp: () => mockApp }));
 jest.mock('../../space/SpaceContext', () => ({ useSpace: () => ({ state: { snapshot: null, offline: false, lastSyncedAt: null }, spaceId: 'space' }), useOptionalSpace: () => null }));
 jest.mock('../upload', () => ({ pickPhoto: jest.fn() }));

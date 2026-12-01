@@ -15,6 +15,13 @@ const SIGNED_TTL_SECONDS = 5 * 60;
 const CAPTION_MAX = 300;
 const COMMENT_MAX = 200;
 
+function date(value: unknown): string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new AppError('INVALID_REQUEST');
+  const parsed = new Date(`${value}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value || value < '1900-01-01' || value > '2100-12-31') throw new AppError('INVALID_REQUEST');
+  return value;
+}
+
 export type FeedStorage = {
   upload(path: string, bytes: Uint8Array): Promise<void>;
   signedUrls(paths: string[], seconds: number): Promise<string[]>;
@@ -65,7 +72,21 @@ export function feedHandler(deps: Deps, storage: FeedStorage, processImage = ree
   }
   const handler = createHandler([
     route('GET', '/spaces/:spaceId/posts', async ({ userId, params, query }) => {
-      const limit = pageLimit(query.get('limit')), before = parseCursor(query.get('before'));
+      const limit = pageLimit(query.get('limit'));
+      if (query.get('order') === 'date') {
+        const cursor = query.get('before');
+        const parts = cursor?.split('@');
+        if (cursor && (parts?.length !== 2 || !parts[0] || !parts[1])) throw new AppError('INVALID_REQUEST');
+        const beforeDate = parts ? date(parts[1]) : null;
+        const beforeId = parts ? uuidParam(parts[0]) : null;
+        const month = query.get('month');
+        const monthDate = month ? date(`${month}-01`) : null;
+        const rows = await deps.db.rpc<(PostRow & { postDate: string })[]>('list_feed_posts_dated', { actor: userId, target: uuidParam(params.spaceId), p_before_date: beforeDate, p_before_id: beforeId, p_month: monthDate, p_limit: limit + 1 });
+        const items = rows.slice(0, limit);
+        const last = items[items.length - 1];
+        return { posts: await withUrls(items), next: rows.length > limit && last ? `${last.id}@${last.postDate}` : null };
+      }
+      const before = parseCursor(query.get('before'));
       const rows = await deps.db.rpc<PostRow[]>('list_feed_posts', { actor: userId, target: uuidParam(params.spaceId), p_before_at: before?.at ?? null, p_before_id: before?.id ?? null, p_limit: limit + 1 });
       const page = pageOf(rows, limit);
       return { posts: await withUrls(page.items), next: page.next };
@@ -73,10 +94,13 @@ export function feedHandler(deps: Deps, storage: FeedStorage, processImage = ree
     route('POST', '/spaces/:spaceId/posts', async ({ userId, params, body }) => {
       const target = uuidParam(params.spaceId);
       const p_caption = text(body.caption, 0, CAPTION_MAX);
+      const p_date = body.postDate === undefined ? null : date(body.postDate);
       const original = photoBytes(body.image);
       let processed;
       try { processed = await processImage(original); } catch { throw new AppError('COVER_INVALID_IMAGE'); }
-      const post = await deps.db.rpc<{ id: string; path: string }>('create_feed_post', { actor: userId, target, p_caption });
+      const post = p_date === null
+        ? await deps.db.rpc<{ id: string; path: string }>('create_feed_post', { actor: userId, target, p_caption })
+        : await deps.db.rpc<{ id: string; path: string }>('create_feed_post_dated', { actor: userId, target, p_caption, p_date });
       try {
         await storage.upload(post.path, processed.bytes);
         const row = await deps.db.rpc<PostRow>('finish_feed_post', { actor: userId, target, p_id: post.id, p_bytes: processed.bytes.byteLength, p_width: processed.width, p_height: processed.height });
@@ -85,6 +109,10 @@ export function feedHandler(deps: Deps, storage: FeedStorage, processImage = ree
         await removePhoto(post.id, post.path);
         throw error;
       }
+    }),
+    route('PATCH', '/spaces/:spaceId/posts/:postId', async ({ userId, params, body }) => {
+      const row = await deps.db.rpc<PostRow>('update_feed_post_date', { actor: userId, target: uuidParam(params.spaceId), p_id: uuidParam(params.postId), p_date: date(body.postDate) });
+      return (await withUrls([row]))[0];
     }),
     route('DELETE', '/spaces/:spaceId/posts/:postId', async ({ userId, params }) => {
       const postId = uuidParam(params.postId);

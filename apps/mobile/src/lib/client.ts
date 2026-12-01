@@ -25,7 +25,7 @@ export type Snapshot = {
 };
 export type HomeCover = { status: 'none' | 'ready'; version: number; signedUrl?: string; signedUrlExpiresAt?: string; crop?: { x: number; y: number; width: number; height: number }; uploadedBy: string | null; updatedAt: string | null };
 /** `photoUrl` is a signed URL that expires within minutes; `next` is the cursor of the following page, null at the end. */
-export type FeedPost = { id: string; authorId: string | null; caption: string; photoUrl: string; width: number; height: number; createdAt: string; likeCount: number; likedByMe: boolean; commentCount: number };
+export type FeedPost = { id: string; authorId: string | null; caption: string; photoUrl: string; width: number; height: number; createdAt: string; postDate: string; likeCount: number; likedByMe: boolean; commentCount: number };
 export type FeedPage = { posts: FeedPost[]; next: string | null };
 export type FeedComment = { id: string; authorId: string | null; body: string; createdAt: string };
 export type MySpace = { active: { spaceId: string } | null; ended: { kind: 'ended' | 'disconnect' | 'account_deleted'; by: 'me' | 'partner'; at: string } | null };
@@ -90,7 +90,9 @@ export function createClient(api: Api) {
     finishHomeCoverUpload: (spaceId: string, uploadId: string, crop: { x: number; y: number; width: number; height: number }) => api.json<HomeCover>(routes.homeCover(spaceId), { method: 'PUT', body: { uploadId, crop }, keyInBody: true }),
     removeHomeCover: (spaceId: string) => api.json<void>(routes.homeCover(spaceId), { method: 'DELETE', body: {}, keyInBody: true }),
     feedPosts: (spaceId: string, limit: number, before?: string | null) => api.json<FeedPage>(routes.feedPosts(spaceId, limit, before)),
-    createFeedPost: (spaceId: string, image: string, caption: string, idempotencyKey: string) => api.json<FeedPost>(routes.feedPosts(spaceId), { method: 'POST', body: { image, caption }, idempotencyKey, timeoutMs: 60_000 }),
+    datedFeedPosts: (spaceId: string, limit: number, before?: string | null, month?: string | null) => api.json<FeedPage>(`${routes.feedPosts(spaceId, limit, before)}&order=date${month ? `&month=${encodeURIComponent(month)}` : ''}`),
+    createFeedPost: (spaceId: string, image: string, caption: string, postDate: string, idempotencyKey: string) => api.json<FeedPost>(routes.feedPosts(spaceId), { method: 'POST', body: { image, caption, postDate }, idempotencyKey, timeoutMs: 60_000 }),
+    updateFeedPostDate: (spaceId: string, postId: string, postDate: string) => api.json<FeedPost>(routes.feedPost(spaceId, postId), { method: 'PATCH', body: { postDate } }),
     deleteFeedPost: (spaceId: string, postId: string) => api.json<void>(routes.feedPost(spaceId, postId), { method: 'DELETE' }),
     setFeedLike: (spaceId: string, postId: string, liked: boolean) => api.json<{ likeCount: number; likedByMe: boolean }>(routes.feedLike(spaceId, postId), { method: liked ? 'PUT' : 'DELETE' }),
     feedComments: (spaceId: string, postId: string) => api.json<{ comments: FeedComment[] }>(routes.feedComments(spaceId, postId)),

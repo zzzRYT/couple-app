@@ -550,5 +550,12 @@
   "feed.latest": "See the newest posts",
   "feed.row.title": "Photo by {name}",
   "feed.row.a11y": "Photo by {name}, {caption}",
+  "feed.tiles.title": "By date",
+  "feed.tiles.list": "List",
+  "feed.tiles.back": "Back",
+  "feed.tiles.date": "Post date",
+  "feed.tiles.openPhoto": "Open photo",
+  "feed.tiles.count": "{n} photos",
+  "feed.tiles.pile": "{date}, {n} photos",
   "mascot.name": "Aroomi"
 }

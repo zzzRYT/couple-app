@@ -4,14 +4,16 @@ import type { FeedPost } from '../../../lib/client';
 import { ME, PARTNER } from '../../../test/fixtures';
 import { renderWithI18n } from '../../../test/render';
 import { FeedScreen } from '../FeedScreen';
+import type { PickedPhoto } from '../upload';
 import type { FeedState } from '../model';
 
-const post = (id: string, overrides: Partial<FeedPost> = {}): FeedPost => ({ id, authorId: PARTNER, caption: '바다 보러 간 날', photoUrl: `https://example.invalid/${id}.jpg`, width: 1080, height: 1350, createdAt: '2026-11-28T03:00:00Z', likeCount: 1, likedByMe: false, commentCount: 2, ...overrides });
-const photo = { uri: 'file:///picked.jpg', base64: 'AAAA', width: 1080, height: 1350 };
+const post = (id: string, overrides: Partial<FeedPost> = {}): FeedPost => ({ id, authorId: PARTNER, caption: '바다 보러 간 날', photoUrl: `https://example.invalid/${id}.jpg`, width: 1080, height: 1350, createdAt: '2026-11-28T03:00:00Z', postDate: '2026-11-28', likeCount: 1, likedByMe: false, commentCount: 2, ...overrides });
+const photo = { uri: 'file:///picked.jpg', base64: 'AAAA', width: 1080, height: 1350, takenDate: null };
 function setup(state: FeedState, overrides: Partial<Parameters<typeof FeedScreen>[0]> = {}) {
   const props = {
-    state, me: ME, nameOf: (id: string | null) => id === ME ? '나리' : '도담', timeZone: 'Asia/Seoul', offline: false, syncedAt: null,
+    onBack: jest.fn(), state, me: ME, nameOf: (id: string | null) => id === ME ? '나리' : '도담', timeZone: 'Asia/Seoul', offline: false, syncedAt: null,
     onRefresh: jest.fn(), onMore: jest.fn(), onLike: jest.fn(async () => {}), onDelete: jest.fn(async () => {}), onPhotoError: jest.fn(),
+    dated: [], datedStatus: 'ready' as const, onDatedRefresh: jest.fn(), onDatedPhotoError: jest.fn(), onEditDate: jest.fn(async () => {}),
     pick: jest.fn(async () => photo), onPost: jest.fn(async () => {}), onCommentCount: jest.fn(),
     comments: { load: jest.fn(async () => [{ id: 'c1', authorId: ME, body: '또 가자', createdAt: '2026-11-28T04:00:00Z' }]), add: jest.fn(async (_post: string, body: string) => ({ id: 'c2', authorId: ME, body, createdAt: '2026-11-28T05:00:00Z' })), remove: jest.fn(async () => {}) },
     ...overrides,
@@ -38,8 +40,8 @@ it('V0-F20-AC-05 V0-F20-AC-06 draws a card at its reserved height; the heart tog
   const { props, render } = setup({ status: 'ready', posts: [post('a'), post('b', { authorId: ME, likedByMe: true })], next: null });
   const screen = await render();
   const photos = screen.getAllByLabelText(screen.t('feed.photo.a11y', { name: '도담' }));
-  // The 750pt test window less 20pt gutters: a 4:5 photo reserves 710 x 888 before it loads.
-  expect(photos[0]!.props.style).toMatchObject({ width: 710, height: 888 });
+  // Posts run edge to edge in the 750pt test window: a 4:5 photo reserves 750 x 938 before it loads.
+  expect(photos[0]!.props.style).toMatchObject({ width: 750, height: 938 });
   expect(screen.getByText(screen.t('feed.end'))).toBeTruthy();
   await fireEvent.press(screen.getByLabelText(screen.t('feed.like')));
   expect(props.onLike).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'a' }), true);
@@ -71,7 +73,7 @@ it('V0-F20-AC-08 only the writer sees delete, and it asks before deleting', asyn
 });
 
 it('V0-F20-AC-02 posts the picked photo with its trimmed caption and keeps the sheet open on failure', async () => {
-  const onPost = jest.fn<Promise<void>, [typeof photo, string]>().mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(undefined);
+  const onPost = jest.fn<Promise<void>, [PickedPhoto, string, string]>().mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(undefined);
   const { render } = setup({ status: 'ready', posts: [], next: null }, { onPost });
   const screen = await render();
   await fireEvent.press(screen.getByText(screen.t('feed.empty.cta')));
@@ -82,7 +84,7 @@ it('V0-F20-AC-02 posts the picked photo with its trimmed caption and keeps the s
   expect(await screen.findByText(screen.t('feed.compose.err'))).toBeTruthy();
   await send();
   await waitFor(() => expect(screen.queryByPlaceholderText(screen.t('feed.compose.ph'))).toBeNull());
-  expect(onPost).toHaveBeenLastCalledWith(photo, '첫 사진');
+  expect(onPost).toHaveBeenLastCalledWith(photo, '첫 사진', expect.any(String));
 });
 
 it('V0-F20-AC-07 opens the thread, adds a comment and counts it', async () => {
@@ -97,13 +99,39 @@ it('V0-F20-AC-07 opens the thread, adds a comment and counts it', async () => {
   expect(props.onCommentCount).toHaveBeenCalledWith('a', 1);
 });
 
-it('V0-F20-AC-01 V0-F20-AC-11 the feed tab has no back control, and a feed opened on an older post offers the newest posts', async () => {
+it('V0-F20-AC-01 V0-F20-AC-11 the full-screen feed has a back control, and a feed opened on an older post offers the newest posts', async () => {
   const onLatest = jest.fn();
   const anchored = await setup({ status: 'ready', posts: [post('a')], next: null }, { onLatest }).render();
-  expect(anchored.queryByTestId('screen-back')).toBeNull();
+  expect(anchored.getByTestId('screen-back')).toBeTruthy();
   await fireEvent.press(anchored.getByText(anchored.t('feed.latest')));
   expect(onLatest).toHaveBeenCalled();
   await anchored.unmount();
   const newest = await setup({ status: 'ready', posts: [post('a')], next: null }).render();
   expect(newest.queryByText(newest.t('feed.latest'))).toBeNull();
+});
+
+it('opens a dated pile, then the exact photo card and returns to its day', async () => {
+  const first = post('a'), second = post('b', { caption: '두 번째 사진' });
+  const { render } = setup({ status: 'ready', posts: [first, second], next: null }, { dated: [first, second] });
+  const screen = await render();
+  await fireEvent.press(screen.getByText(screen.t('feed.tiles.title')));
+  const pile = screen.t('feed.tiles.pile', { date: '2026년 11월 28일 (토)', n: 2 });
+  expect(pile).toContain('2026년 11월 28일 (토)');
+  expect(pile).toContain('2');
+  await fireEvent.press(screen.getByLabelText(pile));
+  const photos = screen.getAllByLabelText(screen.t('feed.tiles.openPhoto'));
+  expect(photos).toHaveLength(2);
+  await fireEvent.press(photos[1]!);
+  expect(screen.getByText('두 번째 사진')).toBeTruthy();
+  await fireEvent.press(screen.getByText(screen.t('feed.tiles.back')));
+  expect(screen.getAllByLabelText(screen.t('feed.tiles.openPhoto'))).toHaveLength(2);
+});
+
+it('V0-F20-AC-01 back leaves the full-screen feed, and a post offers its comments under the photo', async () => {
+  const { props, render } = setup({ status: 'ready', posts: [post('a')], next: null });
+  const screen = await render();
+  await fireEvent.press(screen.getByTestId('screen-back'));
+  expect(props.onBack).toHaveBeenCalled();
+  await fireEvent.press(screen.getByLabelText(screen.t('feed.comment.ph')));
+  expect(props.comments.load).toHaveBeenCalledWith('a');
 });

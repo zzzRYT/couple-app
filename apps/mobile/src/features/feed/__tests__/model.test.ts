@@ -1,7 +1,7 @@
 import type { FeedPost } from '../../../lib/client';
-import { canLoadMore, captionPreview, clampAspect, cursorAt, feedReducer, initialFeed, isDoubleTap, length, mediaHeight, mergePage, monthCursor, monthLoaded, postDate, postsByDate, uploadPlan, type FeedState } from '../model';
+import { canLoadMore, captionPreview, clampAspect, feedReducer, initialFeed, isDoubleTap, length, mediaHeight, mergePage, postDate, postsByDate, uploadPlan, type FeedState } from '../model';
 
-const post = (id: string, overrides: Partial<FeedPost> = {}): FeedPost => ({ id, authorId: 'me', caption: '', photoUrl: `https://example.invalid/${id}`, width: 1080, height: 1350, createdAt: '2026-11-29T00:00:00Z', likeCount: 0, likedByMe: false, commentCount: 0, ...overrides });
+const post = (id: string, overrides: Partial<FeedPost> = {}): FeedPost => ({ id, authorId: 'me', caption: '', photoUrl: `https://example.invalid/${id}`, width: 1080, height: 1350, createdAt: '2026-11-29T00:00:00Z', postDate: '2026-11-29', likeCount: 0, likedByMe: false, commentCount: 0, ...overrides });
 const ready = (posts: FeedPost[], next: string | null = null): FeedState => ({ status: 'ready', posts, next });
 
 it('V0-F20-AC-05 reserves the photo height from the stored size, within 3:4 and 1.91:1', () => {
@@ -80,28 +80,17 @@ it('V0-F20-AC-02 shortens a long caption and counts characters as the server doe
 
 it('V0-F20-AC-12 groups a month\'s posts by their day in the space time zone', () => {
   const posts = [
-    post('late', { createdAt: '2026-11-30T15:30:00+00:00' }), // 1 December in Seoul
+    post('late', { createdAt: '2026-11-30T15:30:00+00:00', postDate: '2026-12-01' }), // 1 December in Seoul
     post('b', { createdAt: '2026-11-29T03:00:00+00:00' }),
     post('a', { createdAt: '2026-11-28T16:00:00+00:00' }), // 29 November, 01:00 in Seoul
     post('a', { createdAt: '2026-11-28T16:00:00+00:00' }),
-    post('first', { createdAt: '2026-10-31T15:00:00+00:00' }), // 1 November, 00:00 in Seoul
-    post('early', { createdAt: '2026-10-31T14:59:59+00:00' }), // 31 October in Seoul
+    post('first', { createdAt: '2026-10-31T15:00:00+00:00', postDate: '2026-11-01' }), // 1 November, 00:00 in Seoul
+    post('early', { createdAt: '2026-10-31T14:59:59+00:00', postDate: '2026-10-31' }), // 31 October in Seoul
   ];
-  const seoul = postsByDate(posts, '2026-11', 'Asia/Seoul');
+  const seoul = postsByDate(posts, '2026-11');
   expect([...seoul.keys()]).toEqual(['2026-11-29', '2026-11-01']);
   expect(seoul.get('2026-11-29')!.map((item) => item.id)).toEqual(['b', 'a']);
-  expect(postDate(posts[0]!, 'Asia/Seoul')).toBe('2026-12-01');
-  expect([...postsByDate(posts, '2026-11', 'America/Los_Angeles').keys()]).toEqual(['2026-11-30', '2026-11-28']);
-  expect(postsByDate([], '2026-11', 'Asia/Seoul').size).toBe(0);
-});
-
-it('V0-F20-AC-12 reads a month back from a cursor past its end until a post before its start', () => {
-  expect(monthCursor('2026-11')).toBe('ffffffff-ffff-4fff-bfff-ffffffffffff@2026-12-02T00:00:00.000Z');
-  expect(monthCursor('2026-12')).toBe('ffffffff-ffff-4fff-bfff-ffffffffffff@2027-01-02T00:00:00.000Z');
-  expect(cursorAt('2026-11-29T03:00:00.123456+00:00')).toBe('ffffffff-ffff-4fff-bfff-ffffffffffff@2026-11-29T03:00:00.123456+00:00');
-  const inMonth = post('a', { createdAt: '2026-11-02T00:00:00+00:00' }), before = post('b', { createdAt: '2026-10-31T00:00:00+00:00' });
-  expect(monthLoaded({ posts: [inMonth], next: 'cursor' }, '2026-11', 'Asia/Seoul')).toBe(false);
-  expect(monthLoaded({ posts: [inMonth, before], next: 'cursor' }, '2026-11', 'Asia/Seoul')).toBe(true);
-  expect(monthLoaded({ posts: [inMonth], next: null }, '2026-11', 'Asia/Seoul')).toBe(true);
-  expect(monthLoaded({ posts: [], next: 'cursor' }, '2026-11', 'Asia/Seoul')).toBe(true);
+  expect(postDate(posts[0]!)).toBe('2026-12-01');
+  expect([...postsByDate(posts, '2026-11').keys()]).toEqual(['2026-11-29', '2026-11-01']);
+  expect(postsByDate([], '2026-11').size).toBe(0);
 });

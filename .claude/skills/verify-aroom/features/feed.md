@@ -5,6 +5,7 @@ The 피드 tab is a photo feed that only the two partners see. A post is one pho
 ## Sub-features
 
 - The tab bar is 홈, 달력, 피드, 설정.
+- The feed opens full screen without the tab bar; the back control at the top left returns to home, or to the calendar when a calendar post opened it. Each post leads with its photo edge to edge, then the actions, the writer and date, the caption and 댓글 쓰기.
 - The feed lists posts newest first, ten at a time, and ends with 모두 확인했어요. Each card reserves the photo's height from its stored size.
 - 올리기 picks a library photo, shrinks it to 1080px wide on the device and posts it with a caption.
 - The heart, or a double tap on the photo, likes a post. 댓글 N개 opens the thread.
