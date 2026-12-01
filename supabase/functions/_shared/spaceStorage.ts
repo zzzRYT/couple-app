@@ -12,6 +12,8 @@ export interface SpaceStorage {
 export const HOME_COVER_BUCKET = 'home-cover';
 /** Profile photos live in a private bucket under `<userId>/…`, so the same prefix purge removes a person's photos. */
 export const PROFILE_PHOTO_BUCKET = 'profile-photo';
+/** A feed photo's small copy sits next to it (`<spaceId>/feed/<postId>.thumb.jpg`), so the space purge removes both. */
+export const feedThumbPath = (path: string): string => path.replace(/\.jpg$/, '.thumb.jpg');
 export function bucketStorage(client: SupabaseClient, bucket = HOME_COVER_BUCKET): SpaceStorage {
   async function remove(prefix: string): Promise<void> {
     for (;;) {

@@ -6,8 +6,11 @@ import type { SpaceState } from './spaceState';
 import { writeV0Cache } from './v0Cache';
 const OFFLINE_RETRY_MS = 15_000;
 const SAFETY_POLL_MS = 60_000;
-const initialState: SpaceState = { status: 'loading', snapshot: null, offline: false, lastSyncedAt: null };
-/** Fetches the snapshot on open, on foreground, on Realtime hints and periodically while offline; the last good copy stays readable. */
+const initialState: SpaceState = { status: 'loading', snapshot: null, offline: false, cached: false, lastSyncedAt: null };
+/**
+ * Fetches the snapshot on open, on foreground, on Realtime hints and periodically while offline; the last good copy stays readable.
+ * Asking again while a fetch runs joins it, except for a Realtime hint: that change may be newer than the running request.
+ */
 export function useSnapshotSync(spaceId: string | null, fetchSnapshot: (spaceId: string) => Promise<Snapshot>, realtime: RealtimePort, onGone?: () => void, userId?: string | null) {
   const [state, setState] = useState<SpaceState>(initialState);
   const fetchRef = useRef(fetchSnapshot);
@@ -17,11 +20,12 @@ export function useSnapshotSync(spaceId: string | null, fetchSnapshot: (spaceId:
   const stateRef = useRef(state);
   stateRef.current = state;
   const requestRef = useRef(0);
+  const pendingRef = useRef<Promise<void> | null>(null);
   const sessionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const joinedRef = useRef(false);
   const [joined, setJoined] = useState(false);
   const [foreground, setForeground] = useState(AppState.currentState === 'active');
-  const refresh = useCallback(async () => {
+  const fetchLatest = useCallback(async () => {
     if (!spaceId) return;
     const request = ++requestRef.current;
     try {
@@ -29,16 +33,25 @@ export function useSnapshotSync(spaceId: string | null, fetchSnapshot: (spaceId:
       if (request !== requestRef.current) return;
       const current = stateRef.current.snapshot;
       if (current && (snapshot.versionNumber < current.versionNumber || Date.parse(snapshot.serverTime) < Date.parse(current.serverTime))) return;
-      setState({ status: 'ready', snapshot, offline: false, lastSyncedAt: snapshot.serverTime });
+      setState({ status: 'ready', snapshot, offline: false, cached: false, lastSyncedAt: snapshot.serverTime });
       if (userId) void writeV0Cache(userId, snapshot).catch(() => undefined);
     } catch (error) {
+      if (request !== requestRef.current) return;
       setState((current) => ({ ...current, status: 'error', offline: isNetworkError(error) }));
       if (!isNetworkError(error)) goneRef.current?.();
     }
   }, [spaceId, userId]);
+  const refresh = useCallback((fresh = false): Promise<void> => {
+    if (!fresh && pendingRef.current) return pendingRef.current;
+    const run = fetchLatest().finally(() => { if (pendingRef.current === run) pendingRef.current = null; });
+    pendingRef.current = run;
+    return run;
+  }, [fetchLatest]);
   useEffect(() => {
     if (!spaceId) return;
     void refresh();
+    // The fetch above already covers the first join; a later join (after a dropped connection) catches up on missed hints.
+    let rejoin = false;
     const unsubscribe = realtime.subscribe(spaceId, (event) => {
       if (event.event === 'session') {
         const current = stateRef.current;
@@ -56,27 +69,30 @@ export function useSnapshotSync(spaceId: string | null, fetchSnapshot: (spaceId:
           setState({ ...current, snapshot: { ...current.snapshot, promptSession } });
         }
         if (sessionTimer.current) clearTimeout(sessionTimer.current);
-        sessionTimer.current = setTimeout(() => { void refresh(); }, 300);
-      } else void refresh();
+        sessionTimer.current = setTimeout(() => { void refresh(true); }, 300);
+      } else void refresh(true);
     }, (status) => {
       const isJoined = status === 'SUBSCRIBED';
       joinedRef.current = isJoined;
       setJoined(isJoined);
-      if (isJoined) void refresh();
+      if (isJoined && rejoin) void refresh();
+      if (isJoined) rejoin = true;
     });
     const foregroundSub = AppState.addEventListener('change', (next) => {
       const active = next === 'active';
       setForeground(active);
       if (active) void refresh();
     });
-    return () => { unsubscribe(); foregroundSub.remove(); joinedRef.current = false; if (sessionTimer.current) clearTimeout(sessionTimer.current); };
+    return () => { unsubscribe(); foregroundSub.remove(); joinedRef.current = false; pendingRef.current = null; if (sessionTimer.current) clearTimeout(sessionTimer.current); };
   }, [spaceId, realtime, refresh]);
   useEffect(() => {
     if (!foreground || (joined && !state.offline)) return;
     const timer = setInterval(() => { void refresh(); }, state.offline ? OFFLINE_RETRY_MS : SAFETY_POLL_MS);
     return () => clearInterval(timer);
   }, [state.offline, joined, foreground, refresh]);
-  const reset = useCallback(() => setState(initialState), []);
-  const seedOffline = useCallback((snapshot: Snapshot, savedAt: string) => setState({ status: 'ready', snapshot, offline: true, lastSyncedAt: savedAt }), []);
-  return { state, refresh, reset, seedOffline };
+  // A newer request id makes any answer still on its way for the dropped space stale.
+  const reset = useCallback(() => { requestRef.current++; pendingRef.current = null; setState(initialState); }, []);
+  const seedCached = useCallback((snapshot: Snapshot, savedAt: string) => setState({ status: 'ready', snapshot, offline: false, cached: true, lastSyncedAt: savedAt }), []);
+  const markOffline = useCallback(() => setState((current) => ({ ...current, offline: true })), []);
+  return { state, refresh, reset, seedCached, markOffline };
 }

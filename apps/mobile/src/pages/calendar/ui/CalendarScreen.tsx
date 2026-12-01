@@ -57,7 +57,9 @@ export function CalendarScreen({ events, anniversaries, eventComments, me, meNam
   const added = (person: Person) => person === 'me' ? t('cal.added.me') : t('cal.added', { name: partner });
   const edited = (person: Person) => person === 'me' ? t('cal.edited.me') : t('cal.edited', { name: partner });
   const go = (next: string) => { setMonth(next); setSelected(next === monthOf(today) ? today : `${next}-01`); };
-  const longDate = (date: string) => new Intl.DateTimeFormat(language, { timeZone: 'UTC', month: 'long', day: 'numeric', weekday: 'long' }).format(utc(date));
+  // Each of the ~40 cells labels its day; one formatter per language instead of one per cell and render.
+  const longDay = useMemo(() => new Intl.DateTimeFormat(language, { timeZone: 'UTC', month: 'long', day: 'numeric', weekday: 'long' }), [language]);
+  const longDate = (date: string) => longDay.format(utc(date));
   const shortDay = (date: string) => { const value = utc(date); return t('cal.date.short', { m: value.getUTCMonth() + 1, d: value.getUTCDate(), w: new Intl.DateTimeFormat(language, { timeZone: 'UTC', weekday: 'short' }).format(value) }); };
   /** One day's times, or a multi-day event's whole range such as "12/24(수) 19:00 – 12/26(금) 11:00 · 2박 3일". */
   const when = (event: CalendarEvent) => {
@@ -66,7 +68,7 @@ export function CalendarScreen({ events, anniversaries, eventComments, me, meNam
     const at = (date: string, time: string | null) => time ? `${shortDay(date)} ${formatNotifyTime(time, language)}` : shortDay(date);
     return `${at(event.date, event.time)} – ${at(lastDayOf(event), event.endTime)} · ${t('cal.nights', { nights, days: nights + 1 })}`;
   };
-  const weekdays = Array.from({ length: WEEK }, (_, index) => new Intl.DateTimeFormat(language, { timeZone: 'UTC', weekday: 'narrow' }).format(Date.UTC(2023, 0, 1 + index)));
+  const weekdays = useMemo(() => { const narrow = new Intl.DateTimeFormat(language, { timeZone: 'UTC', weekday: 'narrow' }); return Array.from({ length: WEEK }, (_, index) => narrow.format(Date.UTC(2023, 0, 1 + index))); }, [language]);
   const rows = Array.from({ length: Math.ceil(cells.length / WEEK) }, (_, row) => cells.slice(row * WEEK, row * WEEK + WEEK));
   const chip = (value: Filter) => <Pressable key={value} accessibilityRole="button" accessibilityLabel={value === 'all' ? t('cal.filter.all') : label(value)} accessibilityState={{ selected: filter === value }} hitSlop={4} onPress={() => setFilter(value)}
     style={{ minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: value === 'all' ? 12 : 8, paddingRight: 12, borderRadius: tokens.radius.pill, borderWidth: tokens.border.outline.normal, borderColor: filter === value ? color.line : color.divider, backgroundColor: filter === value ? color.surface2 : color.surface }}>

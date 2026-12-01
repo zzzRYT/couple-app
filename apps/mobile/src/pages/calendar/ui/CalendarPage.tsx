@@ -9,10 +9,15 @@ import { useSpace } from '../../../entities/space';
 import { profilesOf } from '../../../entities/space';
 import { todayIn } from '../../../shared/lib/calendarDate';
 import { useNow } from '../../../shared/lib/useNow';
+import { useFirstFocus } from '../../../shared/lib/useFirstFocus';
 import { Banner, Toast } from '../../../shared/ui/components';
 import { CalendarSkeleton } from './CalendarSkeleton';
-/** The edit sheet comes back here with `toast`, the saved day and a new `at` per visit: the tabs stay mounted, so `at` shows the toast again and refocuses the month. */
+/** A tab: nothing is drawn, and no month is read, until it is first opened. */
 export function CalendarPage() {
+  return useFirstFocus() ? <Calendar /> : null;
+}
+/** The edit sheet comes back here with `toast`, the saved day and a new `at` per visit: the tabs stay mounted, so `at` shows the toast again and refocuses the month. */
+function Calendar() {
   const { toast, date, at } = useLocalSearchParams<{ toast?: string; date?: string; at?: string }>(); const [hiddenAt, setHiddenAt] = useState<string>();
   const { t } = useTranslation(); const { state, refresh } = useSpace(); const now = useNow();
   const snapshot = state.snapshot;

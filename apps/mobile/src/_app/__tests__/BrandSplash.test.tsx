@@ -73,7 +73,9 @@ describe('V0-F13-AC-06 V0-12 splash', () => {
 });
 
 describe('V0-F13-AC-07 V0-12 warm start', () => {
-  it('shows the splash only after 30 seconds or more in the background', () => {
+  it('shows the splash only after 30 minutes or more in the background', () => {
+    expect(RESUME_SPLASH_AFTER_MS).toBe(30 * 60 * 1000);
+    expect(resumeShowsSplash(0, 10 * 60 * 1000)).toBe(false);
     expect(resumeShowsSplash(null, 100_000)).toBe(false);
     expect(resumeShowsSplash(0, RESUME_SPLASH_AFTER_MS - 1)).toBe(false);
     expect(resumeShowsSplash(0, RESUME_SPLASH_AFTER_MS)).toBe(true);
@@ -89,12 +91,13 @@ describe('V0-F13-AC-07 V0-12 warm start', () => {
     const emit = (state: string, at: number) => act(() => { now = at; for (const listener of listeners) listener(state); });
     await emit('inactive', 1_000);
     await emit('active', 60_000);
+    // Five minutes away (a message, a call) leaves the screen as it was.
     await emit('background', 70_000);
-    await emit('active', 80_000);
+    await emit('active', 70_000 + 5 * 60_000);
     expect(seen.at(-1)).toBe(0);
-    await emit('background', 100_000);
-    await emit('inactive', 129_000);
-    await emit('active', 130_000);
+    await emit('background', 1_000_000);
+    await emit('inactive', 1_000_000 + RESUME_SPLASH_AFTER_MS - 1_000);
+    await emit('active', 1_000_000 + RESUME_SPLASH_AFTER_MS);
     expect(seen.at(-1)).toBe(1);
   });
 });

@@ -7,6 +7,7 @@ import { AppText, Banner, Button, GUTTER } from '../../../shared/ui/components';
 import { TILE_GAP, tileGrid } from '../model/tileGrid';
 import { TilesSkeleton } from './FeedSkeleton';
 import { formattedDate } from '../../../shared/lib/dateFormat';
+import { thumbOf } from '../../../entities/post';
 
 export function DateTiles({ posts, status, date, onDate, onPost, onRefresh, onPhotoError }: {
   posts: FeedPost[]; status: 'loading' | 'ready' | 'error'; date: string | null;
@@ -25,9 +26,9 @@ export function DateTiles({ posts, status, date, onDate, onPost, onRefresh, onPh
     {!posts.length && <AppText align="center" style={{ paddingHorizontal: GUTTER }}>{t('feed.empty.body')}</AppText>}
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: TILE_GAP }}>
       {date ? chosen.map((post) => <Pressable key={post.id} accessibilityRole="button" accessibilityLabel={t('feed.tiles.openPhoto')} onPress={() => onPost(post)}>
-        <Image source={{ uri: post.photoUrl }} onError={onPhotoError} style={{ width: size, height: size, backgroundColor: color.surface2 }} />
+        <Image source={{ uri: thumbOf(post) }} onError={onPhotoError} style={{ width: size, height: size, backgroundColor: color.surface2 }} />
       </Pressable>) : [...groups].map(([day, photos]) => <Pressable key={day} accessibilityRole="button" accessibilityLabel={t('feed.tiles.pile', { date: formattedDate(day, i18n.language, true), n: photos.length })} onPress={() => onDate(day)} style={{ width: size, height: size }}>
-        <Image source={{ uri: photos[0]!.photoUrl }} onError={onPhotoError} style={{ width: size, height: size, backgroundColor: color.surface2 }} />
+        <Image source={{ uri: thumbOf(photos[0]!) }} onError={onPhotoError} style={{ width: size, height: size, backgroundColor: color.surface2 }} />
         <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: tokens.spacing[1], paddingVertical: 2, backgroundColor: color.scrim }}>
           <AppText variant="caption" numberOfLines={1} adjustsFontSizeToFit style={{ color: onPhoto }}>{formattedDate(day, i18n.language, true)}</AppText>
           <AppText variant="caption" numberOfLines={1} style={{ color: onPhoto }}>{t('feed.tiles.count', { n: photos.length })}</AppText>

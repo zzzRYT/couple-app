@@ -50,8 +50,10 @@ export function FeedScreen({ onBack, postId, onOpenPost, state, me, nameOf, time
   const like = useCallback((post: FeedPost, liked: boolean) => { onLike(post, liked).catch(() => setNotice('feed.like.err')); }, [onLike]);
   const openComments = useCallback((post: FeedPost) => setOpenPost(post.id), []);
   const remove = useCallback((post: FeedPost) => Alert.alert(t('feed.delete.title'), t('feed.delete.body'), [{ text: t('common.cancel'), style: 'cancel' }, { text: t('common.delete'), style: 'destructive', onPress: () => { onDelete(post).catch(() => setNotice('feed.delete.err')); } }]), [onDelete, t]);
-  const renderItem = useCallback(({ item }: { item: FeedPost }) => <PostCard post={item} width={width} mine={item.authorId === me} name={nameOf(item.authorId)} timeZone={timeZone} offline={offline} onLike={like} onComments={openComments} onDelete={remove} onEditDate={(post) => { setDate(post.postDate); setEditing(post); }} onPhotoError={onPhotoError} />,
-    [width, me, nameOf, timeZone, offline, like, openComments, remove, onPhotoError]);
+  const editDate = useCallback((post: FeedPost) => { setDate(post.postDate); setEditing(post); }, []);
+  // Every handler a card gets is stable, so the memoized card redraws only when its own post changes.
+  const renderItem = useCallback(({ item }: { item: FeedPost }) => <PostCard post={item} width={width} mine={item.authorId === me} name={nameOf(item.authorId)} timeZone={timeZone} offline={offline} onLike={like} onComments={openComments} onDelete={remove} onEditDate={editDate} onPhotoError={onPhotoError} />,
+    [width, me, nameOf, timeZone, offline, like, openComments, remove, editDate, onPhotoError]);
   const empty = <View style={{ alignItems: 'center', gap: tokens.spacing[2], paddingVertical: tokens.spacing[6], paddingHorizontal: GUTTER }}>
       <AppText variant="title" align="center" accessibilityRole="header">{t('feed.empty.title')}</AppText>
       <AppText tone="text2" align="center">{t('feed.empty.body')}</AppText>
