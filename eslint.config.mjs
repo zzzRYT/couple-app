@@ -1,6 +1,7 @@
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import reactNative from 'eslint-plugin-react-native';
+import fsd from './tools/eslint/fsd.mjs';
 
 export default tseslint.config(
   { ignores: ['**/node_modules/**', '**/dist/**', '**/.next/**', '**/.open-next/**', '**/.wrangler/**', '**/next-env.d.ts', 'design/**', 'specs/**'] },
@@ -12,7 +13,7 @@ export default tseslint.config(
     rules: { 'react-native/no-unused-styles': 'error' },
   },
   {
-    files: ['apps/mobile/src/features/**/*.{ts,tsx}', 'apps/mobile/src/ui/**/*.{ts,tsx}'],
+    files: ['apps/mobile/src/{_app,pages,features,entities}/**/*.{ts,tsx}', 'apps/mobile/src/shared/ui/**/*.{ts,tsx}'],
     ignores: ['**/__tests__/**'],
     rules: {
       'no-restricted-syntax': ['error',
@@ -24,13 +25,11 @@ export default tseslint.config(
     },
   },
   {
-    files: ['apps/mobile/src/{lib,ui,theme}/**/*.{ts,tsx}'],
-    ignores: ['**/__tests__/**'],
-    rules: {
-      'no-restricted-imports': ['error', { patterns: [{ regex: '^(\\.\\./)+features(/|$)', message: 'lib/, ui/ and theme/ sit below features/ and must not import it. Move the shared code down (state, adapters and port types to lib/, components to ui/, colors to theme/), or move the importing code into features/.' }] }],
-    },
+    files: ['apps/mobile/src/**/*.{ts,tsx}'],
+    plugins: { fsd },
+    rules: { 'fsd/layers': 'error', 'fsd/thin-routes': 'error' },
   },
   { files: ['**/*.{js,mjs}'], languageOptions: { globals: { module: 'readonly', require: 'readonly', __dirname: 'readonly', process: 'readonly' } } },
-  { files: ['apps/mobile/src/scene/catalog.ts', 'apps/mobile/src/scene/catalogImages.ts', 'apps/mobile/src/theme/fonts.ts', 'apps/mobile/src/ui/CycleLoader.tsx', 'apps/mobile/src/features/splash/BrandSplash.tsx', 'apps/mobile/src/ui/Wordmark.tsx'], rules: { '@typescript-eslint/no-require-imports': 'off' } },
+  { files: ['apps/mobile/src/shared/catalog/catalog.ts', 'apps/mobile/src/shared/catalog/catalogImages.ts', 'apps/mobile/src/_app/styles/fonts.ts', 'apps/mobile/src/shared/ui/CycleLoader.tsx', 'apps/mobile/src/_app/splash/BrandSplash.tsx', 'apps/mobile/src/shared/ui/Wordmark.tsx'], rules: { '@typescript-eslint/no-require-imports': 'off' } },
   { files: ['**/*.test.{ts,tsx}'], languageOptions: { globals: { it: 'readonly', expect: 'readonly', describe: 'readonly', __dirname: 'readonly' } } },
 );
