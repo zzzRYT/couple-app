@@ -18,7 +18,7 @@ const URL_REFRESH_MS = 4 * 60 * 1000;
 export default function FeedRoute() {
   const { client } = useApp(); const { state: space, spaceId } = useSpace(); const { t } = useTranslation(); const profiles = useProfiles();
   const [feed, dispatch] = useReducer(feedReducer, initialFeed);
-  // The calendar opens the feed on one post by passing that post's time, and a new `visit` per tap so the same post opens again from the top; without them the feed starts at the newest.
+  // The calendar opens the feed on one post by passing that post's time, and a new `visit` per tap so the same post opens again from the top; without them the feed starts at the newest. `postId` is the opened post, kept in the route so the tab layout can hide the tab bar for it.
   const { at, visit, postId } = useLocalSearchParams<{ at?: string; visit?: string; postId?: string }>();
   const latest = useRef(feed); latest.current = feed;
   const run = useRef(0); const moreBusy = useRef(false); const loadedAt = useRef(0); const likes = useRef(serialQueue()).current; const postKey = useRef<{ uri: string; key: string } | null>(null);
@@ -86,8 +86,8 @@ export default function FeedRoute() {
   const me = profiles?.me.userId ?? '';
   const nameOf = useCallback((authorId: string | null) => (authorId === profiles?.me.userId ? profiles.me.name : profiles?.partner.name) ?? '', [profiles]);
   if (!snapshot || !spaceId) return <Screen><Skeleton label={t('state.loading')} height={72} /></Screen>;
-  // Back returns to where the feed was opened from: the calendar for a calendar-opened post, otherwise home.
-  return <FeedScreen key={`${at}:${visit}`} onBack={() => router.navigate(at ? '/calendar' : '/home')} initialPostId={postId} state={feed} me={me} nameOf={nameOf} timeZone={snapshot.space.timeZone} offline={space.offline} syncedAt={space.lastSyncedAt}
+  // Back leaves the opened post for where it was opened from: the calendar, or the feed's own tiles.
+  return <FeedScreen key={`${at}:${visit}`} onBack={() => { if (at) router.navigate('/calendar'); else router.setParams({ postId: undefined }); }} postId={postId} onOpenPost={(id) => router.setParams({ postId: id ?? undefined })} state={feed} me={me} nameOf={nameOf} timeZone={snapshot.space.timeZone} offline={space.offline} syncedAt={space.lastSyncedAt}
     onRefresh={newest} onLatest={at ? newest : undefined} onMore={() => void more()} onLike={like} onDelete={remove} onPhotoError={refreshUrls}
     dated={dated} datedStatus={datedStatus} onDatedRefresh={() => void loadDated()} onDatedPhotoError={refreshUrls} onEditDate={editDate} pick={pickPhoto} onPost={post} comments={comments} onCommentCount={commentCount} />;
 }

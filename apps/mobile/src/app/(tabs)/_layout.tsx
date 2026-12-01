@@ -1,5 +1,5 @@
 import { NativeTabs } from 'expo-router/native-tabs';
-import { usePathname } from 'expo-router';
+import { useGlobalSearchParams, usePathname } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useAppColor } from '../../theme/useAppColor';
 
@@ -16,11 +16,11 @@ const tabIcons = {
 export default function TabLayout() {
   const { t } = useTranslation();
   const color = useAppColor();
-  const path = usePathname();
+  const path = usePathname(); const { postId } = useGlobalSearchParams<{ postId?: string }>();
   const label = (key: string, n: number, selected: boolean) => t('a11y.tab', { name: t(key), total: 4, n, sel: selected ? t('a11y.tab.sel') : '' });
-  // The feed is full screen; its back control leads to the other tabs.
+  // Only one opened post is full screen; its back control leads back to the tabs.
   return (
-    <NativeTabs hidden={path === '/feed'} tintColor={color.primary} iconColor={color.text2} labelStyle={{ color: color.text2 }}>
+    <NativeTabs hidden={path === '/feed' && Boolean(postId)} tintColor={color.primary} iconColor={color.text2} labelStyle={{ color: color.text2 }}>
       <NativeTabs.Trigger name="home" accessibilityLabel={label('tab.home', 1, path === '/home')}><NativeTabs.Trigger.Label>{t('tab.home')}</NativeTabs.Trigger.Label><NativeTabs.Trigger.Icon src={tabIcons.home} renderingMode="template" drawable="home" /></NativeTabs.Trigger>
       <NativeTabs.Trigger name="calendar/index" accessibilityLabel={label('tab.cal', 2, path.startsWith('/calendar'))}><NativeTabs.Trigger.Label>{t('tab.cal')}</NativeTabs.Trigger.Label><NativeTabs.Trigger.Icon src={tabIcons.calendar} renderingMode="template" drawable="calendar" /></NativeTabs.Trigger>
       <NativeTabs.Trigger name="feed" accessibilityLabel={label('feed.title', 3, path === '/feed')}><NativeTabs.Trigger.Label>{t('feed.title')}</NativeTabs.Trigger.Label><NativeTabs.Trigger.Icon src={tabIcons.feed} renderingMode="template" /></NativeTabs.Trigger>

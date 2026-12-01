@@ -10,7 +10,7 @@ appId: com.jinjinstar.aroom.dev
 - tapOn:
     text: "허용|Allow"
     optional: true
-# The tab bar is hidden when the app is already on the full-screen feed.
+# The app may already be on the feed tab.
 - tapOn:
     text: "피드 탭.*"
     optional: true

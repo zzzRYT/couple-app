@@ -7,7 +7,7 @@ import { todayIn } from '../../lib/dday';
 import { DateWheel, fromIsoDate, toIsoDate } from '../../ui/DateWheel';
 import { tokens } from '../../theme/tokens';
 import { useAppColor } from '../../theme/useAppColor';
-import { AppText, Banner, BottomSheet, Button, GUTTER, Screen, Skeleton, TextField, Toast } from '../../ui/components';
+import { AppText, Banner, BottomSheet, Button, GUTTER, Screen, Skeleton, TextField, Toast, useTabBarClearance } from '../../ui/components';
 import { OfflineBand } from '../space/OfflineBand';
 import { DateTiles } from './DateTiles';
 import { Comments, type CommentApi } from './Comments';
@@ -17,20 +17,22 @@ import type { PickedPhoto } from './upload';
 
 type Notice = 'feed.pick.err' | 'feed.delete.err' | 'feed.like.err';
 /**
- * The couple's shared photo feed, newest first, full screen: the tab bar hides here, so the back control is the way to the other tabs. Pull down to refresh, and the next page loads before the end is reached.
+ * The couple's shared photo feed, newest first. Pull down to refresh, and the next page loads before the end is reached.
+ * One opened post (`postId`) is full screen: the tab bar hides for it, so it alone has the back control.
  * It only draws and asks: the route owns the data and the calls.
  */
-export function FeedScreen({ onBack, initialPostId, state, me, nameOf, timeZone, offline, syncedAt, onRefresh, onLatest, onMore, onLike, onDelete, onPhotoError, dated, datedStatus, onDatedRefresh, onDatedPhotoError, onEditDate, pick, onPost, comments, onCommentCount }: {
-  onBack: () => void; initialPostId?: string; state: FeedState; me: string; nameOf: (authorId: string | null) => string; timeZone: string; offline: boolean; syncedAt: string | null;
+export function FeedScreen({ onBack, postId, onOpenPost, state, me, nameOf, timeZone, offline, syncedAt, onRefresh, onLatest, onMore, onLike, onDelete, onPhotoError, dated, datedStatus, onDatedRefresh, onDatedPhotoError, onEditDate, pick, onPost, comments, onCommentCount }: {
+  onBack: () => void; postId?: string; onOpenPost: (id: string | null) => void; state: FeedState; me: string; nameOf: (authorId: string | null) => string; timeZone: string; offline: boolean; syncedAt: string | null;
   onRefresh: () => void; /** Set when the feed was opened on an older post: the way back to the newest. */ onLatest?: () => void; onMore: () => void; onLike: (post: FeedPost, liked: boolean) => Promise<void>; onDelete: (post: FeedPost) => Promise<void>; onPhotoError: () => void;
   dated: FeedPost[]; datedStatus: 'loading' | 'ready' | 'error'; onDatedRefresh: () => void; onDatedPhotoError: () => void; onEditDate: (post: FeedPost, date: string) => Promise<void>;
   pick: () => Promise<PickedPhoto | null>; onPost: (photo: PickedPhoto, caption: string, date: string) => Promise<void>; comments: CommentApi; onCommentCount: (postId: string, delta: number) => void;
 }) {
-  const { t } = useTranslation(); const color = useAppColor(); const clearance = useSafeAreaInsets().bottom + tokens.spacing[3];
+  const { t } = useTranslation(); const color = useAppColor(); const selected = postId ?? null;
+  const tabBar = useTabBarClearance(); const inset = useSafeAreaInsets().bottom + tokens.spacing[3]; const clearance = selected ? inset : tabBar;
   // Posts run edge to edge, so a photo takes the full screen width.
   const width = useWindowDimensions().width; const bleed = { marginHorizontal: -GUTTER };
   const [photo, setPhoto] = useState<PickedPhoto | null>(null); const [caption, setCaption] = useState(''); const [posting, setPosting] = useState(false); const [postFailed, setPostFailed] = useState(false);
-  const [mode, setMode] = useState<'list' | 'tiles'>(initialPostId ? 'tiles' : 'list'); const [day, setDay] = useState<string | null>(null); const [selected, setSelected] = useState<string | null>(initialPostId ?? null);
+  const [mode, setMode] = useState<'list' | 'tiles'>(postId ? 'tiles' : 'list'); const [day, setDay] = useState<string | null>(null);
   const [date, setDate] = useState(todayIn(new Date().toISOString(), timeZone)); const [editing, setEditing] = useState<FeedPost | null>(null);
   const [openPost, setOpenPost] = useState<string | null>(null); const [notice, setNotice] = useState<Notice | null>(null);
   const hideNotice = useCallback(() => setNotice(null), []);
@@ -56,10 +58,10 @@ export function FeedScreen({ onBack, initialPostId, state, me, nameOf, timeZone,
       <AppText tone="text2" align="center">{t('feed.empty.body')}</AppText>
       <View style={{ minWidth: 220, marginTop: tokens.spacing[1] }}><Button label={t('feed.empty.cta')} icon="image" disabled={offline} onPress={() => void start()} /></View>
     </View>;
-  return <Screen onBack={onBack} title={t('feed.title')} trailing={{ label: t('feed.new'), onPress: () => void start(), disabled: offline }} scroll={false}>
+  return <Screen onBack={selected ? onBack : undefined} title={t('feed.title')} trailing={{ label: t('feed.new'), onPress: () => void start(), disabled: offline }} scroll={false}>
     {offline && <OfflineBand syncedAt={syncedAt} />}
-    <View style={{ flexDirection: 'row', gap: 8 }}><Button compact variant={mode === 'list' ? 'primary' : 'secondary'} label={t('feed.tiles.list')} onPress={() => { setMode('list'); setSelected(null); }} /><Button compact variant={mode === 'tiles' ? 'primary' : 'secondary'} label={t('feed.tiles.title')} onPress={() => { setMode('tiles'); onDatedRefresh(); }} /></View>
-    {mode === 'tiles' && (selected && datedStatus === 'ready' ? <ScrollView style={bleed} contentContainerStyle={{ gap: 12, paddingBottom: clearance }}><View style={{ paddingHorizontal: GUTTER, alignSelf: 'flex-start' }}><Button compact variant="secondary" label={t('feed.tiles.back')} onPress={() => setSelected(null)} /></View>{dated.filter((post) => post.id === selected).map((item) => <View key={item.id}>{renderItem({ item })}</View>)}</ScrollView> : <DateTiles posts={dated} status={datedStatus} date={day} onDate={setDay} onPost={(post) => setSelected(post.id)} onRefresh={onDatedRefresh} onPhotoError={onDatedPhotoError} />)}
+    <View style={{ flexDirection: 'row', gap: 8 }}><Button compact variant={mode === 'list' ? 'primary' : 'secondary'} label={t('feed.tiles.list')} onPress={() => { setMode('list'); onOpenPost(null); }} /><Button compact variant={mode === 'tiles' ? 'primary' : 'secondary'} label={t('feed.tiles.title')} onPress={() => { setMode('tiles'); onDatedRefresh(); }} /></View>
+    {mode === 'tiles' && (selected && datedStatus === 'ready' ? <ScrollView style={bleed} contentContainerStyle={{ gap: 12, paddingBottom: clearance }}><View style={{ paddingHorizontal: GUTTER, alignSelf: 'flex-start' }}><Button compact variant="secondary" label={t('feed.tiles.back')} onPress={() => onOpenPost(null)} /></View>{dated.filter((post) => post.id === selected).map((item) => <View key={item.id}>{renderItem({ item })}</View>)}</ScrollView> : <DateTiles posts={dated} status={datedStatus} date={day} onDate={setDay} onPost={(post) => onOpenPost(post.id)} onRefresh={onDatedRefresh} onPhotoError={onDatedPhotoError} />)}
     {mode === 'list' && state.status === 'loading' && <Skeleton label={t('state.loading')} height={width} />}
     {mode === 'list' && state.status === 'error' && <Banner kind="danger" text={t('feed.error.title')} body={t('state.error.body')} action={{ label: t('common.retry'), onPress: onRefresh }} />}
     {mode === 'list' && state.status !== 'loading' && state.status !== 'error' && <FlatList ref={list} data={state.posts} keyExtractor={(post) => post.id} renderItem={renderItem} style={[{ flex: 1 }, bleed]}

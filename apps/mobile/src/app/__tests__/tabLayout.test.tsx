@@ -8,8 +8,8 @@ type Asset = { testUri: string };
 type IconProps = { src?: { default: Asset; selected: Asset }; sf?: unknown; renderingMode?: string; drawable?: string };
 const mockIcons: IconProps[] = [];
 const mockTriggers: { name: string; accessibilityLabel?: string }[] = [];
-let mockPath = '/home'; let mockHidden: boolean | undefined;
-jest.mock('expo-router', () => ({ usePathname: () => mockPath }));
+let mockPath = '/home'; let mockParams: { postId?: string } = {}; let mockHidden: boolean | undefined;
+jest.mock('expo-router', () => ({ usePathname: () => mockPath, useGlobalSearchParams: () => mockParams }));
 jest.mock('expo-router/native-tabs', () => {
   const NativeTabs = ({ children, hidden }: { children: ReactNode; hidden?: boolean }) => { mockHidden = hidden; return children; };
   NativeTabs.Trigger = Object.assign(({ children, name, accessibilityLabel }: { children: ReactNode; name: string; accessibilityLabel?: string }) => { mockTriggers.push({ name, accessibilityLabel }); return children; }, {
@@ -38,11 +38,17 @@ it('V0-F03-AC-05 ships every tab glyph at the 25 pt tab size for 1x, 2x and 3x s
   }
 });
 
-it('V0-F20-AC-01 hides the tab bar on the full-screen feed only', async () => {
+it('V0-F20-AC-01 keeps the tab bar on the feed tab and hides it only while one post is open', async () => {
   await renderWithI18n(<TabLayout />);
   expect(mockHidden).toBe(false);
   mockPath = '/feed';
   await renderWithI18n(<TabLayout />);
+  expect(mockHidden).toBe(false);
+  mockParams = { postId: 'p1' };
+  await renderWithI18n(<TabLayout />);
   expect(mockHidden).toBe(true);
   mockPath = '/home';
+  await renderWithI18n(<TabLayout />);
+  expect(mockHidden).toBe(false);
+  mockParams = {};
 });

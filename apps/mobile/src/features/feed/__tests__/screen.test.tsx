@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Alert } from 'react-native';
 import { act, fireEvent, waitFor } from '@testing-library/react-native';
 import type { FeedPost } from '../../../lib/client';
@@ -9,16 +10,21 @@ import type { FeedState } from '../model';
 
 const post = (id: string, overrides: Partial<FeedPost> = {}): FeedPost => ({ id, authorId: PARTNER, caption: '바다 보러 간 날', photoUrl: `https://example.invalid/${id}.jpg`, width: 1080, height: 1350, createdAt: '2026-11-28T03:00:00Z', postDate: '2026-11-28', likeCount: 1, likedByMe: false, commentCount: 2, ...overrides });
 const photo = { uri: 'file:///picked.jpg', base64: 'AAAA', width: 1080, height: 1350, takenDate: null };
+/** Holds the opened post the way the route does. */
+function Feed(props: Parameters<typeof FeedScreen>[0]) {
+  const [postId, setPostId] = useState(props.postId);
+  return <FeedScreen {...props} postId={postId} onOpenPost={(id) => { props.onOpenPost(id); setPostId(id ?? undefined); }} />;
+}
 function setup(state: FeedState, overrides: Partial<Parameters<typeof FeedScreen>[0]> = {}) {
   const props = {
-    onBack: jest.fn(), state, me: ME, nameOf: (id: string | null) => id === ME ? '나리' : '도담', timeZone: 'Asia/Seoul', offline: false, syncedAt: null,
+    onBack: jest.fn(), onOpenPost: jest.fn(), state, me: ME, nameOf: (id: string | null) => id === ME ? '나리' : '도담', timeZone: 'Asia/Seoul', offline: false, syncedAt: null,
     onRefresh: jest.fn(), onMore: jest.fn(), onLike: jest.fn(async () => {}), onDelete: jest.fn(async () => {}), onPhotoError: jest.fn(),
     dated: [], datedStatus: 'ready' as const, onDatedRefresh: jest.fn(), onDatedPhotoError: jest.fn(), onEditDate: jest.fn(async () => {}),
     pick: jest.fn(async () => photo), onPost: jest.fn(async () => {}), onCommentCount: jest.fn(),
     comments: { load: jest.fn(async () => [{ id: 'c1', authorId: ME, body: '또 가자', createdAt: '2026-11-28T04:00:00Z' }]), add: jest.fn(async (_post: string, body: string) => ({ id: 'c2', authorId: ME, body, createdAt: '2026-11-28T05:00:00Z' })), remove: jest.fn(async () => {}) },
     ...overrides,
   };
-  return { props, render: () => renderWithI18n(<FeedScreen {...props} />) };
+  return { props, render: () => renderWithI18n(<Feed {...props} />) };
 }
 
 it('V0-F20-AC-10 an error offers a retry', async () => {
@@ -99,10 +105,10 @@ it('V0-F20-AC-07 opens the thread, adds a comment and counts it', async () => {
   expect(props.onCommentCount).toHaveBeenCalledWith('a', 1);
 });
 
-it('V0-F20-AC-01 V0-F20-AC-11 the full-screen feed has a back control, and a feed opened on an older post offers the newest posts', async () => {
+it('V0-F20-AC-01 V0-F20-AC-11 the feed tab has no back control, and a feed opened on an older post offers the newest posts', async () => {
   const onLatest = jest.fn();
   const anchored = await setup({ status: 'ready', posts: [post('a')], next: null }, { onLatest }).render();
-  expect(anchored.getByTestId('screen-back')).toBeTruthy();
+  expect(anchored.queryByTestId('screen-back')).toBeNull();
   await fireEvent.press(anchored.getByText(anchored.t('feed.latest')));
   expect(onLatest).toHaveBeenCalled();
   await anchored.unmount();
@@ -127,11 +133,14 @@ it('opens a dated pile, then the exact photo card and returns to its day', async
   expect(screen.getAllByLabelText(screen.t('feed.tiles.openPhoto'))).toHaveLength(2);
 });
 
-it('V0-F20-AC-01 back leaves the full-screen feed, and a post offers its comments under the photo', async () => {
-  const { props, render } = setup({ status: 'ready', posts: [post('a')], next: null });
+it('V0-F20-AC-01 only an opened post has the back control, and it offers its comments under the photo', async () => {
+  const { props, render } = setup({ status: 'ready', posts: [], next: null }, { dated: [post('a')], postId: 'a' });
   const screen = await render();
-  await fireEvent.press(screen.getByTestId('screen-back'));
-  expect(props.onBack).toHaveBeenCalled();
   await fireEvent.press(screen.getByLabelText(screen.t('feed.comment.ph')));
   expect(props.comments.load).toHaveBeenCalledWith('a');
+  await fireEvent.press(screen.getByTestId('screen-back'));
+  expect(props.onBack).toHaveBeenCalled();
+  await fireEvent.press(screen.getByText(screen.t('feed.tiles.back')));
+  expect(props.onOpenPost).toHaveBeenLastCalledWith(null);
+  expect(screen.queryByTestId('screen-back')).toBeNull();
 });

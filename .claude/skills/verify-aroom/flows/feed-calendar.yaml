@@ -1,7 +1,7 @@
 appId: com.jinjinstar.aroom.dev
 ---
 # Starts anywhere in the tabs or on the feed with the partner's posts made today. Opens the calendar, where today carries its anniversary and its feed posts.
-# The full-screen feed hides the tab bar; its back control returns to the tabs.
+# An opened post hides the tab bar; its back control returns to the tabs.
 - tapOn:
     text: "뒤로"
     optional: true
