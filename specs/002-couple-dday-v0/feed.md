@@ -91,7 +91,7 @@
 
 저장소를 main에 합친 뒤 오너가 Aroom-prod에 아래 순서로 반영한다. 앱보다 서버가 먼저여야 한다. 명령은 `docs/remote-supabase-setup.md`의 방식을 따른다.
 
-1. `node tools/supabase/remote.mjs prod db push`로 마이그레이션 `20261129000100_v0_feed.sql`을 적용한다(`feed_post`, `feed_like`, `feed_comment`와 함수). 아직 올라가지 않은 앞선 마이그레이션이 있으면 함께 적용된다. 되돌리기는 파일 머리의 `rollback`에 있다.
+1. `node tools/supabase/remote.mjs prod db push`로 마이그레이션 `20261129000100_v0_feed.sql`(`feed_post`, `feed_like`, `feed_comment`와 함수)과 `20261130000200_v0_feed_post_date.sql`(`post_date` 열과 날짜 함수)을 적용한다. 아직 올라가지 않은 앞선 마이그레이션이 있으면 함께 적용된다. 달력 반응 마이그레이션 `20261130000100_v0_calendar_reaction.sql`이 먼저 올라가 있으면 `20261129000100`이 그보다 앞 번호라 `db push`가 멈추므로, `--dry-run`으로 목록을 확인한 뒤 `--include-all`을 붙여 적용한다. 두 기능은 같은 함수를 고치지 않아 순서가 바뀌어도 결과가 같다. 되돌리기는 각 파일 머리의 `rollback`에 있다.
 2. `node tools/supabase/remote.mjs prod functions deploy feed`로 새 함수를 배포하고, `node tools/supabase/remote.mjs prod functions deploy lifecycle-sweep`으로 다시 배포한다(피드 사진 정리가 더해졌다).
 3. Storage는 새로 만들 것이 없다. 기존 비공개 버킷 `home-cover`의 `<spaceId>/feed/` 아래를 쓴다. 새 비밀값도 없다.
 4. App Store Connect의 App Privacy에 Photos or Videos를 더하고 심사 메모를 `docs/app-store/review-notes.txt`로 바꾼다.

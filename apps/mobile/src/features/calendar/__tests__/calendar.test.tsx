@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Alert } from 'react-native';
 import { fireEvent, waitFor, within } from '@testing-library/react-native';
 import { ApiError } from '../../../lib/errors';
@@ -7,6 +8,12 @@ import { notificationPermission, requestNotificationPermission } from '../../not
 import { CalendarScreen } from '../CalendarScreen';
 import { EventEdit } from '../EventEdit';
 
+jest.mock('rn-emoji-keyboard', () => {
+  const { Pressable, Text } = jest.requireActual('react-native');
+  return function Picker({ open, onEmojiSelected }: { open: boolean; onEmojiSelected: (value: { emoji: string }) => void }) {
+    return open ? <><Pressable accessibilityRole="button" onPress={() => onEmojiSelected({ emoji: '😀' })}><Text>😀</Text></Pressable><Pressable accessibilityRole="button" onPress={() => onEmojiSelected({ emoji: '❤️' })}><Text>❤️</Text></Pressable></> : null;
+  };
+});
 jest.mock('../../notifications/permissions', () => ({ notificationPermission: jest.fn(async () => 'granted'), requestNotificationPermission: jest.fn(async () => true) }));
 const events = [
   eventFixture({ id: 'dinner', title: '저녁 데이트', time: '19:00', endTime: '21:00', ownerId: null, createdBy: ME }),
@@ -97,7 +104,7 @@ describe('CalendarScreen', () => {
   });
 });
 
-const sheetProps = { date: '2026-11-25', me: ME, meName: '나리', partner: '도담', partnerId: PARTNER, timeZone: 'Asia/Seoul', offline: false, comments: [], addComment: jest.fn(), removeComment: jest.fn(), remove: jest.fn(), reload: jest.fn(), onClose: jest.fn(), onGone: jest.fn(), onSaved: jest.fn() };
+const sheetProps = { date: '2026-11-25', me: ME, meName: '나리', partner: '도담', partnerId: PARTNER, timeZone: 'Asia/Seoul', offline: false, comments: [], reactions: [], toggleReaction: jest.fn(), addComment: jest.fn(), removeComment: jest.fn(), remove: jest.fn(), reload: jest.fn(), onClose: jest.fn(), onGone: jest.fn(), onSaved: jest.fn() };
 const saveButton = (screen: Awaited<ReturnType<typeof renderWithI18n>>) => screen.getByRole('button', { name: screen.t('common.save') });
 describe('EventEdit', () => {
   it('V0-F19-AC-03 keeps save off without a title or with an end before the start, and sends a timed event', async () => {
@@ -302,5 +309,21 @@ describe('CalendarScreen feed posts and anniversaries', () => {
     await fireEvent.press(screen.getByRole('button', { name: /^첫 만남/ }));
     expect(onOccurrence).toHaveBeenCalledWith(expect.objectContaining({ title: '첫 만남', date: '2026-11-25' }));
   });
+});
 
+it('adds several reactions and removes the same reaction when tapped again', async () => {
+  function Detail() {
+    const [emojis, setEmojis] = useState<string[]>([]);
+    return <EventEdit {...sheetProps} initial={eventFixture({})} save={jest.fn()} reactions={emojis.map((emoji) => ({ emoji, eventId: 'event', createdBy: ME }))} toggleReaction={async (emoji) => setEmojis((current) => current.includes(emoji) ? current.filter((item) => item !== emoji) : [...current, emoji])} />;
+  }
+  const screen = await renderWithI18n(<Detail />);
+  await fireEvent.press(screen.getByRole('button', { name: screen.t('cal.reaction.add') }));
+  await fireEvent.press(screen.getByText('😀'));
+  await waitFor(() => expect(screen.getByLabelText(screen.t('cal.reaction.item', { emoji: '😀', names: '나리' }))).toBeTruthy());
+  await fireEvent.press(screen.getByRole('button', { name: screen.t('cal.reaction.add') }));
+  await fireEvent.press(screen.getByText('❤️'));
+  await waitFor(() => expect(screen.getByLabelText(screen.t('cal.reaction.item', { emoji: '❤️', names: '나리' }))).toBeTruthy());
+  await fireEvent.press(screen.getByLabelText(screen.t('cal.reaction.item', { emoji: '😀', names: '나리' })));
+  await waitFor(() => expect(screen.queryByLabelText(screen.t('cal.reaction.item', { emoji: '😀', names: '나리' }))).toBeNull());
+  expect(screen.getByLabelText(screen.t('cal.reaction.item', { emoji: '❤️', names: '나리' }))).toBeTruthy();
 });

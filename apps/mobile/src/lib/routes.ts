@@ -12,6 +12,7 @@ export const routes = {
   anniversaryItem: (spaceId: string, id: string) => `spaces/spaces/${spaceId}/anniversaries/${id}`,
   events: (spaceId: string) => `spaces/spaces/${spaceId}/events`,
   eventItem: (spaceId: string, id: string) => `spaces/spaces/${spaceId}/events/${id}`,
+  eventReactions: (spaceId: string, eventId: string) => `spaces/spaces/${spaceId}/events/${eventId}/reactions`,
   eventComments: (spaceId: string, eventId: string) => `spaces/spaces/${spaceId}/events/${eventId}/comments`,
   eventComment: (spaceId: string, eventId: string, commentId: string) => `spaces/spaces/${spaceId}/events/${eventId}/comments/${commentId}`,
   createInvitation: (spaceId: string) => `invitations/spaces/${spaceId}/invitations`,
