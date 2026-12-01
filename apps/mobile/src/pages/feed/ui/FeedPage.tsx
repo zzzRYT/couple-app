@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { randomUUID } from 'expo-crypto';
-import { useTranslation } from 'react-i18next';
 import { FeedScreen } from './FeedScreen';
 import { canLoadMore, cursorAt, feedReducer, initialFeed, PAGE_SIZE, RELOAD_MAX } from '../../../entities/post';
 import { pickPhoto, type PickedPhoto } from '../model/upload';
@@ -11,12 +10,12 @@ import { useApp } from '../../../shared/api/AppContext';
 import type { FeedPost } from '../../../shared/api/client';
 import { ApiError } from '../../../shared/api/errors';
 import { serialQueue } from '../../../shared/lib/serialQueue';
-import { Screen, Skeleton } from '../../../shared/ui/components';
+import { FeedPageSkeleton } from './FeedSkeleton';
 
 /** Signed photo URLs last five minutes; a photo that fails after this long is taken as expired, not broken. */
 const URL_REFRESH_MS = 4 * 60 * 1000;
 export function FeedPage() {
-  const { client } = useApp(); const { state: space, spaceId } = useSpace(); const { t } = useTranslation(); const profiles = useProfiles();
+  const { client } = useApp(); const { state: space, spaceId } = useSpace(); const profiles = useProfiles();
   const [feed, dispatch] = useReducer(feedReducer, initialFeed);
   // The calendar opens the feed on one post by passing that post's time, and a new `visit` per tap so the same post opens again from the top; without them the feed starts at the newest. `postId` is the opened post, kept in the route so the tab layout can hide the tab bar for it.
   const { at, visit, postId } = useLocalSearchParams<{ at?: string; visit?: string; postId?: string }>();
@@ -91,7 +90,7 @@ export function FeedPage() {
   const commentCount = useCallback((id: string, delta: number) => { dispatch({ type: 'commented', id, delta }); setDated((posts) => posts.map((p) => p.id === id ? { ...p, commentCount: Math.max(0, p.commentCount + delta) } : p)); }, []);
   const me = profiles?.me.userId ?? '';
   const nameOf = useCallback((authorId: string | null) => (authorId === profiles?.me.userId ? profiles.me.name : profiles?.partner.name) ?? '', [profiles]);
-  if (!snapshot || !spaceId) return <Screen><Skeleton label={t('state.loading')} height={72} /></Screen>;
+  if (!snapshot || !spaceId) return <FeedPageSkeleton />;
   // Back leaves the opened post for where it was opened from: the calendar, or the feed's own tiles.
   return <FeedScreen key={`${at}:${visit}`} onBack={() => { if (at) router.navigate('/calendar'); else router.setParams({ postId: undefined }); }} postId={postId} onOpenPost={(id) => router.setParams({ postId: id ?? undefined })} state={feed} me={me} nameOf={nameOf} timeZone={snapshot.space.timeZone} offline={space.offline} syncedAt={space.lastSyncedAt}
     onRefresh={newest} onLatest={at ? newest : undefined} onMore={() => void more()} onLike={like} onDelete={remove} onPhotoError={refreshUrls}

@@ -2,7 +2,8 @@ import { Fragment, useCallback, useState } from 'react';
 import { Image, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppText, Card, Chip, Skeleton, Toast, useTabBarClearance } from '../../../shared/ui/components';
+import { AppText, Card, Chip, Toast, useTabBarClearance } from '../../../shared/ui/components';
+import { HomeSkeleton } from './HomeSkeleton';
 import { OfflineBand } from '../../../shared/ui/OfflineBand';
 import { Icon, type IconName } from '../../../shared/ui/Icon';
 import { mascotPoses } from '../../../shared/catalog/catalog';
@@ -28,7 +29,7 @@ export function V0HomeScreen({ state, now, onAnniversaries, onRefresh, onOpenInv
   const [copied, setCopied] = useState<boolean | null>(null);
   const hideCopied = useCallback(() => setCopied(null), []);
   const snapshot = state.snapshot;
-  if (!snapshot) return <View style={{ flex: 1, backgroundColor: color.bg, paddingTop: insets.top + 20, paddingHorizontal: 20 }}><Skeleton label={t('state.loading')} height={180} /></View>;
+  if (!snapshot) return <HomeSkeleton />;
   const { space } = snapshot;
   const lang = i18n.language;
   const partnerMember = snapshot.members.find((member) => member.userId !== snapshot.me.userId);

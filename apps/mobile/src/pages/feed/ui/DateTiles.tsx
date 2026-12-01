@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import type { FeedPost } from '../../../shared/api/client';
 import { tokens } from '../../../shared/theme/tokens';
 import { useAppColor } from '../../../shared/theme/useAppColor';
-import { AppText, Banner, Button, Skeleton } from '../../../shared/ui/components';
+import { AppText, Banner, Button } from '../../../shared/ui/components';
+import { TilesSkeleton } from './FeedSkeleton';
 import { formattedDate } from '../../../shared/lib/dateFormat';
 
 export function DateTiles({ posts, status, date, onDate, onPost, onRefresh, onPhotoError }: {
@@ -13,7 +14,7 @@ export function DateTiles({ posts, status, date, onDate, onPost, onRefresh, onPh
   const { t, i18n } = useTranslation(); const color = useAppColor();
   const groups = new Map<string, FeedPost[]>();
   for (const post of posts) groups.set(post.postDate, [...(groups.get(post.postDate) ?? []), post]);
-  if (status === 'loading') return <Skeleton label={t('state.loading')} height={180} />;
+  if (status === 'loading') return <TilesSkeleton />;
   if (status === 'error') return <Banner kind="danger" text={t('feed.error.title')} body={t('state.error.body')} action={{ label: t('common.retry'), onPress: onRefresh }} />;
   const chosen = date ? groups.get(date) ?? [] : [];
   return <ScrollView contentContainerStyle={{ paddingBottom: 110, gap: tokens.spacing[3] }}>

@@ -5,6 +5,8 @@ import type { FeedPost } from '../../../shared/api/client';
 import { ME, PARTNER } from '../../../../test/fixtures';
 import { renderWithI18n } from '../../../../test/render';
 import { FeedScreen } from '../ui/FeedScreen';
+import { CommentsSkeleton, FeedPageSkeleton, TilesSkeleton } from '../ui/FeedSkeleton';
+import { SKELETON_DELAY_MS } from '../../../shared/ui/Skeleton';
 import type { PickedPhoto } from '../model/upload';
 import type { FeedState } from '../../../entities/post/model/feed';
 
@@ -170,4 +172,20 @@ it('V0-F20-AC-13 a consent that could not be saved says so and opens no picker',
   await fireEvent.press(screen.getByText(screen.t('feed.consent.agree')));
   expect(await screen.findByText(screen.t('feed.consent.err'))).toBeTruthy();
   expect(props.pick).not.toHaveBeenCalled();
+});
+
+describe('loading skeletons', () => {
+  beforeEach(() => { jest.useFakeTimers(); });
+  afterEach(() => { jest.useRealTimers(); });
+  const shown = () => act(async () => { jest.advanceTimersByTime(SKELETON_DELAY_MS); });
+  it('the list shows a post-shaped skeleton while the first page loads, and a next-page one at the end', async () => {
+    const first = await setup({ status: 'loading', posts: [], next: null }).render(); await shown();
+    expect(first.getByRole('progressbar', { name: first.t('state.loading') })).toBeTruthy();
+    const more = await setup({ status: 'loadingMore', posts: [post('a')], next: 'cursor' }).render(); await shown();
+    expect(more.getByRole('progressbar', { name: more.t('state.loading') })).toBeTruthy();
+  });
+  it.each([['feed tab', FeedPageSkeleton], ['date tiles', TilesSkeleton], ['comments', CommentsSkeleton]])('the %s skeleton is announced as loading', async (_name, Skeleton) => {
+    const screen = await renderWithI18n(<Skeleton />); await shown();
+    expect(screen.getByRole('progressbar', { name: screen.t('state.loading') })).toBeTruthy();
+  });
 });
