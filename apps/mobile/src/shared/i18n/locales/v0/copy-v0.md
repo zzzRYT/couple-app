@@ -633,7 +633,7 @@ sections: 이 화면의 문구
 | `feed.delete.title` | 이 사진을 삭제할까요? | Delete this photo? | この写真を削除しますか？ | 신규 · EN·JA 초안 |
 | `feed.delete.body` | 삭제하면 두 사람 모두에게서 사라져요. | It disappears for both of you. | 削除するとふたりとも見られなくなります。 | 신규 · EN·JA 초안 |
 | `feed.delete.err` | 삭제하지 못했어요. 다시 시도해 주세요. | Couldn't delete it. Try again. | 削除できませんでした。もう一度お試しください。 | 신규 · EN·JA 초안 |
-| `feed.compose.title` | 새 사진 | New photo | 新しい写真 | 신규 · EN·JA 초안 |
+| `feed.compose.title` | 새 게시물 | New post | 新規投稿 | 신규 · EN·JA 초안 |
 | `feed.compose.ph` | 글 쓰기(선택) | Write a caption (optional) | キャプションを書く（任意） | 신규 · EN·JA 초안 |
 | `feed.compose.note` | 사진은 두 사람만 볼 수 있어요. | Only the two of you can see this photo. | 写真はふたりだけが見られます。 | 신규 · EN·JA 초안 |
 | `feed.compose.long` | 300자까지 쓸 수 있어요. | Up to 300 characters. | 300文字まで書けます。 | 신규 · EN·JA 초안 |
@@ -655,3 +655,45 @@ sections: 이 화면의 문구
 | `feed.consent.partner` | 내가 올린 사진은 상대에게 보여요. | Your partner sees the photos you add. | あなたが追加した写真は相手に表示されます。 | 신규 · EN·JA 초안 |
 | `feed.consent.agree` | 동의하고 올리기 | Agree and add | 同意して追加 | 신규 · EN·JA 초안 |
 | `feed.consent.err` | 동의를 저장하지 못했어요. 다시 시도해 주세요. | Couldn't save your consent. Please try again. | 同意を保存できませんでした。もう一度お試しください。 | 신규 · EN·JA 초안 |
+| `feed.compose.next` | 다음 | Next | 次へ | 신규 · EN·JA 초안 |
+| `feed.compose.share` | 공유하기 | Share | シェア | 신규 · EN·JA 초안 |
+| `feed.compose.add` | 사진 추가 | Add photos | 写真を追加 | 신규 · EN·JA 초안 |
+| `feed.compose.count` | {n}/{max}장 | {n} of {max} photos | {n}/{max}枚 | 신규 · EN·JA 초안 |
+| `feed.compose.ratio.square` | 1:1 | 1:1 | 1:1 | 신규 · EN·JA 초안 |
+| `feed.compose.ratio.portrait` | 4:5 | 4:5 | 4:5 | 신규 · EN·JA 초안 |
+| `feed.compose.ratio.original` | 원본 | Original | オリジナル | 신규 · EN·JA 초안 |
+| `feed.compose.editor.a11y` | 편집 중인 사진 | Photo being edited | 編集中の写真 | 신규 · EN·JA 초안 |
+| `feed.compose.editor.hint` | 스티커나 글자를 끌어 옮기고, 빈 곳을 끌어 사진 위치를 맞춰요. | Drag a sticker or text to move it, or drag elsewhere to frame the photo. | ステッカーやテキストをドラッグして動かし、ほかの場所をドラッグして写真の位置を合わせます。 | 신규 · EN·JA 초안 |
+| `feed.compose.sticker` | 스티커 | Stickers | ステッカー | 신규 · EN·JA 초안 |
+| `feed.compose.sticker.a11y` | 스티커 {n} | Sticker {n} | ステッカー{n} | 신규 · EN·JA 초안 |
+| `feed.compose.text` | 글자 | Text | テキスト | 신규 · EN·JA 초안 |
+| `feed.compose.text.ph` | 사진에 넣을 글 | Text for the photo | 写真に入れるテキスト | 신규 · EN·JA 초안 |
+| `feed.compose.text.add` | 사진에 넣기 | Add to photo | 写真に追加 | 신규 · EN·JA 초안 |
+| `feed.compose.overlay.done` | 선택 해제 | Deselect | 選択解除 | 신규 · EN·JA 초안 |
+| `feed.compose.overlay.smaller` | 작게 | Smaller | 小さく | 신규 · EN·JA 초안 |
+| `feed.compose.overlay.bigger` | 크게 | Bigger | 大きく | 신규 · EN·JA 초안 |
+| `feed.compose.overlay.remove` | 지우기 | Remove | 削除 | 신규 · EN·JA 초안 |
+| `feed.compose.photo.a11y` | 사진 {i}/{n} | Photo {i} of {n} | 写真 {i}/{n} | 신규 · EN·JA 초안 |
+| `feed.compose.photo.earlier` | 앞으로 옮기기 | Move earlier | 前へ移動 | 신규 · EN·JA 초안 |
+| `feed.compose.photo.later` | 뒤로 옮기기 | Move later | 後ろへ移動 | 신규 · EN·JA 초안 |
+| `feed.compose.photo.remove` | 사진 빼기 | Remove photo | 写真を外す | 신규 · EN·JA 초안 |
+| `feed.compose.tags` | 태그 | Tags | タグ | 신규 · EN·JA 초안 |
+| `feed.compose.tags.ph` | #여행 #데이트 | #trip #date | #旅行 #デート | 신규 · EN·JA 초안 |
+| `feed.compose.place` | 장소 | Place | 場所 | 신규 · EN·JA 초안 |
+| `feed.compose.place.ph` | 어디였나요? | Where was it? | どこでしたか？ | 신규 · EN·JA 초안 |
+| `feed.compose.place.recent` | 최근 장소 {place} | Recent place {place} | 最近の場所 {place} | 신규 · EN·JA 초안 |
+| `feed.compose.weather` | 날씨 | Weather | 天気 | 신규 · EN·JA 초안 |
+| `feed.compose.mood` | 기분 | Mood | 気分 | 신규 · EN·JA 초안 |
+| `feed.weather.sunny` | 맑음 | Sunny | 晴れ | 신규 · EN·JA 초안 |
+| `feed.weather.cloudy` | 흐림 | Cloudy | くもり | 신규 · EN·JA 초안 |
+| `feed.weather.rainy` | 비 | Rainy | 雨 | 신규 · EN·JA 초안 |
+| `feed.weather.snowy` | 눈 | Snowy | 雪 | 신규 · EN·JA 초안 |
+| `feed.weather.windy` | 바람 | Windy | 風 | 신규 · EN·JA 초안 |
+| `feed.mood.happy` | 행복 | Happy | 幸せ | 신규 · EN·JA 초안 |
+| `feed.mood.love` | 설렘 | In love | ときめき | 신규 · EN·JA 초안 |
+| `feed.mood.calm` | 편안 | Calm | おだやか | 신규 · EN·JA 초안 |
+| `feed.mood.excited` | 신남 | Excited | ワクワク | 신규 · EN·JA 초안 |
+| `feed.mood.tired` | 피곤 | Tired | 疲れた | 신규 · EN·JA 초안 |
+| `feed.mood.sad` | 슬픔 | Sad | 悲しい | 신규 · EN·JA 초안 |
+| `feed.photo.a11y.many` | {name}의 사진 {i}/{n} | Photo {i} of {n} by {name} | {name}の写真 {i}/{n} | 신규 · EN·JA 초안 |
+| `feed.when.where` | {date} · {place} | {date} · {place} | {date} · {place} | 신규 · EN·JA 초안 |

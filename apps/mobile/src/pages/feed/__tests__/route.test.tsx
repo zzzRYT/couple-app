@@ -10,7 +10,7 @@ const mockFeedPosts = jest.fn(async () => ({ posts: [], next: null }));
 const mockApp = { client: { feedConsent: jest.fn(async () => ({ granted: true })), feedPosts: mockFeedPosts, datedFeedPosts: jest.fn(async () => ({ posts: [], next: null })) } };
 jest.mock('../../../shared/api/AppContext', () => ({ useApp: () => mockApp }));
 jest.mock('../../../entities/space/model/SpaceContext', () => ({ useSpace: () => ({ state: { snapshot: null, offline: false, lastSyncedAt: null }, spaceId: 'space' }), useOptionalSpace: () => null }));
-jest.mock('../model/upload', () => ({ pickPhoto: jest.fn() }));
+jest.mock('../model/upload', () => ({ pickPhotos: jest.fn() }));
 
 it('V0-F20-AC-11 the feed starts at the newest post, or at the post the calendar opened it on', async () => {
   const newest = await renderWithI18n(<FeedRoute />);

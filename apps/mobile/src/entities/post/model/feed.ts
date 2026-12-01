@@ -1,4 +1,4 @@
-import type { FeedPage, FeedPost } from '../../../shared/api/client';
+import type { FeedPage, FeedPhoto, FeedPost } from '../../../shared/api/client';
 import { monthOf } from '../../../shared/lib/calendarDate';
 
 export const PAGE_SIZE = 10;
@@ -19,16 +19,8 @@ export function clampAspect(width: number, height: number): number {
 export function mediaHeight(cardWidth: number, width: number, height: number): number {
   return Math.round(cardWidth / clampAspect(width, height));
 }
-export type UploadPlan = { crop?: { originX: number; originY: number; width: number; height: number }; resize?: { width: number } };
-/** Center-crops a photo outside the supported shapes, then shrinks it to the upload width; a small photo is never enlarged. */
-export function uploadPlan(width: number, height: number): UploadPlan {
-  const aspect = clampAspect(width, height);
-  const cropWidth = Math.min(width, Math.round(height * aspect)), cropHeight = Math.min(height, Math.round(width / aspect));
-  const plan: UploadPlan = {};
-  if (cropWidth !== width || cropHeight !== height) plan.crop = { originX: Math.floor((width - cropWidth) / 2), originY: Math.floor((height - cropHeight) / 2), width: cropWidth, height: cropHeight };
-  if (cropWidth > UPLOAD_WIDTH) plan.resize = { width: UPLOAD_WIDTH };
-  return plan;
-}
+/** Every photo of a post in order; a post from an older server has only its first. */
+export const photosOf = (post: FeedPost): FeedPhoto[] => post.photos?.length ? post.photos : [{ url: post.photoUrl, width: post.width, height: post.height }];
 export const CAPTION_PREVIEW = 125;
 export const CAPTION_MAX = 300;
 export const COMMENT_MAX = 200;

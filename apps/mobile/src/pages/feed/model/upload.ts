@@ -1,20 +1,20 @@
+import { randomUUID } from 'expo-crypto';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
-import { uploadPlan } from '../../../entities/post';
+import type { DraftPhoto } from './compose';
 
-export type PickedPhoto = { uri: string; base64: string; width: number; height: number; takenDate: string | null };
-/** Picks a library photo and shrinks it on the device, so the upload carries a 1080px JPEG instead of the original. */
-export async function pickPhoto(): Promise<PickedPhoto | null> {
-  const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: 'images', quality: 1, exif: true });
-  const asset = result.canceled ? undefined : result.assets[0];
-  if (!asset) return null;
-  const plan = uploadPlan(asset.width, asset.height);
-  const context = ImageManipulator.manipulate(asset.uri);
-  if (plan.crop) context.crop(plan.crop);
-  if (plan.resize) context.resize(plan.resize);
-  const photo = await (await context.renderAsync()).saveAsync({ format: SaveFormat.JPEG, compress: 0.8, base64: true });
-  if (!photo.base64) throw new Error('COVER_INVALID_IMAGE');
-  return { uri: photo.uri, base64: photo.base64, width: photo.width, height: photo.height, takenDate: photoTakenDate(asset.exif?.DateTimeOriginal ?? asset.exif?.DateTimeDigitized) };
+/** The short side kept for editing: any crop of it still fills the 1080px upload. */
+export const WORKING_SIDE = 1440;
+/** Picks up to `limit` library photos in the order tapped, and keeps an upright JPEG copy of each, small enough to edit. */
+export async function pickPhotos(limit: number): Promise<DraftPhoto[]> {
+  const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: 'images', allowsMultipleSelection: true, orderedSelection: true, selectionLimit: limit, quality: 1, exif: true });
+  if (result.canceled) return [];
+  return Promise.all(result.assets.slice(0, limit).map(async (asset) => {
+    const context = ImageManipulator.manipulate(asset.uri);
+    if (Math.min(asset.width, asset.height) > WORKING_SIDE) context.resize(asset.width < asset.height ? { width: WORKING_SIDE } : { height: WORKING_SIDE });
+    const photo = await (await context.renderAsync()).saveAsync({ format: SaveFormat.JPEG, compress: 0.9 });
+    return { id: randomUUID(), uri: photo.uri, width: photo.width, height: photo.height, takenDate: photoTakenDate(asset.exif?.DateTimeOriginal ?? asset.exif?.DateTimeDigitized), offset: { x: 0.5, y: 0.5 }, overlays: [] };
+  }));
 }
 
 export function photoTakenDate(value: unknown): string | null {

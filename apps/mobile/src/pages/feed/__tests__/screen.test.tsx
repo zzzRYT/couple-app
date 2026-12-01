@@ -5,11 +5,11 @@ import type { FeedPost } from '../../../shared/api/client';
 import { ME, PARTNER } from '../../../../test/fixtures';
 import { renderWithI18n } from '../../../../test/render';
 import { FeedScreen } from '../ui/FeedScreen';
-import type { PickedPhoto } from '../model/upload';
+import type { Draft, DraftPhoto } from '../model/compose';
 import type { FeedState } from '../../../entities/post/model/feed';
 
 const post = (id: string, overrides: Partial<FeedPost> = {}): FeedPost => ({ id, authorId: PARTNER, caption: '바다 보러 간 날', photoUrl: `https://example.invalid/${id}.jpg`, width: 1080, height: 1350, createdAt: '2026-11-28T03:00:00Z', postDate: '2026-11-28', likeCount: 1, likedByMe: false, commentCount: 2, ...overrides });
-const photo = { uri: 'file:///picked.jpg', base64: 'AAAA', width: 1080, height: 1350, takenDate: null };
+const photo: DraftPhoto = { id: 'p1', uri: 'file:///picked.jpg', width: 1080, height: 1350, takenDate: '2026-11-20', offset: { x: 0.5, y: 0.5 }, overlays: [] };
 /** Holds the opened post the way the route does. */
 function Feed(props: Parameters<typeof FeedScreen>[0]) {
   const [postId, setPostId] = useState(props.postId);
@@ -20,7 +20,7 @@ function setup(state: FeedState, overrides: Partial<Parameters<typeof FeedScreen
     onBack: jest.fn(), onOpenPost: jest.fn(), state, me: ME, nameOf: (id: string | null) => id === ME ? '나리' : '도담', timeZone: 'Asia/Seoul', offline: false, syncedAt: null,
     onRefresh: jest.fn(), onMore: jest.fn(), onLike: jest.fn(async () => {}), onDelete: jest.fn(async () => {}), onPhotoError: jest.fn(),
     dated: [], datedStatus: 'ready' as const, onDatedRefresh: jest.fn(), onDatedPhotoError: jest.fn(), onEditDate: jest.fn(async () => {}),
-    consented: true, onConsent: jest.fn(async () => {}), pick: jest.fn(async () => photo), onPost: jest.fn(async () => {}), onCommentCount: jest.fn(),
+    consented: true, onConsent: jest.fn(async () => {}), pick: jest.fn(async () => [photo]), onPost: jest.fn<Promise<void>, [Draft]>(async () => {}), places: ['제주'], onCommentCount: jest.fn(),
     comments: { load: jest.fn(async () => [{ id: 'c1', authorId: ME, body: '또 가자', createdAt: '2026-11-28T04:00:00Z' }]), add: jest.fn(async (_post: string, body: string) => ({ id: 'c2', authorId: ME, body, createdAt: '2026-11-28T05:00:00Z' })), remove: jest.fn(async () => {}) },
     ...overrides,
   };
@@ -78,19 +78,51 @@ it('V0-F20-AC-08 only the writer sees delete, and it asks before deleting', asyn
   alert.mockRestore();
 });
 
-it('V0-F20-AC-02 posts the picked photo with its trimmed caption and keeps the sheet open on failure', async () => {
-  const onPost = jest.fn<Promise<void>, [PickedPhoto, string, string]>().mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(undefined);
-  const { render } = setup({ status: 'ready', posts: [], next: null }, { onPost });
+it('V0-F20-AC-02 V0-F20-AC-14 the picked photos open the composer, which shares the draft and closes, and stays open on failure', async () => {
+  const onPost = jest.fn<Promise<void>, [Draft]>(async () => {}).mockRejectedValueOnce(new Error('offline'));
+  const { props, render } = setup({ status: 'ready', posts: [], next: null }, { onPost });
   const screen = await render();
   await fireEvent.press(screen.getByText(screen.t('feed.empty.cta')));
-  const field = await screen.findByPlaceholderText(screen.t('feed.compose.ph'));
-  await fireEvent.changeText(field, '  첫 사진  ');
-  const send = () => fireEvent.press(screen.getAllByText(screen.t('feed.new')).at(-1)!);
+  expect(props.pick).toHaveBeenCalledWith(10);
+  await fireEvent.press(await screen.findByText(screen.t('feed.compose.next')));
+  expect(screen.getByLabelText(screen.t('feed.compose.place.recent', { place: '제주' }))).toBeTruthy();
+  await fireEvent.changeText(screen.getByPlaceholderText(screen.t('feed.compose.ph')), '  첫 사진  ');
+  const send = () => fireEvent.press(screen.getAllByText(screen.t('feed.compose.share')).at(-1)!);
   await send();
   expect(await screen.findByText(screen.t('feed.compose.err'))).toBeTruthy();
   await send();
   await waitFor(() => expect(screen.queryByPlaceholderText(screen.t('feed.compose.ph'))).toBeNull());
-  expect(onPost).toHaveBeenLastCalledWith(photo, '첫 사진', expect.any(String));
+  expect(onPost).toHaveBeenLastCalledWith(expect.objectContaining({ photos: [photo], caption: '  첫 사진  ', date: '2026-11-20' }));
+});
+
+it('V0-F20-AC-14 picking nothing opens no composer, and a failed pick says so', async () => {
+  const pick = jest.fn<Promise<DraftPhoto[]>, [number]>(async () => []).mockRejectedValueOnce(new Error('denied'));
+  const { render } = setup({ status: 'ready', posts: [], next: null }, { pick });
+  const screen = await render();
+  await fireEvent.press(screen.getByText(screen.t('feed.empty.cta')));
+  expect(await screen.findByText(screen.t('feed.pick.err'))).toBeTruthy();
+  await fireEvent.press(screen.getByText(screen.t('feed.empty.cta')));
+  await waitFor(() => expect(pick).toHaveBeenCalledTimes(2));
+  expect(screen.queryByText(screen.t('feed.compose.next'))).toBeNull();
+});
+
+it('V0-F20-AC-14 V0-F20-AC-15 a post of several photos swipes with a counter and dots, and shows its place, weather, mood and tags', async () => {
+  const photos = [1, 2, 3].map((n) => ({ url: `https://example.invalid/a${n}.jpg`, width: 1080, height: 1080 }));
+  const { render } = setup({ status: 'ready', posts: [post('a', { photos, place: '제주', weather: 'sunny', mood: 'love', tags: ['바다', 'trip'] }), post('b', { tags: ['혼자'], caption: '' })], next: null });
+  const screen = await render();
+  const pages = screen.getAllByLabelText(/^도담의 사진 \d\/3$/);
+  expect(pages).toHaveLength(3);
+  expect(pages[0]!.props.style).toMatchObject({ width: 750, height: 750 });
+  expect(screen.getByText('1/3')).toBeTruthy();
+  // The event reaches the photos' scroller from a page inside it.
+  await fireEvent(pages[0]!, 'momentumScrollEnd', { nativeEvent: { contentOffset: { x: 1500, y: 0 } } });
+  expect(screen.getByText('3/3')).toBeTruthy();
+  expect(screen.getByText(screen.t('feed.when.where', { date: '2026년 11월 28일 (토)', place: '제주' }))).toBeTruthy();
+  expect(screen.getByLabelText(screen.t('feed.weather.sunny'))).toBeTruthy();
+  expect(screen.getByLabelText(screen.t('feed.mood.love'))).toBeTruthy();
+  expect(screen.getByText('#바다 #trip')).toBeTruthy();
+  expect(screen.getByText('#혼자')).toBeTruthy();
+  expect(screen.getAllByLabelText(screen.t('feed.photo.a11y', { name: '도담' }))).toHaveLength(1);
 });
 
 it('V0-F20-AC-07 opens the thread, adds a comment and counts it', async () => {

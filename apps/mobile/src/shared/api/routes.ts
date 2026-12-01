@@ -39,6 +39,7 @@ export const routes = {
   feedPosts: (spaceId: string, limit?: number, before?: string | null) => `feed/spaces/${spaceId}/posts${limit ? `?limit=${limit}${before ? `&before=${encodeURIComponent(before)}` : ''}` : ''}`,
   feedConsent: 'feed/consent',
   feedPost: (spaceId: string, postId: string) => `feed/spaces/${spaceId}/posts/${postId}`,
+  feedPostReady: (spaceId: string, postId: string) => `feed/spaces/${spaceId}/posts/${postId}/ready`,
   feedLike: (spaceId: string, postId: string) => `feed/spaces/${spaceId}/posts/${postId}/like`,
   feedComments: (spaceId: string, postId: string) => `feed/spaces/${spaceId}/posts/${postId}/comments`,
   feedComment: (spaceId: string, postId: string, commentId: string) => `feed/spaces/${spaceId}/posts/${postId}/comments/${commentId}`,
