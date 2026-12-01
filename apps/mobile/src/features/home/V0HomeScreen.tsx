@@ -17,7 +17,8 @@ import { CelebrationCard, TodayCard } from './CelebrationCard';
 import { InvitePendingCard } from './InvitePendingCard';
 import { AnniversaryRow } from '../anniversaries/AnniversaryRow';
 import { KindTile } from '../anniversaries/KindTile';
-import { formattedDate, formattedYearMonthDay, occurrenceTitle, relativeDate } from '../anniversaries/format';
+import { formattedDate, formattedYearMonthDay } from '../../lib/dateFormat';
+import { occurrenceTitle, relativeDate } from '../anniversaries/format';
 import { splitBigDay, useLargeText } from '../../ui/textScale';
 import { Wordmark } from '../../ui/Wordmark';
 

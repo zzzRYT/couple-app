@@ -1,9 +1,6 @@
 import type { Snapshot } from '../../lib/client';
 import { ApiError } from '../../lib/errors';
-import { clearMilestoneStorage } from '../milestone/useMilestone';
-import { cancelV0Notifications } from '../notifications/scheduler';
-import { clearV0LocalData } from '../space/v0LocalData';
-import { clearWidgets } from '../widgets/writer';
+import { forgetSpaceOnDevice } from './forgetSpace';
 
 type Deps = {
   code: string;
@@ -44,9 +41,6 @@ export async function moveToPartnerSpace({ code, snapshot, userId, close, accept
   }
   // The end left a notice for this user too; acknowledge it so the next screen is the new space or the join screen, not "ended".
   await ackEnded().catch(() => undefined);
-  if (userId) await clearMilestoneStorage(oldSpaceId, userId).catch(() => undefined);
-  if (userId) await clearV0LocalData(userId, oldSpaceId).catch(() => undefined);
-  await cancelV0Notifications().catch(() => undefined);
-  await clearWidgets('none').catch(() => undefined);
+  await forgetSpaceOnDevice(userId, oldSpaceId);
   await reload();
 }

@@ -10,6 +10,7 @@ import { CycleLoader } from '../../ui/CycleLoader';
 import type { Conversation, Locale, Preview, SceneDocument, Snapshot } from '../../lib/client';
 import { isNetworkError } from '../../lib/realtime';
 import { ApiError } from '../../lib/errors';
+import { partnerLabel } from '../space/profiles';
 import { tokens } from '../../theme/tokens';
 import { defaultSessionSettings, useSession, type SessionApi, type SessionSettings } from './useSession';
 
@@ -30,7 +31,6 @@ const RECOVERY_ATTEMPTS = 45;
 const GENERATION_STALE_MS = 150_000;
 const latestIso = (...values: (string | undefined)[]) => values.filter((value): value is string => !!value).sort((a, b) => Date.parse(a) - Date.parse(b)).at(-1) ?? null;
 /** The data model stores no display names, so the partner is referred to generically. */
-export const partnerLabel = (t: (key: string) => string) => t('report.target.partner');
 function noticeFor(error: unknown): Notice {
   if (!(error instanceof ApiError)) return { key: 'prompt.fail.title', body: 'prompt.fail.body', kind: 'danger' };
   switch (error.code) {

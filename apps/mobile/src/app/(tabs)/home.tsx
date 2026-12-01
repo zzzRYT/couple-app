@@ -9,7 +9,7 @@ import { profilesOf } from '../../features/space/profiles';
 import { useNow } from '../../lib/useNow';
 import { useMilestone } from '../../features/milestone/useMilestone';
 import { useTranslation } from 'react-i18next';
-import { formattedMonthDay } from '../../features/anniversaries/format';
+import { formattedMonthDay } from '../../lib/dateFormat';
 import { usePassword } from '../../features/auth/PasswordContext';
 import { SetPasswordSheet } from '../../features/auth/SetPasswordFlow';
 import { Wordmark } from '../../ui/Wordmark';

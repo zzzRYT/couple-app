@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { AnniversaryInput, Occurrence } from '../../lib/anniversaries';
 import type { CalendarEvent, EventComment, FeedPost } from '../../lib/client';
-import { parseCalendarDate } from '../../lib/dday';
+import { parseCalendarDate } from '../../lib/calendarDate';
 import { tokens } from '../../theme/tokens';
 import { useType } from '../../theme/typography';
 import { useAppColor } from '../../theme/useAppColor';
@@ -17,7 +17,8 @@ import { PostRow } from '../feed/PostRow';
 import { formatNotifyTime } from '../notifications/labels';
 import { OfflineBand } from '../space/OfflineBand';
 import { Avatar } from './Avatar';
-import { OWNERS, OWNER_COLOR, anniversariesByDate, authorOf, commentCounts, editorOf, eventsByDate, filterEvents, monthGrid, monthOf, ownerOf, shiftMonth, type Filter, type Owner, type Person } from './model';
+import { OWNERS, OWNER_COLOR, anniversariesByDate, authorOf, commentCounts, editorOf, eventsByDate, filterEvents, monthGrid, ownerOf, shiftMonth, type Filter, type Owner, type Person } from './model';
+import { monthOf } from '../../lib/calendarDate';
 
 const WEEK = 7;
 /** A day lists this many feed posts; the rest open in the feed. */

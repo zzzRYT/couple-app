@@ -4,7 +4,7 @@ import type { FeedPost } from '../../lib/client';
 import { tokens } from '../../theme/tokens';
 import { useAppColor } from '../../theme/useAppColor';
 import { AppText, Banner, Button, Skeleton } from '../../ui/components';
-import { formattedDate } from '../anniversaries/format';
+import { formattedDate } from '../../lib/dateFormat';
 
 export function DateTiles({ posts, status, date, onDate, onPost, onRefresh, onPhotoError }: {
   posts: FeedPost[]; status: 'loading' | 'ready' | 'error'; date: string | null;

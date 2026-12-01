@@ -6,11 +6,12 @@ import { useAppColor } from '../../theme/useAppColor';
 import { AppText, Button, Card, Screen } from '../../ui/components';
 import type { Occurrence } from '../../lib/anniversaries';
 import type { CustomAnniversary } from '../../lib/client';
-import { todayIn } from '../../lib/dday';
+import { todayIn } from '../../lib/calendarDate';
 import { OfflineBand } from '../space/OfflineBand';
 import { DeleteAction } from './DeleteAction';
 import { KindTile } from './KindTile';
-import { formattedDate, formattedMonthDay, formattedYearMonthDay, occurrenceTitle, relativeDate } from './format';
+import { formattedDate, formattedMonthDay, formattedYearMonthDay } from '../../lib/dateFormat';
+import { occurrenceTitle, relativeDate } from './format';
 export function AnniversaryDetail({ item, custom, today, startDate, timeZone, partner, userId, notify, notifyDefault, offline, syncedAt = null, onBack, onEdit, onDelete, onSettings, onMe }: { item: Occurrence; custom?: CustomAnniversary; today: string; startDate: string; timeZone: string; partner: string; userId: string; notify: 'default' | 'off'; notifyDefault: string; offline: boolean; syncedAt?: string | null; onBack: () => void; onEdit: () => void; onDelete: () => void; onSettings: () => void; onMe: () => void }) {
   const { t, i18n } = useTranslation(); const { emphasis } = useType(); const color = useAppColor();
   const title = occurrenceTitle(item, partner, t), date = formattedDate(item.date, i18n.language, true);

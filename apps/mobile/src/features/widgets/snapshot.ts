@@ -1,8 +1,8 @@
 import type { Locale } from '../../i18n';
 import { computeAnniversaries, type AnniversaryInput, type Occurrence } from '../../lib/anniversaries';
-import { parseCalendarDate, todayIn } from '../../lib/dday';
+import { parseCalendarDate, todayIn } from '../../lib/calendarDate';
 import { occurrenceTitle } from '../anniversaries/format';
-import { zonedInstant } from '../notifications/plan';
+import { zonedInstant } from '../../lib/calendarDate';
 
 type Translate = (key: string, vars?: Record<string, unknown>) => string;
 export type WidgetItem = Pick<Occurrence, 'key' | 'kind' | 'date'> & { title: string; daysLeft: number; privacySensitive: boolean };

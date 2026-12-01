@@ -4,7 +4,8 @@ import { AppText, Button, Chip, Screen } from '../../ui/components';
 import { DateField, fromIsoDate, toIsoDate } from '../../ui/DateWheel';
 import { InlineError } from '../../ui/InlineNote';
 import { useType } from '../../theme/typography';
-import { dayCount, todayIn } from '../../lib/dday';
+import { dayCount } from '../../lib/dday';
+import { todayIn } from '../../lib/calendarDate';
 export function V0DateScreen({ initial, now, timeZone, onNext, onBack }: { initial: string | null; now: string; timeZone: string; onNext: (date: string) => void; onBack: () => void }) {
   const { t } = useTranslation();
   const { emphasis } = useType();

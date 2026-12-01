@@ -1,17 +1,6 @@
+import { parseCalendarDate, todayIn } from './calendarDate';
 export type DdayResult = { ok: true; dayCount: number } | { ok: false; code: 'FUTURE_DATE' | 'INVALID_DATE' };
 const DAY_MS = 86_400_000;
-/** Parses a calendar date and rejects values such as 2026-02-30 that Date would roll over. */
-export function parseCalendarDate(value: string): number | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (!match) return null;
-  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
-  const time = Date.UTC(year, month - 1, day);
-  const date = new Date(time);
-  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day ? time : null;
-}
-export function todayIn(nowIso: string, timeZone: string): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(nowIso));
-}
 /** The anniversary itself is day 1; days roll over at midnight in the room time zone. */
 export function dayCount(anniversary: string, nowIso: string, timeZone: string): DdayResult {
   const start = parseCalendarDate(anniversary);

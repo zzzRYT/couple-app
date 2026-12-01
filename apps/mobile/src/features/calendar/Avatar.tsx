@@ -4,7 +4,7 @@ import { useType } from '../../theme/typography';
 import { useAppColor } from '../../theme/useAppColor';
 import { AppText } from '../../ui/components';
 import { Icon } from '../../ui/Icon';
-import { graphemes } from '../onboarding/ProfileScreen';
+import { graphemes } from '../../lib/text';
 import { useProfiles } from '../space/profiles';
 import { OWNER_COLOR, type Owner } from './model';
 

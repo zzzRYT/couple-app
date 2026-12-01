@@ -1,4 +1,4 @@
-import { formattedDate, formattedMonthDay } from '../format';
+import { formattedDate, formattedMonthDay } from '../../../lib/dateFormat';
 it('V0 dates follow the design in all supported languages', () => {
   expect(formattedDate('2026-11-11', 'ko-KR', true)).toBe('2026년 11월 11일 (수)');
   expect(formattedDate('2026-11-11', 'ja-JP', false)).toBe('11月11日(水)');

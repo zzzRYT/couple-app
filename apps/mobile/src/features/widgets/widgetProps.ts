@@ -1,5 +1,5 @@
-import { parseCalendarDate } from '../../lib/dday';
-import { formattedDate, formattedMonthDay, formattedYearMonthDay } from '../anniversaries/format';
+import { parseCalendarDate } from '../../lib/calendarDate';
+import { formattedDate, formattedMonthDay, formattedYearMonthDay } from '../../lib/dateFormat';
 import type { WidgetEntry, WidgetItem, WidgetSnapshot } from './snapshot';
 
 /** Which gallery entry draws: D+Day (`DDayWidget`) or the next-anniversary list (`ListWidget`). Both share one layout and one snapshot. */

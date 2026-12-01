@@ -7,7 +7,7 @@ import { useMonthPosts } from '../../../features/feed/useMonthPosts';
 import { V0Error } from '../../../features/home/states';
 import { useSpace } from '../../../features/space/SpaceContext';
 import { profilesOf } from '../../../features/space/profiles';
-import { todayIn } from '../../../lib/dday';
+import { todayIn } from '../../../lib/calendarDate';
 import { useNow } from '../../../lib/useNow';
 import { Banner, Screen, Skeleton, Toast } from '../../../ui/components';
 /** The edit sheet comes back here with `toast`, the saved day and a new `at` per visit: the tabs stay mounted, so `at` shows the toast again and refocuses the month. */

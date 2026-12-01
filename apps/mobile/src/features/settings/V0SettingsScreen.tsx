@@ -10,7 +10,7 @@ import { useType } from '../../theme/typography';
 import { V0_FEATURES } from '../../config/features';
 import { APP_IDENTITY } from '../../config/identity';
 import type { Snapshot } from '../../lib/client';
-import { formattedMonthDay, formattedYearMonthDay } from '../anniversaries/format';
+import { formattedMonthDay, formattedYearMonthDay } from '../../lib/dateFormat';
 import { profilesOf } from '../space/profiles';
 import { earlyLabel, formatNotifyTime } from '../notifications/labels';
 import { useNotifySettings } from '../notifications/useNotifyPrefs';

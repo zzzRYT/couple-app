@@ -9,15 +9,12 @@ import { InlineError } from '../../ui/InlineNote';
 import { useAppColor } from '../../theme/useAppColor';
 import { useType } from '../../theme/typography';
 import type { Birthday } from '../../lib/client';
+import { graphemes } from '../../lib/text';
 import { Avatar } from '../calendar/Avatar';
 import { useProfiles } from '../space/profiles';
 import { BirthdayField } from './BirthdayField';
 
 type ProfileBirthday = Birthday & { year: number | null };
-export function graphemes(value: string): string[] {
-  const Segmenter = (Intl as unknown as { Segmenter?: new (locale?: string, options?: { granularity: 'grapheme' }) => { segment: (value: string) => Iterable<{ segment: string }> } }).Segmenter;
-  return Segmenter ? Array.from(new Segmenter(undefined, { granularity: 'grapheme' }).segment(value), (part) => part.segment) : Array.from(value);
-}
 /** V0-start-profile, and V0-set-me with `editing`: the settings frame has a nav bar with 저장, the settings labels, 생일 지우기 and my photo, which applies at once (not with 저장). Offline, 저장 and the photo wait. */
 export function ProfileScreen({ onSave, onPhoto, onRemovePhoto, onBack, initialName = '', initialBirthday = null, editing = false, offline = false, partnerWait }: { onSave: (name: string, birthday: ProfileBirthday | null) => Promise<void>; onPhoto?: (base64Jpeg: string) => Promise<void>; onRemovePhoto?: () => Promise<void>; onBack?: () => void; initialName?: string; initialBirthday?: ProfileBirthday | null; editing?: boolean; offline?: boolean; partnerWait?: string }) {
   const { t } = useTranslation(); const color = useAppColor(); const { emphasis } = useType(); const photo = useProfiles()?.me.photo;

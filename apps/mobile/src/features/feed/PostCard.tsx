@@ -8,7 +8,7 @@ import { useAppColor } from '../../theme/useAppColor';
 import { AppText, IconButton } from '../../ui/components';
 import { Icon } from '../../ui/Icon';
 import { useReducedMotion } from '../../ui/motion';
-import { formattedDate } from '../anniversaries/format';
+import { formattedDate } from '../../lib/dateFormat';
 import { Avatar } from '../calendar/Avatar';
 import { captionPreview, isDoubleTap, mediaHeight } from './model';
 

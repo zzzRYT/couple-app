@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createI18n } from '../../i18n';
-import { dayCount, formatAnniversary, todayIn } from '../dday';
+import { dayCount, formatAnniversary } from '../dday';
+import { todayIn } from '../calendarDate';
 type Case = { name: string; anniversary: string; now: string; timeZone: string; expect: unknown };
 const fixture = JSON.parse(readFileSync(resolve(__dirname, '../__fixtures__/dday.json'), 'utf8')) as { cases: Case[]; messages: { locale: 'ko-KR' | 'en-US' | 'ja-JP'; dayCount: number; anniversary: string; count: string; date: string }[] };
 const storage = { getItemAsync: async () => null, setItemAsync: async () => {} };

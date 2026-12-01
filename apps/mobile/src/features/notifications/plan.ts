@@ -1,6 +1,6 @@
 import { computeAnniversaries, type AnniversaryInput, type Occurrence } from '../../lib/anniversaries';
 import type { CalendarEvent, EventAlert } from '../../lib/client';
-import { parseCalendarDate } from '../../lib/dday';
+import { parseCalendarDate, zonedInstant } from '../../lib/calendarDate';
 import { occurrenceTitle } from '../anniversaries/format';
 import type { Early, NotifyPrefs } from './preferences';
 
@@ -12,37 +12,6 @@ const MAX_YEARS = 25;
 const EARLY_DAYS: Record<Early, number> = { none: 0, '1d': 1, '3d': 3, '7d': 7 };
 const KIND_PREF: Record<Occurrence['kind'], keyof NotifyPrefs['kinds']> = { days: 'milestone', years: 'milestone', birthday: 'birthday', season: 'season', custom: 'custom' };
 
-const zoneFormats = new Map<string, Intl.DateTimeFormat>();
-function zoneFormat(timeZone: string) {
-  let format = zoneFormats.get(timeZone);
-  if (!format) {
-    format = new Intl.DateTimeFormat('en-US', { timeZone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' });
-    zoneFormats.set(timeZone, format);
-  }
-  return format;
-}
-/** Milliseconds the zone's wall clock is ahead of UTC at this instant. */
-export function zoneOffset(instant: number, timeZone: string): number {
-  const part: Record<string, number> = {};
-  for (const { type, value } of zoneFormat(timeZone).formatToParts(new Date(instant))) part[type] = Number(value);
-  return Date.UTC(part.year!, part.month! - 1, part.day!, part.hour! % 24, part.minute, part.second) - Math.floor(instant / 1000) * 1000;
-}
-/**
- * The instant a wall time happens in a zone, so a reminder follows the space and not the phone. A time skipped by a
- * spring-forward moves to the first valid minute; a time repeated by a fall-back uses the first one.
- */
-export function zonedInstant(date: string, time: string, timeZone: string): number {
-  const wall = parseCalendarDate(date)! + (Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5))) * 60_000;
-  const before = zoneOffset(wall - DAY_MS, timeZone), after = zoneOffset(wall + DAY_MS, timeZone);
-  const found = [wall - before, wall - after].filter((instant) => instant + zoneOffset(instant, timeZone) === wall);
-  if (found.length > 0) return Math.min(...found);
-  let low = wall - after, high = wall - before;
-  while (high - low > 60_000) {
-    const middle = Math.floor((low + high) / 2 / 60_000) * 60_000;
-    if (zoneOffset(middle, timeZone) === before) low = middle; else high = middle;
-  }
-  return high;
-}
 function bodyFor(item: Occurrence, partner: string, days: number, t: Translate): string {
   if (item.kind === 'custom') return days > 0 ? t('notify.body.early.custom', { n: days }) : t('notify.body.custom');
   const title = occurrenceTitle(item, partner, t);

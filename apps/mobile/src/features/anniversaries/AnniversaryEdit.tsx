@@ -7,7 +7,7 @@ import type { AnniversaryFields, CustomAnniversary } from '../../lib/client';
 import { ApiError } from '../../lib/errors';
 import { nextCustomDate } from '../../lib/anniversaries';
 import { ANNIVERSARY_PRESETS, nextPresetDate, presetAdded, presetOf, presetTitle, type AnniversaryPreset } from '../../lib/anniversaryPresets';
-import { parseCalendarDate } from '../../lib/dday';
+import { parseCalendarDate } from '../../lib/calendarDate';
 import { useType } from '../../theme/typography';
 import { useAppColor } from '../../theme/useAppColor';
 import { AppText, TextField, Toast } from '../../ui/components';
@@ -16,14 +16,12 @@ import { Icon } from '../../ui/Icon';
 import { useLargeText } from '../../ui/textScale';
 import { AnniversaryDateField } from './AnniversaryDateField';
 import { DeleteAction } from './DeleteAction';
-import { formattedDate, formattedMonthDay, relativeDate } from './format';
+import { graphemeLength } from '../../lib/text';
+import { formattedDate, formattedMonthDay } from '../../lib/dateFormat';
+import { relativeDate } from './format';
 
 type Form = AnniversaryFields & { notify: 'default' | 'off'; presetId: string | null };
 const OPTIONAL_PRESETS = ANNIVERSARY_PRESETS.filter((preset) => !preset.builtIn);
-export function graphemeLength(value: string): number {
-  const Segmenter = (Intl as unknown as { Segmenter?: new (locale?: string, options?: { granularity: 'grapheme' }) => { segment: (input: string) => Iterable<unknown> } }).Segmenter;
-  return Segmenter ? Array.from(new Segmenter(undefined, { granularity: 'grapheme' }).segment(value)).length : Array.from(value).length;
-}
 export function AnniversaryEdit({ initial, customs, today, partner, offline, initialNotify, notifyDefault, save, remove, reload, onClose, onGone, onSaved }: {
   initial?: CustomAnniversary; customs: readonly CustomAnniversary[]; today: string; partner: string | null; offline: boolean; initialNotify: 'default' | 'off'; notifyDefault: string;
   save: (fields: AnniversaryFields & { presetId?: string }, version: number | undefined, key: string, notify: Form['notify']) => Promise<void>;

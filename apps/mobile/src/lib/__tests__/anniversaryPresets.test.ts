@@ -5,7 +5,7 @@ import { i18nFor } from '../../test/render';
 import { occurrenceTitle } from '../../features/anniversaries/format';
 import { computeAnniversaries } from '../anniversaries';
 import { ANNIVERSARY_PRESETS, nextPresetDate, presetAdded, presetOf, presetTitle, type AnniversaryPreset } from '../anniversaryPresets';
-import { todayIn } from '../dday';
+import { todayIn } from '../calendarDate';
 
 const preset = (id: string) => presetOf(id)!;
 const titles = (p: AnniversaryPreset) => ['ko-KR', 'en-US', 'ja-JP'].map((locale) => (JSON.parse(readFileSync(resolve(__dirname, '../../i18n/locales/v0', `${locale}.json`), 'utf8')) as Record<string, string>)[`anniv.preset.${p.id}`]!);

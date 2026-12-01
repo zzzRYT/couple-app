@@ -1,9 +1,6 @@
 import type { Snapshot } from '../../lib/client';
 import { ApiError } from '../../lib/errors';
-import { clearMilestoneStorage } from '../milestone/useMilestone';
-import { cancelV0Notifications } from '../notifications/scheduler';
-import { clearV0LocalData } from '../space/v0LocalData';
-import { clearWidgets } from '../widgets/writer';
+import { forgetSpaceOnDevice } from './forgetSpace';
 
 type Deps = {
   /** `client.endSpace` or `client.disconnect`: both are the same soft delete on the server. */
@@ -27,10 +24,7 @@ export async function leaveSpace({ close, releaseSession, snapshot, userId, rese
   } catch (error) {
     if (!(error instanceof ApiError && error.status === 404)) throw error;
   }
-  if (userId) await clearMilestoneStorage(snapshot.space.spaceId, userId).catch(() => undefined);
-  if (userId) await clearV0LocalData(userId, snapshot.space.spaceId).catch(() => undefined);
-  await cancelV0Notifications().catch(() => undefined);
-  await clearWidgets('none').catch(() => undefined);
+  await forgetSpaceOnDevice(userId, snapshot.space.spaceId);
   resetSpace();
   await reload();
 }

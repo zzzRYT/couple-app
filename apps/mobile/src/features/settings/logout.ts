@@ -1,9 +1,6 @@
 import type { AuthPort, Provider } from '../../lib/authPort';
 import type { Snapshot } from '../../lib/client';
-import { clearMilestoneStorage } from '../milestone/useMilestone';
-import { cancelV0Notifications } from '../notifications/scheduler';
-import { clearV0LocalData } from '../space/v0LocalData';
-import { clearWidgets } from '../widgets/writer';
+import { forgetSpaceOnDevice } from '../lifecycle/forgetSpace';
 
 type Deps = {
   auth: Pick<AuthPort, 'signOut'>;
@@ -25,10 +22,7 @@ export async function logout({ auth, releaseSession, clearPendingInvite, resetSp
     await releaseSession(snapshot.space.spaceId, lease.sessionId).catch(() => undefined);
   }
   await auth.signOut();
-  if (snapshot && userId) await clearMilestoneStorage(snapshot.space.spaceId, userId).catch(() => undefined);
-  if (userId) await clearV0LocalData(userId, snapshot?.space.spaceId).catch(() => undefined);
-  await cancelV0Notifications().catch(() => undefined);
-  await clearWidgets('none').catch(() => undefined);
+  await forgetSpaceOnDevice(userId, snapshot?.space.spaceId);
   await clearPendingInvite().catch(() => undefined);
   resetSpace();
 }

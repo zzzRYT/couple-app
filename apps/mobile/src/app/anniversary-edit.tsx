@@ -9,7 +9,7 @@ import { useNotifyPrefs } from '../features/notifications/useNotifyPrefs';
 import { useSpace } from '../features/space/SpaceContext';
 import { profilesOf } from '../features/space/profiles';
 import { useApp } from '../lib/AppContext';
-import { todayIn } from '../lib/dday';
+import { todayIn } from '../lib/calendarDate';
 import { useNow } from '../lib/useNow';
 import { track } from '../lib/analytics';
 export default function AnniversaryEditRoute() {

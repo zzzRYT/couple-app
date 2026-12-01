@@ -6,8 +6,8 @@ import { tokens } from '../../theme/tokens';
 import { useAppColor } from '../../theme/useAppColor';
 import type { MilestoneCelebration } from '../../lib/client';
 import { useLargeText } from '../../ui/textScale';
-import { parseCalendarDate } from '../../lib/dday';
-import { formattedMonthDay, formattedYearMonthDay } from '../anniversaries/format';
+import { parseCalendarDate } from '../../lib/calendarDate';
+import { formattedMonthDay, formattedYearMonthDay } from '../../lib/dateFormat';
 
 const sparkle = catalogArt('obj_shape_sparkle');
 /** V0-home-today card for every celebration (day and year milestones, season, birthday, custom): cheering mascot with two sparkles, title, body and a 44pt close in the corner. At large text the text gets its own full-width line. */

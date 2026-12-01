@@ -4,10 +4,11 @@ import { useType } from '../../theme/typography';
 import { useAppColor } from '../../theme/useAppColor';
 import { AppText } from '../../ui/components';
 import { useLargeText } from '../../ui/textScale';
-import { parseCalendarDate } from '../../lib/dday';
+import { parseCalendarDate } from '../../lib/calendarDate';
 import type { Occurrence } from '../../lib/anniversaries';
 import { KindTile } from './KindTile';
-import { formattedDate, occurrenceTitle, relativeDate } from './format';
+import { formattedDate } from '../../lib/dateFormat';
+import { occurrenceTitle, relativeDate } from './format';
 
 /** One anniversary as the V0-04 list draws it; home's "다가오는 기념일" card uses the same row, `compact` (34pt tile, 56pt row). Without `onPress` it is read-only, as on the calendar. */
 export function AnniversaryRow({ item, today, partner, badge = true, compact = false, onPress }: { item: Occurrence; today: string; partner: string; badge?: boolean; compact?: boolean; onPress?: () => void }) {

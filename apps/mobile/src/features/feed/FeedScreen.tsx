@@ -3,7 +3,7 @@ import { Alert, FlatList, Image, RefreshControl, ScrollView, View, useWindowDime
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import type { FeedPost } from '../../lib/client';
-import { todayIn } from '../../lib/dday';
+import { todayIn } from '../../lib/calendarDate';
 import { DateWheel, fromIsoDate, toIsoDate } from '../../ui/DateWheel';
 import { tokens } from '../../theme/tokens';
 import { useAppColor } from '../../theme/useAppColor';

@@ -13,7 +13,7 @@ import { roomMode } from '../../scene/dayNight';
 import { tokens } from '../../theme/tokens';
 import type { SpaceState } from '../space/types';
 import { DdayWidget } from './DdayWidget';
-import { partnerLabel } from '../prompt/PromptPanel';
+import { partnerLabel } from '../space/profiles';
 import { shouldAutoRecall } from './recallPolicy';
 import type { MilestoneCelebration } from '../../lib/client';
 import { MilestoneBubble } from '../milestone/MilestoneBubble';

@@ -16,8 +16,6 @@ export const TIMED_ALERTS: readonly EventAlert[] = ['none', 'at', '5m', '15m', '
 export const ALL_DAY_ALERTS: readonly EventAlert[] = ['none', 'at', '1d'];
 
 const pad = (value: number) => String(value).padStart(2, '0');
-/** `YYYY-MM` of a `YYYY-MM-DD` date. */
-export const monthOf = (date: string) => date.slice(0, 7);
 export function shiftMonth(month: string, delta: number): string {
   const value = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1 + delta, 1));
   return `${value.getUTCFullYear()}-${pad(value.getUTCMonth() + 1)}`;

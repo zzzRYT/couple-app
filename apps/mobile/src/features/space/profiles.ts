@@ -27,6 +27,8 @@ export function profilesOf(snapshot: Pick<Snapshot, 'me' | 'members'>, t: (key: 
   };
 }
 
+export const partnerLabel = (t: (key: string) => string) => t('report.target.partner');
+
 /** The current space's profiles, or null before a snapshot (or without a SpaceProvider). */
 export function useProfiles(): Profiles | null {
   const snapshot = useOptionalSpace()?.state.snapshot; const { t } = useTranslation();

@@ -1,5 +1,6 @@
 import { ANNIVERSARY_PRESETS, type PresetId } from './anniversaryRegistry';
-import { dayCount, parseCalendarDate, todayIn } from './dday';
+import { dayCount } from './dday';
+import { parseCalendarDate, todayIn } from './calendarDate';
 
 export type Occurrence = { key: string; kind: 'days' | 'years' | 'birthday' | 'season' | 'custom'; date: string; n?: number; who?: 'me' | 'partner'; seasonId?: 'pepero' | 'christmas' | PresetId; playful?: boolean; customId?: string; title?: string; presetId?: string | null };
 const dateString = (timestamp: number) => new Date(timestamp).toISOString().slice(0, 10);

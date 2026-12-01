@@ -1,7 +1,8 @@
 import type { AnniversaryInput } from '../../../lib/anniversaries';
 import { i18nFor } from '../../../test/render';
 import { DEFAULT_NOTIFY_PREFS, type NotifyPrefs } from '../preferences';
-import { planNotifications, zonedInstant } from '../plan';
+import { planNotifications } from '../plan';
+import { zonedInstant } from '../../../lib/calendarDate';
 
 const input = (overrides: Partial<AnniversaryInput> = {}): AnniversaryInput => ({
   startDate: '2025-06-29', timeZone: 'Asia/Seoul', me: { birthday: { month: 3, day: 14 } }, partner: { birthday: { month: 8, day: 2 }, displayName: '하루' }, customs: [], ...overrides,

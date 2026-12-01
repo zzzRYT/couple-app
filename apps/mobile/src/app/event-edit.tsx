@@ -5,7 +5,7 @@ import { EventEdit } from '../features/calendar/EventEdit';
 import { useSpace } from '../features/space/SpaceContext';
 import { profilesOf } from '../features/space/profiles';
 import { useApp } from '../lib/AppContext';
-import { todayIn } from '../lib/dday';
+import { todayIn } from '../lib/calendarDate';
 import { useNow } from '../lib/useNow';
 export default function EventEditRoute() {
   const { id, date } = useLocalSearchParams<{ id?: string; date?: string }>(); const { t } = useTranslation(); const { state, refresh } = useSpace(); const { client } = useApp(); const now = useNow();

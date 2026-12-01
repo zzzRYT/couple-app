@@ -1,5 +1,5 @@
 import type { FeedPage, FeedPost } from '../../lib/client';
-import { monthOf } from '../calendar/model';
+import { monthOf } from '../../lib/calendarDate';
 
 export const PAGE_SIZE = 10;
 /** The server keeps a page under this, so a reload that restores what was on screen asks for no more. */
