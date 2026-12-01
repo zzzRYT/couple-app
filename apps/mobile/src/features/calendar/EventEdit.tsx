@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Keyboard, Pressable, ScrollView, View } from 'react-native';
+import EmojiPicker, { en, ja, ko } from 'rn-emoji-keyboard';
 import { randomUUID } from 'expo-crypto';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { CalendarEvent, EventAlert, EventComment, EventFields } from '../../lib/client';
+import type { CalendarEvent, EventAlert, EventComment, EventFields, EventReaction } from '../../lib/client';
 import { todayIn } from '../../lib/dday';
 import { ApiError } from '../../lib/errors';
 import { tokens } from '../../theme/tokens';
@@ -30,8 +31,8 @@ const formOf = (item: CalendarEvent | undefined, date: string): Form => ({ title
 const fieldsOf = (form: Form): EventFields => ({ title: form.title.trim(), date: form.date, time: form.allDay ? null : form.time, endTime: form.allDay ? null : form.endTime, alert: form.alert, ownerId: form.ownerId });
 
 /** V0-13 일정 추가/편집. Both partners may edit or delete any event and change whose plan it is (new events start as 함께); the writer card keeps the original author and names the last other editor. An existing event also carries one flat comment thread where each writer may delete only their own. */
-export function EventEdit({ initial, date, me, meName, partner, partnerId, timeZone, offline, comments, save, remove, addComment, removeComment, reload, onClose, onGone, onSaved }: {
-  initial?: CalendarEvent; date: string; me: string; meName: string; partner: string | null; partnerId: string | null; timeZone: string; offline: boolean; comments: readonly EventComment[];
+export function EventEdit({ initial, date, me, meName, partner, partnerId, timeZone, offline, comments, reactions, toggleReaction, save, remove, addComment, removeComment, reload, onClose, onGone, onSaved }: {
+  initial?: CalendarEvent; date: string; me: string; meName: string; partner: string | null; partnerId: string | null; timeZone: string; offline: boolean; comments: readonly EventComment[]; reactions: readonly EventReaction[]; toggleReaction: (emoji: string, key: string) => Promise<void>;
   addComment: (body: string, key: string) => Promise<void>; removeComment: (commentId: string, key: string) => Promise<void>;
   save: (fields: EventFields, version: number | undefined, key: string) => Promise<void>; remove: (version: number, key: string) => Promise<void>;
   reload: () => Promise<CalendarEvent | undefined>; onClose: () => void; onGone: () => void; onSaved: (toast: 'saved' | 'deleted', date: string) => void;
@@ -39,8 +40,9 @@ export function EventEdit({ initial, date, me, meName, partner, partnerId, timeZ
   const { t, i18n } = useTranslation(); const { emphasis } = useType(); const color = useAppColor(); const insets = useSafeAreaInsets(); const large = useLargeText();
   const name = partner ?? t('home.pending.partner');
   const [form, setForm] = useState(() => formOf(initial, date)); const [baseline, setBaseline] = useState(form); const [version, setVersion] = useState(initial?.version);
-  const [saving, setSaving] = useState(false); const [error, setError] = useState<'save' | 'delete' | 'comment' | null>(null); const [titleTouched, setTitleTouched] = useState(false);
+  const [saving, setSaving] = useState(false); const [error, setError] = useState<'save' | 'delete' | 'comment' | 'reaction' | null>(null); const [titleTouched, setTitleTouched] = useState(false);
   const [picker, setPicker] = useState<Picker>(null); const [draftDate, setDraftDate] = useState(fromIsoDate(form.date)); const [denied, setDenied] = useState(false);
+  const [emojiOpen, setEmojiOpen] = useState(false); const [reacting, setReacting] = useState(false);
   const [draft, setDraft] = useState(''); const [sending, setSending] = useState(false);
   const key = useRef(randomUUID()); const commentKey = useRef(randomUUID()); const source = useRef(initial);
   const hideError = useCallback(() => setError(null), []);
@@ -59,7 +61,7 @@ export function EventEdit({ initial, date, me, meName, partner, partnerId, timeZ
   const canSend = !!draft.trim() && draftLength <= 200 && !offline && !sending;
   const close = () => dirty ? Alert.alert(t('edit.discard.title'), '', [{ text: t('edit.discard.cta'), style: 'destructive', onPress: onClose }, { text: t('edit.discard.keep'), isPreferred: true }]) : onClose();
   const gone = () => Alert.alert(t('cal.gone.title'), t('cal.gone.body', { name }), [{ text: t('common.ok'), onPress: onGone }]);
-  const errorFlow = (action: 'save' | 'delete' | 'comment') => async (err: unknown) => {
+  const errorFlow = (action: 'save' | 'delete' | 'comment' | 'reaction') => async (err: unknown) => {
     if (err instanceof ApiError && err.code === 'VERSION_CONFLICT') {
       let latest: CalendarEvent | undefined;
       try { latest = await reload(); } catch { setError(action); return; }
@@ -83,6 +85,11 @@ export function EventEdit({ initial, date, me, meName, partner, partnerId, timeZ
   };
   // A NOT_FOUND here means the comment is already gone, which is what deleting wanted.
   const deleteComment = (commentId: string) => Alert.alert(t('cal.comment.delete.title'), '', [{ text: t('common.cancel'), style: 'cancel' }, { text: t('common.delete'), style: 'destructive', onPress: () => { void removeComment(commentId, randomUUID()).catch((err: unknown) => { if (!(err instanceof ApiError && err.code === 'NOT_FOUND')) setError('delete'); }); } }]);
+  const react = async (emoji: string) => {
+    if (offline || reacting) return;
+    setReacting(true); setError(null);
+    try { await toggleReaction(emoji, randomUUID()); } catch (err) { await errorFlow('reaction')(err); } finally { setReacting(false); }
+  };
   const setAllDay = (allDay: boolean) => setForm({ ...form, allDay, alert: alertFor(form.alert, allDay) });
   // iOS gives focus back to the title when a sheet closes unless the keyboard was down before it opened.
   const open = (next: Picker) => { Keyboard.dismiss(); setPicker(next); };
@@ -139,6 +146,17 @@ export function EventEdit({ initial, date, me, meName, partner, partnerId, timeZ
         {note(partner ? t('edit.shared.hint', { name: partner }) : t('edit.shared.hint.unpaired'))}
       </View>
       {initial && <View style={{ gap: 10 }}>
+        <AppText accessibilityRole="header" style={emphasis(14)}>{t('cal.reaction.title')}</AppText>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {[...new Set(reactions.map((reaction) => reaction.emoji))].map((emoji) => {
+            const people = reactions.filter((reaction) => reaction.emoji === emoji);
+            const names = people.map((reaction) => reaction.createdBy === me ? meName : name).join(', ');
+            return <Pressable key={emoji} accessibilityRole="button" accessibilityLabel={t('cal.reaction.item', { emoji, names })} accessibilityState={{ selected: people.some((reaction) => reaction.createdBy === me), disabled: offline || reacting }} disabled={offline || reacting} onPress={() => void react(emoji)} style={{ padding: 8, borderRadius: tokens.radius.input, borderWidth: tokens.border.outline.normal, borderColor: people.some((reaction) => reaction.createdBy === me) ? color.primary : color.divider, backgroundColor: color.surface2 }}><AppText>{`${emoji} ${names}`}</AppText></Pressable>;
+          })}
+          <Button label={t('cal.reaction.add')} disabled={offline || reacting} onPress={() => setEmojiOpen(true)} />
+        </View>
+      </View>}
+      {initial && <View style={{ gap: 10 }}>
         <AppText accessibilityRole="header" style={emphasis(14)}>{t('cal.comment.title', { n: comments.length })}</AppText>
         {comments.length === 0 && note(t('cal.comment.empty'))}
         {comments.map((comment) => {
@@ -161,7 +179,8 @@ export function EventEdit({ initial, date, me, meName, partner, partnerId, timeZ
       </View>}
       {initial && <Button variant="dangerOutline" label={t('cal.delete')} disabled={offline} onPress={deleteItem} />}
     </ScrollView>
-    {error && <View style={{ position: 'absolute', left: 20, right: 20, bottom: 110 }}><Toast text={t(error === 'comment' ? 'cal.comment.err' : `edit.${error}.err`)} icon="warn" onHide={hideError} /></View>}
+    {error && <View style={{ position: 'absolute', left: 20, right: 20, bottom: 110 }}><Toast text={t(error === 'comment' ? 'cal.comment.err' : error === 'reaction' ? 'cal.reaction.err' : `edit.${error}.err`)} icon="warn" onHide={hideError} /></View>}
+    {emojiOpen && <EmojiPicker translation={i18n.language.startsWith('ko') ? ko : i18n.language.startsWith('ja') ? ja : en} open={emojiOpen} onClose={() => setEmojiOpen(false)} onEmojiSelected={({ emoji }) => { setEmojiOpen(false); void react(emoji); }} />}
     <DateWheelSheet visible={picker === 'date'} value={draftDate} onChange={setDraftDate} minYear={Number(date.slice(0, 4)) - 5} maxYear={Number(date.slice(0, 4)) + 10} onDone={() => { setForm({ ...form, date: toIsoDate(draftDate) }); setPicker(null); }} onClose={() => setPicker(null)} />
     <NotificationTimeSheet visible={picker === 'start'} title={t('cal.field.start')} time={form.time} onClose={() => setPicker(null)} onSelect={(start) => setForm({ ...form, time: start })} />
     <NotificationTimeSheet visible={picker === 'end'} title={t('cal.field.end')} time={form.endTime ?? hourAfter(form.time)} onClose={() => setPicker(null)} onSelect={(endTime) => setForm({ ...form, endTime })} />

@@ -579,6 +579,10 @@ sections: 이 화면의 문구
 | `cal.delete.title` | 일정을 삭제할까요? | Delete this event? | 予定を削除しますか？ | 신규 · EN·JA 초안 |
 | `cal.gone.title` | 이미 삭제된 일정이에요 | This event was already deleted | この予定はすでに削除されています | 신규 · EN·JA 초안 |
 | `cal.gone.body` | {name}님이 삭제했어요. 달력으로 돌아갈게요. | {name} deleted it. Going back to the calendar. | {name}さんが削除しました。カレンダーに戻ります。 | 신규 · EN·JA 초안 |
+| `cal.reaction.title` | 반응 | Reactions | リアクション | 신규 · EN·JA 초안 |
+| `cal.reaction.add` | 반응 추가 | Add reaction | リアクションを追加 | 신규 · EN·JA 초안 |
+| `cal.reaction.err` | 반응을 남기지 못했어요. 다시 시도해 주세요. | Couldn't update the reaction. Please try again. | リアクションを更新できませんでした。もう一度お試しください。 | 신규 · EN·JA 초안 |
+| `cal.reaction.item` | {emoji} 반응: {names} | {emoji} reaction: {names} | {emoji} リアクション: {names} | 신규 · EN·JA 초안 |
 | `cal.comment.title` | 댓글 {n} | Comments {n} | コメント {n} | 신규 · EN·JA 초안 |
 | `cal.comment.count` | 댓글 {n} | {n} comments | コメント{n}件 | 신규 · EN·JA 초안 |
 | `cal.comment.empty` | 아직 댓글이 없어요 | No comments yet | まだコメントはありません | 신규 · EN·JA 초안 |

@@ -15,6 +15,8 @@ export default function EventEditRoute() {
   const profiles = profilesOf(snapshot, t);
   const spaceId = snapshot.space.spaceId;
   return <EventEdit initial={initial.current} date={date ?? todayIn(now, snapshot.space.timeZone)} me={snapshot.me.userId} meName={profiles.me.name || t('cal.by.me')} partner={profiles.partner.userId ? profiles.partner.name : null} partnerId={profiles.partner.userId} timeZone={snapshot.space.timeZone} offline={state.offline}
+    reactions={snapshot.eventReactions.filter((reaction) => reaction.eventId === id)}
+    toggleReaction={async (emoji, key) => { if (id) { await client.toggleEventReaction(spaceId, id, emoji, key); await refresh(); } }}
     comments={snapshot.eventComments.filter((comment) => comment.eventId === id)}
     onClose={() => router.back()} onGone={() => { router.dismissTo('/(tabs)/calendar'); void refresh(); }} onSaved={(toast, day) => router.dismissTo({ pathname: '/(tabs)/calendar', params: { toast, date: day, at: String(Date.now()) } })}
     save={async (fields, version, key) => { if (id && version) await client.updateEvent(spaceId, id, fields, version, key); else await client.createEvent(spaceId, fields, key); await refresh(); }}
