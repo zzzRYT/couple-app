@@ -14,3 +14,7 @@ appId: com.jinjinstar.aroom.dev
     direction: DOWN
     timeout: 30000
     speed: 30
+# The row can first show behind the tab bar, where a tap lands on the bar; one more pull brings the posts above it.
+- swipe:
+    start: 50%, 70%
+    end: 50%, 40%
