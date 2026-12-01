@@ -1,7 +1,7 @@
 import { assertEquals } from 'jsr:@std/assert@1';
 import type { Db } from '../../_shared/db.ts';
 import type { SpaceStorage } from '../index.ts';
-import { lifecycleSweepHandler, sweepHomeCoverDeletes } from '../index.ts';
+import { lifecycleSweepHandler, sweepFeedPhotos, sweepHomeCoverDeletes } from '../index.ts';
 
 Deno.test('cover cleanup removes only due paths and clears the queue after storage succeeds', async () => {
   const calls: string[] = [];
@@ -39,6 +39,19 @@ Deno.test('a failing cover queue lookup does not stop the space purge', async ()
   const storage: SpaceStorage = { async removeSpaceObjects() {}, async removeObjects() {} };
   const response = await lifecycleSweepHandler(db, 'key', storage)(new Request('https://x.test', { headers: { Authorization: 'Bearer key' } }));
   assertEquals(response.status, 200);
-  assertEquals(await response.json(), { coverObjectsDeleted: 0, purged: 1, failed: 0 });
+  assertEquals(await response.json(), { coverObjectsDeleted: 0, feedPhotosDeleted: 0, purged: 1, failed: 0 });
   assertEquals(calls.includes('purge_space'), true);
+});
+
+Deno.test('V0-F20-AC-08 the feed sweep removes each due photo before its row and keeps a failed one queued', async () => {
+  const calls: string[] = [];
+  const db: Db = { async rpc<T>(name: string, args: Record<string, unknown>) {
+    calls.push(name === 'finish_feed_photo_removal' ? `${name}:${args.p_id}` : name);
+    return [{ post_id: 'post-1', object_path: 'space-1/feed/post-1.jpg' }, { post_id: 'post-2', object_path: 'space-1/feed/post-2.jpg' }] as T;
+  } };
+  const removed: string[][] = [];
+  const storage: SpaceStorage = { async removeSpaceObjects() {}, async removeObjects(paths: string[]) { if (paths[0]!.includes('post-2')) throw new Error('storage failure'); removed.push(paths); } };
+  assertEquals(await sweepFeedPhotos(db, storage, new Date('2026-11-29T00:00:00Z')), 1);
+  assertEquals(removed, [['space-1/feed/post-1.jpg']]);
+  assertEquals(calls, ['due_feed_photo_removals', 'finish_feed_photo_removal:post-1']);
 });

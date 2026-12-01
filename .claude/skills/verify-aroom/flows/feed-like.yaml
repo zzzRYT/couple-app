@@ -1,0 +1,23 @@
+appId: com.jinjinstar.aroom.dev
+---
+# Starts on the feed with the partner's posts, none liked. The heart of the first post likes it, takes the like back, and likes it again.
+# The list takes the first tap after feed-partner's pull to refresh for itself, so a tap on the writer's name goes first.
+- tapOn:
+    text: "하루"
+    index: 0
+- tapOn:
+    text: "좋아요"
+    index: 0
+- extendedWaitUntil:
+    visible: "좋아요 1개"
+    timeout: 20000
+- tapOn: "좋아요 취소"
+- extendedWaitUntil:
+    notVisible: "좋아요 1개"
+    timeout: 20000
+- tapOn:
+    text: "좋아요"
+    index: 0
+- extendedWaitUntil:
+    visible: "좋아요 1개"
+    timeout: 20000

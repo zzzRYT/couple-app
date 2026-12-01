@@ -1,0 +1,11 @@
+appId: com.jinjinstar.aroom.dev
+---
+# Starts on the feed tab with posts on several dates, with or without a thread open. 날짜별 shows one pile per date, and the tab bar stays.
+- tapOn:
+    text: "닫기"
+    optional: true
+- tapOn: "날짜별"
+- extendedWaitUntil:
+    visible: ".*, 사진 3장"
+    timeout: 20000
+- assertVisible: "피드 탭.*"

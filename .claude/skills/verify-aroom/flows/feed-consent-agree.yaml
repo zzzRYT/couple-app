@@ -1,0 +1,11 @@
+appId: com.jinjinstar.aroom.dev
+---
+# Continues from feed-consent. 동의하고 올리기 records the consent and goes on to the photo picker; the picker is cancelled so feed-post can start from the feed.
+- tapOn: "동의하고 올리기"
+- extendedWaitUntil:
+    visible: "사진, .*"
+    timeout: 20000
+- tapOn: "취소"
+- extendedWaitUntil:
+    visible: "피드 탭.*"
+    timeout: 20000

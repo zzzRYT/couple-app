@@ -1,0 +1,7 @@
+appId: com.jinjinstar.aroom.dev
+---
+# Continues from the confirmation. My post leaves the feed.
+- tapOn: "삭제"
+- extendedWaitUntil:
+    notVisible: "검증의 사진"
+    timeout: 30000

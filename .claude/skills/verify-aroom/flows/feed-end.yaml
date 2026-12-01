@@ -1,0 +1,15 @@
+appId: com.jinjinstar.aroom.dev
+---
+# Starts on the feed with the comment sheet open. Closes it and scrolls past the first page to the end of the feed.
+- tapOn:
+    text: "닫기"
+    optional: true
+- scrollUntilVisible:
+    element: "모두 확인했어요"
+    direction: DOWN
+    timeout: 120000
+    speed: 60
+# The end line can first show behind the tab bar; one more pull brings it above.
+- swipe:
+    start: 50%, 60%
+    end: 50%, 35%

@@ -1,0 +1,15 @@
+appId: com.jinjinstar.aroom.dev
+---
+# Starts on the feed with my post on screen, with or without the date sheet of feed-edit-date open. Stops on the confirmation.
+- tapOn:
+    text: "닫기"
+    optional: true
+- scrollUntilVisible:
+    element: "게시물 삭제"
+    direction: UP
+    timeout: 30000
+    speed: 30
+- tapOn: "게시물 삭제"
+- extendedWaitUntil:
+    visible: "이 사진을 삭제할까요\\?"
+    timeout: 20000

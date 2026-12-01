@@ -1,0 +1,9 @@
+appId: com.jinjinstar.aroom.dev
+---
+# Continues from feed-calendar. A day's post opens that post full screen on the feed tab, without the tab bar; its back control returns to the calendar.
+- tapOn: "하루의 사진, 바다 보러 간 날"
+- extendedWaitUntil:
+    visible: "하루의 사진"
+    timeout: 20000
+- assertNotVisible: "피드 탭.*"
+- assertVisible: "뒤로"

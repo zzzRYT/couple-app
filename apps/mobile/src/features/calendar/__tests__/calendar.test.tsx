@@ -21,7 +21,7 @@ const events = [
   eventFixture({ id: 'gym', title: '헬스장 등록', time: '08:00', ownerId: PARTNER, createdBy: PARTNER, updatedBy: PARTNER }),
 ];
 const anniversaries = { startDate: '2026-06-01', timeZone: 'Asia/Seoul', me: { birthday: null }, partner: null, customs: [] };
-const screenProps = { events, anniversaries, eventComments: [], me: ME, meName: '나리', partner: '도담', today: '2026-11-25', offline: false, onAdd: jest.fn(), onEvent: jest.fn() };
+const screenProps = { events, anniversaries, eventComments: [], me: ME, meName: '나리', partner: '도담', today: '2026-11-25', offline: false, onAdd: jest.fn(), onEvent: jest.fn(), posts: new Map(), onMonth: jest.fn(), onPost: jest.fn(), onAnniversaries: jest.fn(), onOccurrence: jest.fn() };
 
 describe('CalendarScreen', () => {
   it('V0-F19-AC-01 V0-F03-AC-05 shows the month, today with its events, and moves between months', async () => {
@@ -35,13 +35,12 @@ describe('CalendarScreen', () => {
     await fireEvent.press(screen.getByText(screen.t('cal.today')));
     expect(screen.getByText('2026년 11월')).toBeTruthy();
   });
-  it('V0-F19-AC-08 marks anniversaries on their days and lists them read-only above the events', async () => {
+  it('V0-F19-AC-08 marks anniversaries on their days and lists them above the events', async () => {
     const onAdd = jest.fn(), onEvent = jest.fn();
     const screen = await renderWithI18n(<CalendarScreen {...screenProps} onAdd={onAdd} onEvent={onEvent} anniversaries={{ ...anniversaries, customs: [{ id: 'met', title: '첫 만남', date: '2020-11-25', repeat: 'yearly' }] }} />);
     expect(screen.getByTestId('day-2026-11-25').props.accessibilityLabel).toBe(`${screen.t('cal.a11y.day.by', { date: '11월 25일 수요일', n: 3, names: '함께 2, 도담 1' })}, 첫 만남`);
     expect(screen.getByTestId('day-2026-11-11').props.accessibilityLabel).toBe(`${screen.t('cal.a11y.day', { date: '11월 11일 수요일', n: 0 })}, ${screen.t('anniv.pepero')}`);
     const row = screen.getByLabelText(screen.t('anniv.row.a11y', { title: '첫 만남', date: '2026년 11월 25일 (수)', left: screen.t('dday.today') }));
-    expect(row.props.accessibilityRole).toBe('text');
     await fireEvent.press(row);
     expect(onAdd).not.toHaveBeenCalled(); expect(onEvent).not.toHaveBeenCalled();
     expect(screen.getByText('이케아 장보기')).toBeTruthy();
@@ -273,6 +272,44 @@ describe('EventEdit comments', () => {
   });
 });
 
+describe('CalendarScreen feed posts and anniversaries', () => {
+  const photo = (id: string, authorId: string, caption: string) => ({ id, authorId, caption, photoUrl: `https://example.invalid/${id}.jpg`, width: 1080, height: 1350, createdAt: '2026-11-25T03:00:00+00:00', postDate: '2026-11-25', likeCount: 0, likedByMe: false, commentCount: 0 });
+  const posts = new Map([['2026-11-25', [photo('p2', PARTNER, '바다 보러 간 날'), photo('p1', ME, '')]]]);
+  const met = { id: 'met', title: '첫 만남', date: '2020-11-25', repeat: 'yearly' as const };
+
+  it('V0-F20-AC-12 marks a day that has feed posts, lists them on the chosen day, and opens the tapped post', async () => {
+    const onPost = jest.fn(), onMonth = jest.fn();
+    const screen = await renderWithI18n(<CalendarScreen {...screenProps} posts={posts} onPost={onPost} onMonth={onMonth} />);
+    expect(onMonth).toHaveBeenLastCalledWith('2026-11');
+    expect(screen.getByTestId('day-posts-2026-11-25')).toBeTruthy();
+    expect(screen.queryByTestId('day-posts-2026-11-24')).toBeNull();
+    expect(screen.getByTestId('day-2026-11-25').props.accessibilityLabel).toContain(screen.t('cal.a11y.posts', { n: 2 }));
+    await fireEvent.press(screen.getByLabelText(screen.t('feed.row.a11y', { name: '도담', caption: '바다 보러 간 날' })));
+    expect(onPost).toHaveBeenCalledWith(expect.objectContaining({ id: 'p2' }));
+    expect(screen.getByLabelText(screen.t('feed.row.a11y', { name: '나리', caption: '' }))).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('day-2026-11-24'));
+    expect(screen.queryByLabelText(screen.t('feed.row.a11y', { name: '도담', caption: '바다 보러 간 날' }))).toBeNull();
+    await screen.unmount();
+    const many = new Map([['2026-11-25', ['p5', 'p4', 'p3', 'p2', 'p1'].map((id) => photo(id, PARTNER, id))]]);
+    const busy = await renderWithI18n(<CalendarScreen {...screenProps} posts={many} onPost={onPost} onMonth={onMonth} />);
+    expect(busy.queryByLabelText(busy.t('feed.row.a11y', { name: '도담', caption: 'p2' }))).toBeNull();
+    await fireEvent.press(busy.getByText(busy.t('cal.posts.more', { n: 2 })));
+    expect(onPost).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'p2' }));
+    await busy.unmount();
+    const screen2 = await renderWithI18n(<CalendarScreen {...screenProps} posts={posts} onPost={onPost} onMonth={onMonth} />);
+    await fireEvent.press(screen2.getByLabelText(screen2.t('cal.next')));
+    expect(onMonth).toHaveBeenLastCalledWith('2026-12');
+  });
+
+  it('V0-F19-AC-11 leads from the calendar to the anniversaries list and to one anniversary', async () => {
+    const onAnniversaries = jest.fn(), onOccurrence = jest.fn();
+    const screen = await renderWithI18n(<CalendarScreen {...screenProps} anniversaries={{ ...anniversaries, customs: [met] }} onAnniversaries={onAnniversaries} onOccurrence={onOccurrence} />);
+    await fireEvent.press(screen.getByRole('button', { name: screen.t('cal.anniv.open') }));
+    expect(onAnniversaries).toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: /^첫 만남/ }));
+    expect(onOccurrence).toHaveBeenCalledWith(expect.objectContaining({ title: '첫 만남', date: '2026-11-25' }));
+  });
+});
 
 it('adds several reactions and removes the same reaction when tapped again', async () => {
   function Detail() {

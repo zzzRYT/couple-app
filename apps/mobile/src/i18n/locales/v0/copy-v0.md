@@ -598,3 +598,60 @@ sections: 이 화면의 문구
 | `cal.notify.hour` | 1시간 후에 시작해요 | Starts in 1 hour | 1時間後に始まります | 신규 · EN·JA 초안 |
 | `cal.notify.today` | 오늘 일정이에요 | Happening today | 今日の予定です | 신규 · EN·JA 초안 |
 | `cal.notify.tomorrow` | 내일 일정이에요 | Happening tomorrow | 明日の予定です | 신규 · EN·JA 초안 |
+| `cal.anniv.open` | 기념일 보기 | See anniversaries | 記念日を見る | 신규 · EN·JA 초안 |
+| `cal.a11y.posts` | 사진 {n}장 | {n} photos | 写真{n}枚 | 신규 · EN·JA 초안 |
+| `cal.posts.more` | 사진 {n}장 더 보기 | {n} more photos | 写真をあと{n}枚見る | 신규 · EN·JA 초안 |
+
+## 피드 (보드 없음)
+sections: 이 화면의 문구
+
+| key | ko | en | ja | status |
+|---|---|---|---|---|
+| `feed.title` | 피드 | Feed | フィード | 신규 · EN·JA 초안 |
+| `feed.new` | 올리기 | Post | 投稿 | 신규 · EN·JA 초안 |
+| `feed.empty.title` | 아직 올린 사진이 없어요 | No photos yet | まだ写真がありません | 신규 · EN·JA 초안 |
+| `feed.empty.body` | 둘만 보는 사진을 올려 보세요. | Post a photo only the two of you can see. | ふたりだけが見られる写真を投稿してみましょう。 | 신규 · EN·JA 초안 |
+| `feed.empty.cta` | 첫 사진 올리기 | Post the first photo | 最初の写真を投稿 | 신규 · EN·JA 초안 |
+| `feed.error.title` | 피드를 불러오지 못했어요 | Couldn't load the feed | フィードを読み込めませんでした | 신규 · EN·JA 초안 |
+| `feed.end` | 모두 확인했어요 | You're all caught up | すべて確認しました | 신규 · EN·JA 초안 |
+| `feed.like` | 좋아요 | Like | いいね | 신규 · EN·JA 초안 |
+| `feed.unlike` | 좋아요 취소 | Unlike | いいねを取り消す | 신규 · EN·JA 초안 |
+| `feed.like.err` | 좋아요를 저장하지 못했어요. | Couldn't save your like. | いいねを保存できませんでした。 | 신규 · EN·JA 초안 |
+| `feed.likes` | 좋아요 {n}개 | {n} likes | いいね {n}件 | 신규 · EN·JA 초안 |
+| `feed.comments` | 댓글 {n}개 | {n} comments | コメント {n}件 | 신규 · EN·JA 초안 |
+| `feed.comments.title` | 댓글 | Comments | コメント | 신규 · EN·JA 초안 |
+| `feed.comments.empty` | 첫 댓글을 남겨 보세요. | Leave the first comment. | 最初のコメントを書いてみましょう。 | 신규 · EN·JA 초안 |
+| `feed.comment.ph` | 댓글 쓰기 | Write a comment | コメントを書く | 신규 · EN·JA 초안 |
+| `feed.comment.send` | 댓글 보내기 | Send comment | コメントを送る | 신규 · EN·JA 초안 |
+| `feed.comment.delete` | 댓글 삭제 | Delete comment | コメントを削除 | 신규 · EN·JA 초안 |
+| `feed.comment.delete.title` | 이 댓글을 삭제할까요? | Delete this comment? | このコメントを削除しますか？ | 신규 · EN·JA 초안 |
+| `feed.comment.err` | 댓글을 저장하지 못했어요. 다시 시도해 주세요. | Couldn't save the comment. Try again. | コメントを保存できませんでした。もう一度お試しください。 | 신규 · EN·JA 초안 |
+| `feed.comment.long` | 200자까지 쓸 수 있어요. | Up to 200 characters. | 200文字まで書けます。 | 신규 · EN·JA 초안 |
+| `feed.more` | 더 보기 | More | もっと見る | 신규 · EN·JA 초안 |
+| `feed.photo.a11y` | {name}의 사진 | Photo by {name} | {name}の写真 | 신규 · EN·JA 초안 |
+| `feed.delete` | 게시물 삭제 | Delete post | 投稿を削除 | 신규 · EN·JA 초안 |
+| `feed.delete.title` | 이 사진을 삭제할까요? | Delete this photo? | この写真を削除しますか？ | 신규 · EN·JA 초안 |
+| `feed.delete.body` | 삭제하면 두 사람 모두에게서 사라져요. | It disappears for both of you. | 削除するとふたりとも見られなくなります。 | 신규 · EN·JA 초안 |
+| `feed.delete.err` | 삭제하지 못했어요. 다시 시도해 주세요. | Couldn't delete it. Try again. | 削除できませんでした。もう一度お試しください。 | 신규 · EN·JA 초안 |
+| `feed.compose.title` | 새 사진 | New photo | 新しい写真 | 신규 · EN·JA 초안 |
+| `feed.compose.ph` | 글 쓰기(선택) | Write a caption (optional) | キャプションを書く（任意） | 신규 · EN·JA 초안 |
+| `feed.compose.note` | 사진은 두 사람만 볼 수 있어요. | Only the two of you can see this photo. | 写真はふたりだけが見られます。 | 신규 · EN·JA 초안 |
+| `feed.compose.long` | 300자까지 쓸 수 있어요. | Up to 300 characters. | 300文字まで書けます。 | 신규 · EN·JA 초안 |
+| `feed.compose.err` | 올리지 못했어요. 다시 시도해 주세요. | Couldn't post it. Try again. | 投稿できませんでした。もう一度お試しください。 | 신규 · EN·JA 초안 |
+| `feed.pick.err` | 사진을 가져오지 못했어요. | Couldn't get the photo. | 写真を取得できませんでした。 | 신규 · EN·JA 초안 |
+| `feed.latest` | 최신 글 보기 | See the newest posts | 最新の投稿を見る | 신규 · EN·JA 초안 |
+| `feed.row.title` | {name}의 사진 | Photo by {name} | {name}の写真 | 신규 · EN·JA 초안 |
+| `feed.row.a11y` | {name}의 사진, {caption} | Photo by {name}, {caption} | {name}の写真、{caption} | 신규 · EN·JA 초안 |
+
+| `feed.tiles.title` | 날짜별 | By date | 日付別 | 신규 · EN·JA 초안 |
+| `feed.tiles.list` | 목록 | List | リスト | 신규 · EN·JA 초안 |
+| `feed.tiles.back` | 뒤로 | Back | 戻る | 신규 · EN·JA 초안 |
+| `feed.tiles.date` | 게시일 | Post date | 投稿日 | 신규 · EN·JA 초안 |
+| `feed.tiles.openPhoto` | 사진 열기 | Open photo | 写真を開く | 신규 · EN·JA 초안 |
+| `feed.tiles.count` | 사진 {n}장 | {n} photos | 写真{n}枚 | 신규 · EN·JA 초안 |
+| `feed.tiles.pile` | {date}, 사진 {n}장 | {date}, {n} photos | {date}、写真{n}枚 | 신규 · EN·JA 초안 |
+| `feed.consent.title` | 사진을 올리기 전에 | Before you add a photo | 写真を追加する前に | 신규 · EN·JA 초안 |
+| `feed.consent.store` | 올린 사진은 비공개로 저장되고, 두 사람만 볼 수 있어요. | Photos you add are stored privately, and only the two of you can see them. | 追加した写真は非公開で保存され、ふたりだけが見られます。 | 신규 · EN·JA 초안 |
+| `feed.consent.partner` | 내가 올린 사진은 상대에게 보여요. | Your partner sees the photos you add. | あなたが追加した写真は相手に表示されます。 | 신규 · EN·JA 초안 |
+| `feed.consent.agree` | 동의하고 올리기 | Agree and add | 同意して追加 | 신규 · EN·JA 초안 |
+| `feed.consent.err` | 동의를 저장하지 못했어요. 다시 시도해 주세요. | Couldn't save your consent. Please try again. | 同意を保存できませんでした。もう一度お試しください。 | 신규 · EN·JA 초안 |

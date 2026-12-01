@@ -72,3 +72,12 @@ it('V0-F13-AC-02 shows a failed refresh inside the home tab under the app header
   await screen.unmount();
   mockSpace.state = ready;
 });
+
+it('V0-F19-AC-11 home opens the anniversaries list, a screen pushed over the tabs', async () => {
+  const { router } = jest.requireMock('expo-router') as { router: { navigate: jest.Mock } };
+  mockSpace.state.snapshot = snapshotFixture();
+  const screen = await renderWithI18n(<HomeRoute />);
+  await fireEvent.press(await screen.findByLabelText(screen.t('home.upcoming.all')));
+  expect(router.navigate).toHaveBeenLastCalledWith('/anniversaries');
+  await screen.unmount();
+});

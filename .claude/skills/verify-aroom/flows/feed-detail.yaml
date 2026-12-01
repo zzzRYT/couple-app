@@ -1,0 +1,11 @@
+appId: com.jinjinstar.aroom.dev
+---
+# Continues from feed-day. One photo opens its post full screen: the tab bar is gone and a back control leads out.
+- tapOn:
+    text: "사진 열기"
+    index: 0
+- extendedWaitUntil:
+    visible: "하루의 사진"
+    timeout: 20000
+- assertNotVisible: "피드 탭.*"
+- assertVisible: "뒤로"

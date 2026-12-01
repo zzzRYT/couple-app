@@ -1,0 +1,16 @@
+appId: com.jinjinstar.aroom.dev
+---
+# Continues from feed-detail on a post without comments. The opened post offers its thread, and a comment written there shows in it.
+- tapOn: "댓글 [0-9]+개"
+- extendedWaitUntil:
+    visible: "댓글 쓰기"
+    timeout: 20000
+- tapOn: "댓글 쓰기"
+- inputText: "나도 좋아"
+# The sheet takes the first tap after typing for itself, so a tap on its title goes first. The typed text also matches the wait, so the empty line leaving is what proves the comment was sent.
+- tapOn: "댓글"
+- tapOn: "댓글 보내기"
+- extendedWaitUntil:
+    notVisible: "첫 댓글을 남겨 보세요."
+    timeout: 20000
+- assertVisible: ".*나도 좋아.*"

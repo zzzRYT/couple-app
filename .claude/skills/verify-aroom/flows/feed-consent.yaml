@@ -1,0 +1,10 @@
+appId: com.jinjinstar.aroom.dev
+---
+# Starts on the feed tab as a user who has not agreed to the photo notice. 올리기 asks for consent before any picker opens.
+- tapOn:
+    text: "올리기"
+    index: 0
+- extendedWaitUntil:
+    visible: "사진을 올리기 전에"
+    timeout: 20000
+- assertVisible: "내가 올린 사진은 상대에게 보여요."

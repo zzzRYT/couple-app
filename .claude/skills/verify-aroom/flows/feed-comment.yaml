@@ -1,0 +1,18 @@
+appId: com.jinjinstar.aroom.dev
+---
+# Starts on the feed. Opens the first post's thread and writes one comment.
+- tapOn:
+    text: "댓글 0개"
+    index: 0
+- extendedWaitUntil:
+    visible: "첫 댓글을 남겨 보세요."
+    timeout: 20000
+- tapOn: "댓글 쓰기"
+- inputText: "또 가자"
+# The sheet takes the first tap after typing for itself, so a tap on its title goes first. The typed text also matches the wait, so the empty line leaving is what proves the comment was sent.
+- tapOn: "댓글"
+- tapOn: "댓글 보내기"
+- extendedWaitUntil:
+    notVisible: "첫 댓글을 남겨 보세요."
+    timeout: 20000
+- assertVisible: ".*또 가자.*"

@@ -31,6 +31,7 @@ export function AppStack({ gate }: { gate: AppGate['kind'] }) {
     <Stack.Protected guard={gate === 'ended'} redirectTo={redirectTo}><Stack.Screen name="ended" /></Stack.Protected>
     <Stack.Protected guard={gate === 'active'} redirectTo={redirectTo}>
       <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="anniversaries" />
       <Stack.Screen name="anniversary/[key]" />
       <Stack.Screen name="anniversary-edit" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
       <Stack.Screen name="event-edit" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />

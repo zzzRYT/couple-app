@@ -13,7 +13,8 @@ Email sign-up and password reset are not open yet, so "New here? Create an accou
 
 WHAT TO LOOK AT
 - Home: days together, next anniversary, upcoming list.
-- Anniversaries tab: automatic days, birthdays, seasonal days. Tap + to add your own, then edit or delete it.
+- Calendar tab: shared events by day. "See anniversaries" beside the chosen day opens the anniversaries list: automatic days, birthdays, seasonal days. Tap + to add your own, then edit or delete it.
+- Feed tab: a photo feed only the two partners see. Tap "Post" to add a library photo with a caption; like, comment, or delete your own post.
 - Settings > Notifications: local reminders. No push server is used.
 - Widgets: touch and hold the Home Screen or Lock Screen, tap the add button, and pick Aroom.
 - Settings > Account > Sign-in & security: the sign-in method and password change.
