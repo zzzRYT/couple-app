@@ -24,6 +24,8 @@ export function useSpaceSnapshot({ client, realtime, userId }: Deps) {
     // Signed out there is no space to ask for; a failed call would leave 'error' to flash once the next sign-in lands.
     if (!userId) return;
     const lookup = clientRef.current.mySpace();
+    // Offline it can fail while the saved snapshot is still being read; the failure is handled below, not reported as unhandled.
+    lookup.catch(() => undefined);
     if (cacheRef.current?.userId !== userId) {
       const tried: { userId: string; spaceId: string | null } = { userId, spaceId: null };
       cacheRef.current = tried;
