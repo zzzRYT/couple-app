@@ -71,6 +71,12 @@ export function feedHandler(deps: Deps, storage: FeedStorage, processImage = ree
     } catch { /* stays queued for the sweep */ }
   }
   const handler = createHandler([
+    // Photo consent is per user, not per space; the database refuses a post from an uploader without it.
+    route('GET', '/consent', async ({ userId }) => ({ granted: await deps.db.rpc<boolean>('has_feed_photo_consent', { actor: userId }) })),
+    route('PUT', '/consent', async ({ userId, body }) => {
+      await deps.db.rpc('grant_feed_photo_consent', { actor: userId, notice: text(body.notice, 1, 40) });
+      return { granted: true };
+    }),
     route('GET', '/spaces/:spaceId/posts', async ({ userId, params, query }) => {
       const limit = pageLimit(query.get('limit'));
       if (query.get('order') === 'date') {

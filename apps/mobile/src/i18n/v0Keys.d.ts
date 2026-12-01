@@ -562,4 +562,9 @@ export type V0Key =
   | "feed.tiles.openPhoto"
   | "feed.tiles.count"
   | "feed.tiles.pile"
+  | "feed.consent.title"
+  | "feed.consent.store"
+  | "feed.consent.partner"
+  | "feed.consent.agree"
+  | "feed.consent.err"
   | "mascot.name";

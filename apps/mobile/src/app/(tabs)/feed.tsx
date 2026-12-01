@@ -24,6 +24,10 @@ export default function FeedRoute() {
   const run = useRef(0); const moreBusy = useRef(false); const loadedAt = useRef(0); const likes = useRef(serialQueue()).current; const postKey = useRef<{ uri: string; key: string } | null>(null);
   const snapshot = space.snapshot;
   const [dated, setDated] = useState<FeedPost[]>([]); const [datedStatus, setDatedStatus] = useState<'loading' | 'ready' | 'error'>('loading'); const datedRun = useRef(0); const datedLoadedAt = useRef(0);
+  // Until the answer arrives the person counts as not agreed: asking again is harmless, and agreeing twice records once.
+  const [consented, setConsented] = useState(false);
+  useEffect(() => { let active = true; client.feedConsent().then(({ granted }) => { if (active) setConsented(granted); }, () => {}); return () => { active = false; }; }, [client]);
+  const consent = useCallback(async () => { await client.grantFeedConsent(); setConsented(true); }, [client]);
   const loadDated = useCallback(async () => {
     if (!spaceId) return;
     const mine = ++datedRun.current; setDatedStatus('loading');
@@ -71,7 +75,9 @@ export default function FeedRoute() {
   const post = useCallback(async (photo: PickedPhoto, caption: string, postDate: string) => {
     // One key per picked photo, so trying again after a lost answer cannot post it twice.
     if (postKey.current?.uri !== photo.uri) postKey.current = { uri: photo.uri, key: randomUUID() };
-    dispatch({ type: 'added', post: await client.createFeedPost(spaceId!, photo.base64, caption, postDate, postKey.current.key) });
+    // The server refuses an upload without consent whatever this screen believed, so the next try asks again.
+    try { dispatch({ type: 'added', post: await client.createFeedPost(spaceId!, photo.base64, caption, postDate, postKey.current.key) }); }
+    catch (error) { if (error instanceof ApiError && error.code === 'CONSENT_REQUIRED') setConsented(false); throw error; }
     void loadDated();
   }, [client, spaceId, loadDated]);
   const editDate = useCallback(async (post: FeedPost, date: string) => {
@@ -89,5 +95,5 @@ export default function FeedRoute() {
   // Back leaves the opened post for where it was opened from: the calendar, or the feed's own tiles.
   return <FeedScreen key={`${at}:${visit}`} onBack={() => { if (at) router.navigate('/calendar'); else router.setParams({ postId: undefined }); }} postId={postId} onOpenPost={(id) => router.setParams({ postId: id ?? undefined })} state={feed} me={me} nameOf={nameOf} timeZone={snapshot.space.timeZone} offline={space.offline} syncedAt={space.lastSyncedAt}
     onRefresh={newest} onLatest={at ? newest : undefined} onMore={() => void more()} onLike={like} onDelete={remove} onPhotoError={refreshUrls}
-    dated={dated} datedStatus={datedStatus} onDatedRefresh={() => void loadDated()} onDatedPhotoError={refreshUrls} onEditDate={editDate} pick={pickPhoto} onPost={post} comments={comments} onCommentCount={commentCount} />;
+    dated={dated} datedStatus={datedStatus} onDatedRefresh={() => void loadDated()} onDatedPhotoError={refreshUrls} onEditDate={editDate} consented={consented} onConsent={consent} pick={pickPhoto} onPost={post} comments={comments} onCommentCount={commentCount} />;
 }

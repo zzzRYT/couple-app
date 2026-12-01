@@ -249,6 +249,11 @@ async function partner(args) {
       console.log(`Partner comment on "${title}": ${body}`);
     }
   }
+  // The server refuses a feed photo from a user who has not agreed to the photo notice; the partner agrees the way the app's consent sheet does.
+  if (posts.length) {
+    const consent = await api('PUT', '/functions/v1/feed/consent', publishable, tokens.access_token, { notice: 'feed-photo-v1' });
+    if (consent.status !== 200) throw new Error(`partner photo consent: ${consent.status} ${JSON.stringify(consent.json)}`);
+  }
   for (const post of posts) {
     const [file, caption = ''] = (post ?? '').split('|');
     if (!file) throw new Error('--post needs "<jpeg path>|caption"');

@@ -1,4 +1,5 @@
 import { assertEquals, assertThrows } from 'jsr:@std/assert@1.0.14';
+import { AppError } from '../../_shared/errors.ts';
 import type { Deps } from '../../_shared/http.ts';
 import type { IdempotencyStore } from '../../_shared/idempotency.ts';
 import { feedHandler } from '../index.ts';
@@ -10,13 +11,16 @@ const postId = '20000000-0000-4000-8000-000000000081';
 const path = `${space}/feed/${postId}.jpg`;
 const row = (id: string, createdAt: string) => ({ id, createdAt, postDate: '2026-11-29', path: `${space}/feed/${id}.jpg`, caption: '', likeCount: 0 });
 
-function setup(fail: { upload?: boolean; finish?: boolean; remove?: boolean } = {}, rows = [row(postId, '2026-11-29T00:00:00+00:00')]) {
+function setup(fail: { upload?: boolean; finish?: boolean; remove?: boolean; consent?: boolean } = {}, rows = [row(postId, '2026-11-29T00:00:00+00:00')]) {
   const calls: { name: string; args: Record<string, unknown> }[] = [];
   const stored = new Map<string, unknown>();
   const idempotency: IdempotencyStore = { async get(key) { return stored.get(key); }, async put(key, value) { stored.set(key, value); } };
   const deps: Deps = {
     db: { async rpc<T>(name: string, args: Record<string, unknown>) {
       calls.push({ name, args });
+      if (name === 'has_feed_photo_consent') return !fail.consent as T;
+      // The database trigger raises this for an uploader without consent.
+      if ((name === 'create_feed_post_dated' || name === 'create_feed_post') && fail.consent) throw new AppError('CONSENT_REQUIRED');
       if (name === 'create_feed_post_dated' || name === 'create_feed_post') return { id: postId, path } as T;
       if (name === 'finish_feed_post') { if (fail.finish) throw new Error('DB_ERROR'); return rows[0] as T; }
       if (name === 'list_feed_posts' || name === 'list_feed_posts_dated') return rows as T;
@@ -141,4 +145,19 @@ Deno.test('older clients without a date use the space-local creation date', asyn
   const { handler, names } = setup();
   assertEquals((await handler(request('', 'POST', { caption: '', image }))).status, 201);
   assertEquals(names(), ['create_feed_post', 'finish_feed_post']);
+});
+
+Deno.test('V0-F20-AC-13 photo consent is read and recorded per user, and an upload without it is refused before any object is stored', async () => {
+  const consent = (method = 'GET', body?: unknown) => new Request('https://app.example/consent', { method, headers: { Authorization: 'Bearer token', 'Idempotency-Key': crypto.randomUUID() }, ...(body ? { body: JSON.stringify(body) } : {}) });
+  const without = setup({ consent: true });
+  assertEquals(await (await without.handler(consent())).json(), { granted: false });
+  const refused = await without.handler(request('', 'POST', { caption: '', image, postDate: '2026-11-29' }));
+  assertEquals(refused.status, 403);
+  assertEquals((await refused.json()).error.code, 'CONSENT_REQUIRED');
+  assertEquals(without.uploads, []);
+  const agreed = setup();
+  assertEquals(await (await agreed.handler(consent('PUT', { notice: 'feed-photo-v1' }))).json(), { granted: true });
+  assertEquals(agreed.calls.at(-1), { name: 'grant_feed_photo_consent', args: { actor: user, notice: 'feed-photo-v1' } });
+  assertEquals((await agreed.handler(consent('PUT', {}))).status, 400);
+  assertEquals(await (await agreed.handler(consent())).json(), { granted: true });
 });

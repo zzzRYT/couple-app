@@ -37,6 +37,7 @@ export const routes = {
   homeCover: (spaceId: string) => `home-cover/spaces/${spaceId}/home-cover`,
   homeCoverUploadUrl: (spaceId: string) => `home-cover/spaces/${spaceId}/home-cover/upload-url`,
   feedPosts: (spaceId: string, limit?: number, before?: string | null) => `feed/spaces/${spaceId}/posts${limit ? `?limit=${limit}${before ? `&before=${encodeURIComponent(before)}` : ''}` : ''}`,
+  feedConsent: 'feed/consent',
   feedPost: (spaceId: string, postId: string) => `feed/spaces/${spaceId}/posts/${postId}`,
   feedLike: (spaceId: string, postId: string) => `feed/spaces/${spaceId}/posts/${postId}/like`,
   feedComments: (spaceId: string, postId: string) => `feed/spaces/${spaceId}/posts/${postId}/comments`,

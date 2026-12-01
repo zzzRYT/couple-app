@@ -650,3 +650,8 @@ sections: 이 화면의 문구
 | `feed.tiles.openPhoto` | 사진 열기 | Open photo | 写真を開く | 신규 · EN·JA 초안 |
 | `feed.tiles.count` | 사진 {n}장 | {n} photos | 写真{n}枚 | 신규 · EN·JA 초안 |
 | `feed.tiles.pile` | {date}, 사진 {n}장 | {date}, {n} photos | {date}、写真{n}枚 | 신규 · EN·JA 초안 |
+| `feed.consent.title` | 사진을 올리기 전에 | Before you add a photo | 写真を追加する前に | 신규 · EN·JA 초안 |
+| `feed.consent.store` | 올린 사진은 비공개로 저장되고, 두 사람만 볼 수 있어요. | Photos you add are stored privately, and only the two of you can see them. | 追加した写真は非公開で保存され、ふたりだけが見られます。 | 신규 · EN·JA 초안 |
+| `feed.consent.partner` | 내가 올린 사진은 상대에게 보여요. | Your partner sees the photos you add. | あなたが追加した写真は相手に表示されます。 | 신규 · EN·JA 초안 |
+| `feed.consent.agree` | 동의하고 올리기 | Agree and add | 同意して追加 | 신규 · EN·JA 초안 |
+| `feed.consent.err` | 동의를 저장하지 못했어요. 다시 시도해 주세요. | Couldn't save your consent. Please try again. | 同意を保存できませんでした。もう一度お試しください。 | 신규 · EN·JA 초안 |

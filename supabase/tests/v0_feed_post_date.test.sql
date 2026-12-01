@@ -3,6 +3,7 @@ select plan(7);
 insert into auth.users(id,aud,role,email) values
  ('00000000-0000-0000-0000-0000000000e1','authenticated','authenticated','date-a@example.invalid'),
  ('00000000-0000-0000-0000-0000000000e2','authenticated','authenticated','date-b@example.invalid');
+select public.grant_feed_photo_consent('00000000-0000-0000-0000-0000000000e1','feed-photo-v1');
 create temp table ctx(k text primary key,v uuid);
 insert into ctx select 'space',(public.create_space('00000000-0000-0000-0000-0000000000e1','2025-01-01','Asia/Seoul')->>'spaceId')::uuid;
 insert into public.space_member(space_id,user_id,space_active) select v,'00000000-0000-0000-0000-0000000000e2',true from ctx where k='space';

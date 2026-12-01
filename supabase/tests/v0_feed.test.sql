@@ -4,6 +4,8 @@ insert into auth.users(id,aud,role,email) values
  ('00000000-0000-0000-0000-0000000000f1','authenticated','authenticated','feed-a@example.invalid'),
  ('00000000-0000-0000-0000-0000000000f2','authenticated','authenticated','feed-b@example.invalid'),
  ('00000000-0000-0000-0000-0000000000f3','authenticated','authenticated','feed-c@example.invalid');
+select public.grant_feed_photo_consent('00000000-0000-0000-0000-0000000000f1','feed-photo-v1');
+select public.grant_feed_photo_consent('00000000-0000-0000-0000-0000000000f2','feed-photo-v1');
 create temp table ctx(k text primary key,v uuid);
 insert into ctx select 'space',(public.create_space('00000000-0000-0000-0000-0000000000f1','2025-01-01','Asia/Seoul')->>'spaceId')::uuid;
 insert into public.space_member(space_id,user_id,space_active) select v,'00000000-0000-0000-0000-0000000000f2',true from ctx where k='space';

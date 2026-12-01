@@ -561,5 +561,10 @@
   "feed.tiles.openPhoto": "写真を開く",
   "feed.tiles.count": "写真{n}枚",
   "feed.tiles.pile": "{date}、写真{n}枚",
+  "feed.consent.title": "写真を追加する前に",
+  "feed.consent.store": "追加した写真は非公開で保存され、ふたりだけが見られます。",
+  "feed.consent.partner": "あなたが追加した写真は相手に表示されます。",
+  "feed.consent.agree": "同意して追加",
+  "feed.consent.err": "同意を保存できませんでした。もう一度お試しください。",
   "mascot.name": "アルーミ"
 }

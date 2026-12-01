@@ -20,7 +20,7 @@ function setup(state: FeedState, overrides: Partial<Parameters<typeof FeedScreen
     onBack: jest.fn(), onOpenPost: jest.fn(), state, me: ME, nameOf: (id: string | null) => id === ME ? '나리' : '도담', timeZone: 'Asia/Seoul', offline: false, syncedAt: null,
     onRefresh: jest.fn(), onMore: jest.fn(), onLike: jest.fn(async () => {}), onDelete: jest.fn(async () => {}), onPhotoError: jest.fn(),
     dated: [], datedStatus: 'ready' as const, onDatedRefresh: jest.fn(), onDatedPhotoError: jest.fn(), onEditDate: jest.fn(async () => {}),
-    pick: jest.fn(async () => photo), onPost: jest.fn(async () => {}), onCommentCount: jest.fn(),
+    consented: true, onConsent: jest.fn(async () => {}), pick: jest.fn(async () => photo), onPost: jest.fn(async () => {}), onCommentCount: jest.fn(),
     comments: { load: jest.fn(async () => [{ id: 'c1', authorId: ME, body: '또 가자', createdAt: '2026-11-28T04:00:00Z' }]), add: jest.fn(async (_post: string, body: string) => ({ id: 'c2', authorId: ME, body, createdAt: '2026-11-28T05:00:00Z' })), remove: jest.fn(async () => {}) },
     ...overrides,
   };
@@ -143,4 +143,31 @@ it('V0-F20-AC-01 only an opened post has the back control, and it offers its com
   await fireEvent.press(screen.getByText(screen.t('feed.tiles.back')));
   expect(props.onOpenPost).toHaveBeenLastCalledWith(null);
   expect(screen.queryByTestId('screen-back')).toBeNull();
+});
+
+it('V0-F20-AC-13 the first photo asks for consent: later keeps the feed open with no picker, and agreeing records it once and opens the picker', async () => {
+  const { props, render } = setup({ status: 'ready', posts: [post('a')], next: null }, { consented: false });
+  const screen = await render();
+  await fireEvent.press(screen.getByText(screen.t('feed.new')));
+  expect(screen.getByText(screen.t('feed.consent.store'))).toBeTruthy();
+  expect(screen.getByText(screen.t('feed.consent.partner'))).toBeTruthy();
+  await fireEvent.press(screen.getByText(screen.t('common.later')));
+  await waitFor(() => expect(screen.queryByText(screen.t('feed.consent.store'))).toBeNull());
+  expect(screen.getByLabelText(screen.t('feed.photo.a11y', { name: '도담' }))).toBeTruthy();
+  expect(props.onConsent).not.toHaveBeenCalled();
+  expect(props.pick).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByText(screen.t('feed.new')));
+  await fireEvent.press(screen.getByText(screen.t('feed.consent.agree')));
+  await waitFor(() => expect(props.pick).toHaveBeenCalled());
+  expect(props.onConsent).toHaveBeenCalledTimes(1);
+  await waitFor(() => expect(screen.queryByText(screen.t('feed.consent.store'))).toBeNull());
+});
+
+it('V0-F20-AC-13 a consent that could not be saved says so and opens no picker', async () => {
+  const { props, render } = setup({ status: 'ready', posts: [], next: null }, { consented: false, onConsent: jest.fn(async () => { throw new Error('offline'); }) });
+  const screen = await render();
+  await fireEvent.press(screen.getByText(screen.t('feed.empty.cta')));
+  await fireEvent.press(screen.getByText(screen.t('feed.consent.agree')));
+  expect(await screen.findByText(screen.t('feed.consent.err'))).toBeTruthy();
+  expect(props.pick).not.toHaveBeenCalled();
 });

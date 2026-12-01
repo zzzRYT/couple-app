@@ -1,0 +1,9 @@
+appId: com.jinjinstar.aroom.dev
+---
+# Continues from feed-consent. 나중에 closes the sheet, no picker opens, and the feed stays open.
+- tapOn: "나중에"
+- extendedWaitUntil:
+    notVisible: "사진을 올리기 전에"
+    timeout: 20000
+- assertVisible: "피드 탭.*"
+- assertVisible: "날짜별"

@@ -38,7 +38,8 @@
 - **사진 저장(2026-11-29)**: 피드 사진을 서버에 저장한다. 사진 바이트는 DB에 넣지 않고 Storage에 두고, DB 행에는 객체 경로와 크기만 둔다.
 - **프로덕션에 넣는다(2026-11-29)**: 피드는 V1(감자별)이 아니라 지금 제품의 기능이다. 플래그 없이 모든 빌드에서 켜진다.
 - **탭과 달력(2026-11-29)**: 피드는 자기 탭을 갖는다. 기념일은 탭 막대에서 빠지고 달력에서 연다. 달력은 게시물을 올린 날을 표시하고 그날의 게시물을 보여 준다.
-- **오너가 정할 것**: 사진 처리 동의 화면이 필요한지, App Store 개인정보 표에 사진을 더해 제출하는 일(`docs/app-store/README.md`에 적어 둠), 신고 기능 없이 내도 되는지. 두 사람만 보는 콘텐츠라 공개 신고 대상은 아니라고 보았지만 법률 검토는 하지 않았다.
+- **사진 동의**: 오너가 2026-12-01에 "동의 필요"로 정했다. 처음 사진을 올리려는 사람에게 동의 화면을 보이고, 동의를 사람마다 `feed_photo_consent_event`에 기록한다(`ai_consent_event`와 같은 모양, 안내문 버전 `feed-photo-v1`). 동의가 없는 사람의 게시물은 `feed_post`의 트리거가 `CONSENT_REQUIRED`로 거부하므로 어떤 경로로도 올릴 수 없다. 거절해도 피드는 볼 수 있다. 철회 화면은 없고, 기록은 계정이 지워질 때 함께 지워진다.
+- **오너가 정할 것**: App Store 개인정보 표에 사진을 더해 제출하는 일(`docs/app-store/README.md`에 적어 둠), 신고 기능 없이 내도 되는지. 두 사람만 보는 콘텐츠라 공개 신고 대상은 아니라고 보았지만 법률 검토는 하지 않았다.
 
 ## 받아들임 기준
 
@@ -91,7 +92,7 @@
 
 저장소를 main에 합친 뒤 오너가 Aroom-prod에 아래 순서로 반영한다. 앱보다 서버가 먼저여야 한다. 명령은 `docs/remote-supabase-setup.md`의 방식을 따른다.
 
-1. `node tools/supabase/remote.mjs prod db push`로 마이그레이션 `20261129000100_v0_feed.sql`(`feed_post`, `feed_like`, `feed_comment`와 함수)과 `20261130000200_v0_feed_post_date.sql`(`post_date` 열과 날짜 함수)을 적용한다. 아직 올라가지 않은 앞선 마이그레이션이 있으면 함께 적용된다. 달력 반응 마이그레이션 `20261130000100_v0_calendar_reaction.sql`이 먼저 올라가 있으면 `20261129000100`이 그보다 앞 번호라 `db push`가 멈추므로, `--dry-run`으로 목록을 확인한 뒤 `--include-all`을 붙여 적용한다. 두 기능은 같은 함수를 고치지 않아 순서가 바뀌어도 결과가 같다. 되돌리기는 각 파일 머리의 `rollback`에 있다.
+1. `node tools/supabase/remote.mjs prod db push`로 마이그레이션 `20261129000100_v0_feed.sql`(`feed_post`, `feed_like`, `feed_comment`와 함수)과 `20261130000200_v0_feed_post_date.sql`(`post_date` 열과 날짜 함수), `20261201000100_v0_feed_photo_consent.sql`(사진 동의 기록과 동의 없는 올리기를 거부하는 트리거)을 적용한다. 아직 올라가지 않은 앞선 마이그레이션이 있으면 함께 적용된다. 달력 반응 마이그레이션 `20261130000100_v0_calendar_reaction.sql`이 먼저 올라가 있으면 `20261129000100`이 그보다 앞 번호라 `db push`가 멈추므로, `--dry-run`으로 목록을 확인한 뒤 `--include-all`을 붙여 적용한다. 두 기능은 같은 함수를 고치지 않아 순서가 바뀌어도 결과가 같다. 되돌리기는 각 파일 머리의 `rollback`에 있다.
 2. `node tools/supabase/remote.mjs prod functions deploy feed`로 새 함수를 배포하고, `node tools/supabase/remote.mjs prod functions deploy lifecycle-sweep`으로 다시 배포한다(피드 사진 정리가 더해졌다).
 3. Storage는 새로 만들 것이 없다. 기존 비공개 버킷 `home-cover`의 `<spaceId>/feed/` 아래를 쓴다. 새 비밀값도 없다.
 4. App Store Connect의 App Privacy에 Photos or Videos를 더하고 심사 메모를 `docs/app-store/review-notes.txt`로 바꾼다.

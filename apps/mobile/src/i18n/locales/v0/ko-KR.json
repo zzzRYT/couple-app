@@ -561,5 +561,10 @@
   "feed.tiles.openPhoto": "사진 열기",
   "feed.tiles.count": "사진 {n}장",
   "feed.tiles.pile": "{date}, 사진 {n}장",
+  "feed.consent.title": "사진을 올리기 전에",
+  "feed.consent.store": "올린 사진은 비공개로 저장되고, 두 사람만 볼 수 있어요.",
+  "feed.consent.partner": "내가 올린 사진은 상대에게 보여요.",
+  "feed.consent.agree": "동의하고 올리기",
+  "feed.consent.err": "동의를 저장하지 못했어요. 다시 시도해 주세요.",
   "mascot.name": "아루미"
 }

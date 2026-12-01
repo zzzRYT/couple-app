@@ -91,6 +91,8 @@ export function createClient(api: Api) {
     homeCoverUploadUrl: (spaceId: string, contentType: string, byteSize: number) => api.json<{ uploadId: string; uploadUrl: string; expiresAt: string }>(routes.homeCoverUploadUrl(spaceId), { method: 'POST', body: { contentType, byteSize }, keyInBody: true }),
     finishHomeCoverUpload: (spaceId: string, uploadId: string, crop: { x: number; y: number; width: number; height: number }) => api.json<HomeCover>(routes.homeCover(spaceId), { method: 'PUT', body: { uploadId, crop }, keyInBody: true }),
     removeHomeCover: (spaceId: string) => api.json<void>(routes.homeCover(spaceId), { method: 'DELETE', body: {}, keyInBody: true }),
+    feedConsent: () => api.json<{ granted: boolean }>(routes.feedConsent),
+    grantFeedConsent: () => api.json<{ granted: boolean }>(routes.feedConsent, { method: 'PUT', body: { notice: 'feed-photo-v1' } }),
     feedPosts: (spaceId: string, limit: number, before?: string | null) => api.json<FeedPage>(routes.feedPosts(spaceId, limit, before)),
     datedFeedPosts: (spaceId: string, limit: number, before?: string | null, month?: string | null) => api.json<FeedPage>(`${routes.feedPosts(spaceId, limit, before)}&order=date${month ? `&month=${encodeURIComponent(month)}` : ''}`),
     createFeedPost: (spaceId: string, image: string, caption: string, postDate: string, idempotencyKey: string) => api.json<FeedPost>(routes.feedPosts(spaceId), { method: 'POST', body: { image, caption, postDate }, idempotencyKey, timeoutMs: 60_000 }),

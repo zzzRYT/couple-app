@@ -561,5 +561,10 @@
   "feed.tiles.openPhoto": "Open photo",
   "feed.tiles.count": "{n} photos",
   "feed.tiles.pile": "{date}, {n} photos",
+  "feed.consent.title": "Before you add a photo",
+  "feed.consent.store": "Photos you add are stored privately, and only the two of you can see them.",
+  "feed.consent.partner": "Your partner sees the photos you add.",
+  "feed.consent.agree": "Agree and add",
+  "feed.consent.err": "Couldn't save your consent. Please try again.",
   "mascot.name": "Aroomi"
 }
