@@ -1,0 +1,13 @@
+appId: com.jinjinstar.aroom.dev
+---
+# Continues from feed-detail, with or without the thread open. Back returns to the date's photos and the tab bar.
+- tapOn:
+    text: "닫기"
+    optional: true
+- tapOn:
+    text: "뒤로"
+    index: 0
+- extendedWaitUntil:
+    visible: "피드 탭.*"
+    timeout: 20000
+- assertVisible: "사진 열기"

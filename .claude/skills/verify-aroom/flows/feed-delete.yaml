@@ -1,6 +1,9 @@
 appId: com.jinjinstar.aroom.dev
 ---
-# Starts on the feed with my post on screen. Stops on the confirmation.
+# Starts on the feed with my post on screen, with or without the date sheet of feed-edit-date open. Stops on the confirmation.
+- tapOn:
+    text: "닫기"
+    optional: true
 - scrollUntilVisible:
     element: "게시물 삭제"
     direction: UP

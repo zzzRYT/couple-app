@@ -9,3 +9,7 @@ appId: com.jinjinstar.aroom.dev
     direction: DOWN
     timeout: 120000
     speed: 60
+# The end line can first show behind the tab bar; one more pull brings it above.
+- swipe:
+    start: 50%, 60%
+    end: 50%, 35%

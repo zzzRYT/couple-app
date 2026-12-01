@@ -1,0 +1,8 @@
+appId: com.jinjinstar.aroom.dev
+---
+# Continues from feed-tiles. The pile of three opens that date's photos, and the tab bar stays.
+- tapOn: ".*, 사진 3장"
+- extendedWaitUntil:
+    visible: "사진 열기"
+    timeout: 20000
+- assertVisible: "피드 탭.*"

@@ -1,0 +1,9 @@
+appId: com.jinjinstar.aroom.dev
+---
+# Starts on the feed list with my post on top. 게시일 opens the date wheel for that post.
+- tapOn:
+    text: "게시일"
+    index: 0
+- extendedWaitUntil:
+    visible: "저장"
+    timeout: 20000
