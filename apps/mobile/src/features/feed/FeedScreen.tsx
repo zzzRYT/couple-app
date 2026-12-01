@@ -20,7 +20,7 @@ type Notice = 'feed.pick.err' | 'feed.delete.err' | 'feed.like.err';
 /**
  * The couple's shared photo feed, newest first. Pull down to refresh, and the next page loads before the end is reached.
  * One opened post (`postId`) is full screen: the tab bar hides for it, so it alone has the back control.
- * A person who has not agreed to the photo notice is asked before the picker opens; the server refuses their upload either way.
+ * A person who has not agreed to the photo notice sees the consent screen in place of the feed before the picker opens; the server refuses their upload either way.
  * It only draws and asks: the route owns the data and the calls.
  */
 export function FeedScreen({ onBack, postId, onOpenPost, state, me, nameOf, timeZone, offline, syncedAt, onRefresh, onLatest, onMore, onLike, onDelete, onPhotoError, dated, datedStatus, onDatedRefresh, onDatedPhotoError, onEditDate, consented, onConsent, pick, onPost, comments, onCommentCount }: {
@@ -61,6 +61,7 @@ export function FeedScreen({ onBack, postId, onOpenPost, state, me, nameOf, time
       <AppText tone="text2" align="center">{t('feed.empty.body')}</AppText>
       <View style={{ minWidth: 220, marginTop: tokens.spacing[1] }}><Button label={t('feed.empty.cta')} icon="image" disabled={offline} onPress={start} /></View>
     </View>;
+  if (asking) return <PhotoConsent onAgree={async () => { await onConsent(); setAsking(false); void choose(); }} onClose={() => setAsking(false)} />;
   return <Screen onBack={selected ? onBack : undefined} title={t('feed.title')} trailing={{ label: t('feed.new'), onPress: start, disabled: offline }} scroll={false}>
     {offline && <OfflineBand syncedAt={syncedAt} />}
     <View style={{ flexDirection: 'row', gap: 8 }}><Button compact variant={mode === 'list' ? 'primary' : 'secondary'} label={t('feed.tiles.list')} onPress={() => { setMode('list'); onOpenPost(null); }} /><Button compact variant={mode === 'tiles' ? 'primary' : 'secondary'} label={t('feed.tiles.title')} onPress={() => { setMode('tiles'); onDatedRefresh(); }} /></View>
@@ -86,7 +87,6 @@ export function FeedScreen({ onBack, postId, onOpenPost, state, me, nameOf, time
       <DateWheel value={fromIsoDate(date)} onChange={(value) => setDate(toIsoDate(value))} minYear={1900} maxYear={2100} />
       <Button label={t('common.save')} disabled={!validDate} onPress={() => { if (editing) void onEditDate(editing, date).then(() => setEditing(null)).catch(() => setNotice('feed.delete.err')); }} />
     </BottomSheet>
-    <PhotoConsent visible={asking} onAgree={async () => { await onConsent(); setAsking(false); void choose(); }} onClose={() => setAsking(false)} />
     <Comments postId={openPost} me={me} nameOf={nameOf} offline={offline} api={comments} onCount={onCommentCount} onClose={() => setOpenPost(null)} />
   </Screen>;
 }

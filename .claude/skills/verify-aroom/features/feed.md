@@ -7,7 +7,7 @@ The 피드 tab is a photo feed that only the two partners see. A post is one pho
 - The tab bar is 홈, 달력, 피드, 설정.
 - The feed tab keeps the tab bar. One opened post (a photo tapped in 날짜별, or a calendar post) is full screen without it; the back control at the top left returns to the feed, or to the calendar when a calendar post opened it. Each post leads with its photo edge to edge, then the actions, the writer and date, the caption and 댓글 쓰기.
 - The feed lists posts newest first, ten at a time, and ends with 모두 확인했어요. Each card reserves the photo's height from its stored size.
-- The first 올리기 asks for photo consent: the photo is stored privately, only the two see it, and the partner sees it. 동의하고 올리기 records it per user and goes on to the picker; 나중에 only closes the sheet. The server refuses a post from a user without consent.
+- The first 올리기 asks for photo consent: the photo is stored privately, only the two see it, and the partner sees it. 동의하고 올리기 records it per user and goes on to the picker; 나중에 only goes back to the feed. The server refuses a post from a user without consent.
 - 올리기 picks a library photo, shrinks it to 1080px wide on the device and posts it with a caption.
 - The heart, or a double tap on the photo, likes a post. 댓글 N개 opens the thread.
 - The calendar marks a day that has posts, lists up to three of them under that day's events, and opens the tapped post full screen on the feed tab; its back control returns to the calendar.
@@ -31,7 +31,7 @@ Preconditions:
 - **Like.** Run `node .claude/skills/verify-aroom/aroom.mjs drive feed-like`. The heart of the first post makes it 좋아요 1개, takes the like back, and gives it again; `shot feed/04-liked`.
 - **Comment.** Run `node .claude/skills/verify-aroom/aroom.mjs drive feed-comment`. The thread shows 또 가자 under the writer's name; `shot feed/05-comment`.
 - **Next page and the end.** Run `node .claude/skills/verify-aroom/aroom.mjs drive feed-end`. It closes the thread and scrolls until 모두 확인했어요 shows above the tab bar, which only happens after the second page loads; `shot feed/06-end`.
-- **Photo consent.** Run `node .claude/skills/verify-aroom/aroom.mjs drive feed-consent`. The sheet 사진을 올리기 전에 shows before any picker; `shot feed-consent/01-ask`. Run `node .claude/skills/verify-aroom/aroom.mjs drive feed-consent-later`: the sheet closes and the feed stays; `shot feed-consent/02-later`. Run `feed-consent` again, then `node .claude/skills/verify-aroom/aroom.mjs drive feed-consent-agree`, which records the consent, reaches the picker and cancels it. The session user is not asked again.
+- **Photo consent.** Run `node .claude/skills/verify-aroom/aroom.mjs drive feed-consent`. The screen 사진을 올리기 전에 takes the feed's place before any picker; `shot feed-consent/01-ask`. Run `node .claude/skills/verify-aroom/aroom.mjs drive feed-consent-later`: the feed is back; `shot feed-consent/02-later`. Run `feed-consent` again, then `node .claude/skills/verify-aroom/aroom.mjs drive feed-consent-agree`, which records the consent, reaches the picker and cancels it. The session user is not asked again.
 - **Post a photo.** Run `node .claude/skills/verify-aroom/aroom.mjs drive feed-post`, which picks the first library photo and types a caption in the compose sheet; `shot feed/07-compose`. Then run `node .claude/skills/verify-aroom/aroom.mjs drive feed-post-send`. The feed returns to the top with the new post under the session user's name; `shot feed/08-my-post`.
 - **Post date.** Run `node .claude/skills/verify-aroom/aroom.mjs drive feed-edit-date`. 게시일 on my post opens the date wheel; `shot feed-date/04-edit-date`.
 - **Delete my post.** Run `node .claude/skills/verify-aroom/aroom.mjs drive feed-delete`, which closes the date sheet and stops on 이 사진을 삭제할까요?; `shot feed/09-delete-confirm`. Then run `node .claude/skills/verify-aroom/aroom.mjs drive feed-delete-confirm`. The post leaves the feed; `shot feed/10-after-delete`.
@@ -50,7 +50,7 @@ Preconditions:
 - The caption field in `feed-post` is matched as `글 쓰기.*`; Maestro did not match the escaped parentheses of its full label.
 - The typed comment matches a wait for its own text while it is still in the field, so the comment flows wait for 첫 댓글을 남겨 보세요. to leave instead.
 - The compose sheet's date wheel pushes 올리기 under the keyboard; `feed-post-send` hides the keyboard first.
-- `partner --post` agrees to the photo notice for the partner before posting, as the app's consent sheet would.
+- `partner --post` agrees to the photo notice for the partner before posting, as the app's consent screen would.
 - `partner --post` sends no date, so its posts all land on today. 날짜별 needs posts on several dates, written with `postDate` in the request body.
 - As of 2026-12-01 Aroom-dev lacks the feed date migration (`20261130000200_v0_feed_post_date.sql`), so 날짜별, an opened post and posting fail there. The 2026-12-01 evidence came from an isolated local stack, where signed photo URLs name the Docker-internal host and need rewriting to the host port.
 - Photo URLs are signed for five minutes. A shot taken long after the last load can show an empty photo box until the next refresh.
