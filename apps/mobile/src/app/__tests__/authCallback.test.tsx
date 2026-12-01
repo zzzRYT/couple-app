@@ -1,7 +1,7 @@
 import { fireEvent } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import { renderWithI18n } from '../../test/render';
-import { passwordPort, type PasswordPort } from '../../lib/passwordPort';
+import { renderWithI18n } from '../../../test/render';
+import { passwordPort, type PasswordPort } from '../../shared/auth/passwordPort';
 import AuthCallbackRoute from '../auth-callback';
 
 const mockSecure = new Map<string, string>();
@@ -11,14 +11,14 @@ jest.mock('expo-secure-store', () => ({
   deleteItemAsync: jest.fn(async (key: string) => { mockSecure.delete(key); }),
 }));
 let mockDevEmail = true;
-jest.mock('../../config/auth', () => ({ authOptions: { get devEmail() { return mockDevEmail; } } }));
+jest.mock('../../shared/config/auth', () => ({ authOptions: { get devEmail() { return mockDevEmail; } } }));
 let mockUrl: string | null = null;
 jest.mock('expo-linking', () => ({ useLinkingURL: () => mockUrl, createURL: (path: string) => `aroom://${path}` }));
 jest.mock('expo-router', () => ({ Redirect: () => null, router: { replace: jest.fn() } }));
 const mockApp: { supabase?: unknown; password?: PasswordPort } = {};
-jest.mock('../../lib/AppContext', () => ({ useApp: () => mockApp }));
+jest.mock('../../shared/api/AppContext', () => ({ useApp: () => mockApp }));
 const mockPassword = { setRecovery: jest.fn() };
-jest.mock('../../features/auth/PasswordContext', () => ({ usePassword: () => mockPassword }));
+jest.mock('../../features/auth/model/PasswordContext', () => ({ usePassword: () => mockPassword }));
 
 const expired = 'aroom://auth-callback#error=access_denied&error_code=otp_expired';
 function wire(sessionError: { message: string } | null = null) {

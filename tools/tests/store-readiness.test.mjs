@@ -45,13 +45,13 @@ test('review notes fit, name the demo placeholders and quote the app sign-in but
   const notes = await read('docs/app-store/review-notes.txt');
   assert.ok(bytes(notes) <= 4000);
   for (const placeholder of ['{{DEMO_EMAIL}}', '{{DEMO_PASSWORD}}']) assert.ok(notes.includes(placeholder), placeholder);
-  const copy = JSON.parse(await read('apps/mobile/src/i18n/locales/v0/en-US.json'));
+  const copy = JSON.parse(await read('apps/mobile/src/shared/i18n/locales/v0/en-US.json'));
   assert.ok(notes.includes(`"${copy['auth.email.entry']}"`));
 });
 
 test('the site and the app carry the same support email', async () => {
   const site = (await read('site/contact.js')).match(/supportEmail = '([^']*)'/)?.[1];
-  const app = (await read('apps/mobile/src/config/identity.ts')).match(/supportEmail: (?:'([^']*)'|null)/);
+  const app = (await read('apps/mobile/src/shared/config/identity.ts')).match(/supportEmail: (?:'([^']*)'|null)/);
   assert.notEqual(site, undefined);
   assert.ok(app);
   assert.ok(site);

@@ -1,6 +1,6 @@
 # Couple-day presets
 
-Couple relationship days are built-in season anniversaries. Other playful days are optional and can be shown together or added individually. The preset registry lives in `public.anniversary_preset` and `apps/mobile/src/lib/anniversaryRegistry.ts`; historical IDs remain in the database for compatibility.
+Couple relationship days are built-in season anniversaries. Other playful days are optional and can be shown together or added individually. The preset registry lives in `public.anniversary_preset` and `apps/mobile/src/entities/anniversary/model/anniversaryRegistry.ts`; historical IDs remain in the database for compatibility.
 
 None of these days is a public holiday.
 

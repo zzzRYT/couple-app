@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ReactNode } from 'react';
-import { renderWithI18n } from '../../test/render';
+import { renderWithI18n } from '../../../test/render';
 import TabLayout from '../(tabs)/_layout';
 
 type Asset = { testUri: string };

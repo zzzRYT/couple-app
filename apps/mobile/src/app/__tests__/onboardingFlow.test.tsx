@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { fireEvent, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import { renderWithI18n } from '../../test/render';
-import { CreateFlowProvider } from '../../features/onboarding/CreateFlowContext';
+import { renderWithI18n } from '../../../test/render';
+import { CreateFlowProvider } from '../../pages/onboarding/model/CreateFlowContext';
 import CreateSpaceRoute from '../(onboarding)/create-space';
 import ProfileRoute from '../(onboarding)/profile';
 
@@ -10,8 +10,8 @@ jest.mock('expo-router', () => ({ ...jest.requireActual('expo-router'), router: 
 jest.mock('expo-localization', () => ({ getCalendars: () => [{ timeZone: 'Asia/Seoul' }] }));
 const mockApp = { client: { saveMemberProfile: jest.fn(), createSpace: jest.fn() } };
 const mockSpace = { entry: 'none', refresh: jest.fn(), reload: jest.fn(), queueInviteAfterActivation: jest.fn() };
-jest.mock('../../lib/AppContext', () => ({ useApp: () => mockApp }));
-jest.mock('../../features/space/SpaceContext', () => ({ useSpace: () => mockSpace, useOptionalSpace: () => null }));
+jest.mock('../../shared/api/AppContext', () => ({ useApp: () => mockApp }));
+jest.mock('../../entities/space/model/SpaceContext', () => ({ useSpace: () => mockSpace, useOptionalSpace: () => null }));
 
 const calls: string[] = [];
 beforeEach(() => {

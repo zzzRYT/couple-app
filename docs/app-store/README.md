@@ -47,7 +47,7 @@ ASC 설문에 소유자가 답한다. 아래는 V0 동작 기준의 권장 답�
 
 ## App Privacy
 
-수집 데이터는 모두 **Tracking: No**다. 목적은 **App Functionality**이고, 사용 통계(PostHog, `apps/mobile/src/lib/analytics.ts`)에 쓰이는 항목만 **Analytics**가 붙는다.
+수집 데이터는 모두 **Tracking: No**다. 목적은 **App Functionality**이고, 사용 통계(PostHog, `apps/mobile/src/shared/lib/analytics.ts`)에 쓰이는 항목만 **Analytics**가 붙는다.
 
 | ASC 분류 → 유형 | 앱에서의 내용 | 사용자 연결 |
 |---|---|---|

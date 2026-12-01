@@ -7,8 +7,8 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { APP_IDENTITY } from '../../../apps/mobile/src/config/identity.ts';
-import { projectUrl } from '../../../apps/mobile/src/config/supabase.ts';
+import { APP_IDENTITY } from '../../../apps/mobile/src/shared/config/identity.ts';
+import { projectUrl } from '../../../apps/mobile/src/shared/config/supabase.ts';
 import { TARGETS, accessToken } from '../../../tools/supabase/remote.mjs';
 
 const SKILL = dirname(fileURLToPath(import.meta.url));

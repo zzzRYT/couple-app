@@ -31,7 +31,7 @@ To check another screen size, set `AROOM_VERIFY_DEVICE` to a device type id suff
 
 `node .claude/skills/verify-aroom/aroom.mjs drive <flow>` runs `flows/<flow>.yaml` with Maestro on this checkout's simulator. The last `session` user's email and password reach the flow as `${MAESTRO_EMAIL}` and `${MAESTRO_PASSWORD}` through the environment, never the command line. The feature map in `features/README.md` lists each feature, its flows and the end state that proves it. Read the matching feature file before driving.
 
-- Tap and assert by visible Korean text from `apps/mobile/src/i18n/locales/ko-KR.json` (or its V0 overlay), not coordinates. Text fields take taps by their placeholder or label text.
+- Tap and assert by visible Korean text from `apps/mobile/src/shared/i18n/locales/ko-KR.json` (or its V0 overlay), not coordinates. Text fields take taps by their placeholder or label text.
 - `maestro --device <udid> hierarchy` prints the labels on screen when a selector misses. `doctor` prints the udid in its state line.
 - Hiding the keyboard can send the return key and submit a form. Make the following button tap `optional: true` and assert the next screen instead.
 - iOS system prompts ("열기", "암호를 저장하겠습니까?") show in Korean on this simulator; match `열기|Open` style alternatives and tap them as optional.

@@ -1,27 +1,27 @@
 import { Alert, type AlertButton } from 'react-native';
 import { fireEvent, waitFor } from '@testing-library/react-native';
-import { renderWithI18n } from '../../test/render';
-import { snapshotFixture, ME } from '../../test/fixtures';
-import { DEFAULT_NOTIFY_PREFS, type NotifyPrefs } from '../../features/notifications/preferences';
-import { notifyDefaultLabel } from '../../features/notifications/labels';
+import { renderWithI18n } from '../../../test/render';
+import { snapshotFixture, ME } from '../../../test/fixtures';
+import { DEFAULT_NOTIFY_PREFS, type NotifyPrefs } from '../../entities/notification/model/preferences';
+import { notifyDefaultLabel } from '../../entities/notification/model/labels';
 import AnniversaryDetailRoute from '../anniversary/[key]';
 import AnniversariesRoute from '../anniversaries';
 import AnniversaryEditRoute from '../anniversary-edit';
 import { router } from 'expo-router';
-import { track } from '../../lib/analytics';
+import { track } from '../../shared/lib/analytics';
 
 let mockParams: Record<string, string | undefined> = {};
 let mockStack = ['(tabs)', 'anniversaries', 'anniversary/[key]', 'anniversary-edit'];
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), dismissTo: jest.fn(), dismissAll: jest.fn() }, useLocalSearchParams: () => mockParams, useIsFocused: () => true, useRootNavigationState: () => ({ routes: mockStack.map((name) => ({ name })) }) }));
 const mockApp = { client: { deleteAnniversaryItem: jest.fn(), createAnniversary: jest.fn(async () => ({ id: 'new' })), updateAnniversaryItem: jest.fn(async () => ({ id: 'x' })) }, userId: ME };
-jest.mock('../../lib/analytics', () => ({ track: jest.fn() }));
-jest.mock('../../lib/AppContext', () => ({ useApp: () => mockApp }));
+jest.mock('../../shared/lib/analytics', () => ({ track: jest.fn() }));
+jest.mock('../../shared/api/AppContext', () => ({ useApp: () => mockApp }));
 const mockSpace = { state: { status: 'ready', snapshot: snapshotFixture(), offline: false, lastSyncedAt: null }, refresh: jest.fn(async () => undefined) };
-jest.mock('../../features/space/SpaceContext', () => ({ useSpace: () => mockSpace }));
-jest.mock('../../lib/useNow', () => ({ useNow: () => '2026-11-10T03:00:00Z' }));
+jest.mock('../../entities/space/model/SpaceContext', () => ({ useSpace: () => mockSpace }));
+jest.mock('../../shared/lib/useNow', () => ({ useNow: () => '2026-11-10T03:00:00Z' }));
 let mockPrefs: NotifyPrefs;
-jest.mock('../../features/notifications/useNotifyPrefs', () => ({ useNotifyPrefs: () => mockPrefs }));
-jest.mock('../../features/notifications/preferences', () => ({ ...jest.requireActual('../../features/notifications/preferences'), getAnniversaryNotify: jest.fn(async () => 'default'), setAnniversaryNotify: jest.fn(async () => undefined) }));
+jest.mock('../../entities/notification/model/useNotifyPrefs', () => ({ useNotifyPrefs: () => mockPrefs }));
+jest.mock('../../entities/notification/model/preferences', () => ({ ...jest.requireActual('../../entities/notification/model/preferences'), getAnniversaryNotify: jest.fn(async () => 'default'), setAnniversaryNotify: jest.fn(async () => undefined) }));
 
 const trip = { id: 'x', title: 'Trip', date: '2026-12-01', memo: null, repeat: 'once' as const, createdBy: ME, updatedBy: ME, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z', version: 1 };
 const withSnapshot = (memberCount: number, edit: (snapshot: ReturnType<typeof snapshotFixture>) => void = () => undefined) => { const snapshot = snapshotFixture({ memberCount }); edit(snapshot); mockSpace.state = { ...mockSpace.state, snapshot }; };

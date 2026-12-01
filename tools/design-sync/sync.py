@@ -222,7 +222,7 @@ def sync(project, version):
         if sections:
             rendered = render_v0_copy(sections, (ROOT/V0_COPY).read_text(), version)
             (candidate/V0_COPY).write_text(rendered)
-            (candidate/'apps/mobile/src/i18n/locales/v0/copy-v0.md').write_text(rendered)
+            (candidate/'apps/mobile/src/shared/i18n/locales/v0/copy-v0.md').write_text(rendered)
             subprocess.run(['node', 'tools/i18n/build-v0-overlay.mjs'], cwd=candidate, check=True)
         pages = candidate/'design/pages'
         for path in pages.rglob('copy'):
@@ -270,7 +270,7 @@ def sync(project, version):
         for script in ('import-design-copy.mjs', 'check-design-copy.mjs', 'generate-design-review.mjs'):
             subprocess.run(['node', str(ROOT/'tools/i18n'/script)], cwd=candidate, check=True)
         # Publish only after the complete candidate passes the consistency check.
-        for rel in ('design/pages', 'design/canvas/project', 'design/ARTIFACT.md', 'apps/mobile/src/i18n/locales', 'apps/mobile/src/i18n/keys.d.ts', 'apps/mobile/src/i18n/v0Keys.d.ts', V0_COPY):
+        for rel in ('design/pages', 'design/canvas/project', 'design/ARTIFACT.md', 'apps/mobile/src/shared/i18n/locales', 'apps/mobile/src/shared/i18n/keys.d.ts', 'apps/mobile/src/shared/i18n/v0Keys.d.ts', V0_COPY):
             source = candidate/rel; dest = ROOT/rel
             if dest.is_dir(): shutil.rmtree(dest)
             elif dest.exists(): dest.unlink()

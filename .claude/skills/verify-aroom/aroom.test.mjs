@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { SUPABASE_PROJECTS } from '../../../apps/mobile/src/config/supabase.ts';
+import { SUPABASE_PROJECTS } from '../../../apps/mobile/src/shared/config/supabase.ts';
 import { CHANNEL, DEV_URL, buildEnv, sessionLink } from './aroom.mjs';
 
 const dir = new URL('./', import.meta.url);

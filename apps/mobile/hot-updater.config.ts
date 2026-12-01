@@ -3,7 +3,7 @@ import { expo } from '@hot-updater/expo';
 import { defineConfig } from 'hot-updater';
 import { apiKeys, insights, remoteConfig } from 'hot-updater/plugins';
 import { existsSync } from 'node:fs';
-import { productionTarget, supabaseBuildValues } from './src/config/supabase.ts';
+import { productionTarget, supabaseBuildValues } from './src/shared/config/supabase.ts';
 
 /** The Aroom OTA server (docs/ota.md); ids are public configuration, the credentials below are not. */
 export const OTA_CLOUDFLARE = {
@@ -61,7 +61,7 @@ export default defineConfig((options) => {
     plugins: [apiKeys(), insights(), remoteConfig()],
     updateStrategy: 'fingerprint',
     // Bumped when JS starts to rely on a config-plugin change the hash can't see (docs/ota.md).
-    // 2: the V0-12 launch screen that src/features/splash/BrandSplash.tsx takes over from.
+    // 2: the V0-12 launch screen that src/_app/splash/BrandSplash.tsx takes over from.
     fingerprint: { nativeVersion: 2 },
   };
 });

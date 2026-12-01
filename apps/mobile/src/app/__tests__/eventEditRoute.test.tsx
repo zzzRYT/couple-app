@@ -1,16 +1,16 @@
 import { fireEvent, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import { renderWithI18n } from '../../test/render';
-import { snapshotFixture } from '../../test/fixtures';
+import { renderWithI18n } from '../../../test/render';
+import { snapshotFixture } from '../../../test/fixtures';
 import EventEditRoute from '../event-edit';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), dismissTo: jest.fn() }, useLocalSearchParams: () => ({ date: '2026-11-27' }) }));
-jest.mock('../../features/notifications/permissions', () => ({ notificationPermission: jest.fn(async () => 'granted'), requestNotificationPermission: jest.fn(async () => true) }));
+jest.mock('../../entities/notification/model/permissions', () => ({ notificationPermission: jest.fn(async () => 'granted'), requestNotificationPermission: jest.fn(async () => true) }));
 const mockApp = { client: { createEvent: jest.fn(async () => undefined) } };
-jest.mock('../../lib/AppContext', () => ({ useApp: () => mockApp }));
+jest.mock('../../shared/api/AppContext', () => ({ useApp: () => mockApp }));
 const mockSpace = { state: { status: 'ready', snapshot: snapshotFixture(), offline: false, lastSyncedAt: null }, refresh: jest.fn(async () => undefined) };
-jest.mock('../../features/space/SpaceContext', () => ({ useSpace: () => mockSpace, useOptionalSpace: () => mockSpace }));
-jest.mock('../../lib/useNow', () => ({ useNow: () => '2026-11-25T03:00:00Z' }));
+jest.mock('../../entities/space/model/SpaceContext', () => ({ useSpace: () => mockSpace, useOptionalSpace: () => mockSpace }));
+jest.mock('../../shared/lib/useNow', () => ({ useNow: () => '2026-11-25T03:00:00Z' }));
 
 it('returns to the calendar tab already below the sheet instead of stacking another one', async () => {
   const screen = await renderWithI18n(<EventEditRoute />);
