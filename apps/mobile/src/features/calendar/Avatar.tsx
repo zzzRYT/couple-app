@@ -6,7 +6,7 @@ import { AppText } from '../../ui/components';
 import { Icon } from '../../ui/Icon';
 import { graphemes } from '../../lib/text';
 import { useProfiles } from '../space/profiles';
-import { OWNER_COLOR, type Owner } from './model';
+import { OWNER_COLOR, type Owner } from '../space/owner';
 
 /** An owner's face: their profile photo, else their color with the first letter of their name, or a heart for 함께. Hidden from screen readers because a name always sits next to it. */
 export function Avatar({ owner, name, size, style }: { owner: Owner; name: string; size: number; style?: ViewStyle }) {

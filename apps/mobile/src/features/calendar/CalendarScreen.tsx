@@ -17,7 +17,8 @@ import { PostRow } from '../feed/PostRow';
 import { formatNotifyTime } from '../notifications/labels';
 import { OfflineBand } from '../space/OfflineBand';
 import { Avatar } from './Avatar';
-import { OWNERS, OWNER_COLOR, anniversariesByDate, authorOf, commentCounts, editorOf, eventsByDate, filterEvents, monthGrid, ownerOf, shiftMonth, type Filter, type Owner, type Person } from './model';
+import { OWNERS, anniversariesByDate, authorOf, commentCounts, editorOf, eventsByDate, filterEvents, monthGrid, ownerOf, shiftMonth, type Filter } from './model';
+import { OWNER_COLOR, type Owner, type Person } from '../space/owner';
 import { monthOf } from '../../lib/calendarDate';
 
 const WEEK = 7;

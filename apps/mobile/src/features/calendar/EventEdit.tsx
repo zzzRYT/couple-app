@@ -20,7 +20,8 @@ import { formatNotifyTime } from '../notifications/labels';
 import { notificationPermission, requestNotificationPermission } from '../notifications/permissions';
 import { NotificationTimeSheet } from '../settings/NotificationTimeSheet';
 import { Avatar } from './Avatar';
-import { ALL_DAY_ALERTS, OWNERS, OWNER_COLOR, TIMED_ALERTS, alertFor, authorOf, editorOf, ownerOf, type Owner } from './model';
+import { ALL_DAY_ALERTS, OWNERS, TIMED_ALERTS, alertFor, authorOf, editorOf, ownerOf } from './model';
+import { OWNER_COLOR, type Owner } from '../space/owner';
 
 /** `time` stays in the form while 종일 is on, so turning it off again brings the start back. `ownerId` is kept as sent, so an edit leaves it alone unless the owner is picked again. */
 type Form = { title: string; date: string; allDay: boolean; time: string; endTime: string | null; alert: EventAlert; ownerId: string | null };

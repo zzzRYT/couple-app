@@ -1,15 +1,10 @@
 import { occurrencesBetween, type AnniversaryInput, type Occurrence } from '../../lib/anniversaries';
 import type { CalendarEvent, EventAlert, EventComment } from '../../lib/client';
+import type { Owner, Person } from '../space/owner';
 
-/** One of the two partners, seen from this phone. */
-export type Person = 'me' | 'partner';
-/** Whose plan an event is: both of us (`ownerId` null) or one partner. Separate from who added it. */
-export type Owner = 'together' | Person;
 /** Whose events the month shows; screen state only. */
 export type Filter = 'all' | Owner;
 export const OWNERS: readonly Owner[] = ['together', 'me', 'partner'];
-/** Each owner's color token: their face, row bar and chip. A person's writer text uses the same color. */
-export const OWNER_COLOR = { together: 'together', me: 'primary', partner: 'info' } as const satisfies Record<Owner, 'together' | 'primary' | 'info'>;
 /** One square of the month grid; `null` is a blank before the 1st so the 1st sits under its weekday (Sunday first). `owners` counts the day's events per owner, together first, then me. */
 export type DayCell = { date: string; day: number; today: boolean; owners: { owner: Owner; n: number }[] } | null;
 export const TIMED_ALERTS: readonly EventAlert[] = ['none', 'at', '5m', '15m', '30m', '1h', '1d'];
