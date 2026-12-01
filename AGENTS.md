@@ -14,8 +14,8 @@ Every row is enforced by a deterministic check that fails the build. A rule with
 | Rule | Enforced by | Runs in |
 | --- | --- | --- |
 | The lockfile matches `package.json` (use pnpm, never npm) | `pnpm install --frozen-lockfile` | `pnpm verify` |
-| Display text in `features/` and `ui/` comes from `t()` keys (FR-019) | ESLint `no-restricted-syntax` in `eslint.config.mjs` | `pnpm verify` |
-| `apps/mobile/src/lib`, `ui` and `theme` never import `features/` | ESLint `no-restricted-imports` in `eslint.config.mjs` | `pnpm verify` |
+| Display text in `apps/mobile/src` `_app/`, `pages/`, `features/`, `entities/` and `shared/ui/` comes from `t()` keys (FR-019) | ESLint `no-restricted-syntax` in `eslint.config.mjs` | `pnpm verify` |
+| `apps/mobile/src` imports only lower FSD layers, another slice only through its `index.ts` (entities through `@x/`), and route files in `src/app` only re-export a page | ESLint `fsd/layers` and `fsd/thin-routes` in `tools/eslint/fsd.mjs` | `pnpm verify` |
 | Edge Functions type-check and pass `deno lint` | `deno check` and `deno lint` on `supabase/functions` | `pnpm verify` |
 | An Edge Function imports only its own folder and `_shared/`, and has an `import_map` in `supabase/config.toml` | `tools/ci/check-functions-imports.mjs` | `pnpm verify` |
 | Remote Supabase commands in Markdown go through `tools/supabase/remote.mjs`, never `npx supabase` | `tools/ci/check-docs-supabase.mjs` | `pnpm verify` |

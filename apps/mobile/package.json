@@ -5,7 +5,7 @@
   "main": "expo-router/entry",
   "scripts": {
     "start": "expo start",
-    "test": "jest --runInBand"
+    "test": "jest --runInBand --coverage"
   },
   "dependencies": {
     "@expo/ui": "~58.0.27",
@@ -61,15 +61,32 @@
   "jest": {
     "preset": "jest-expo",
     "setupFiles": [
-      "<rootDir>/src/test/analyticsMock.ts"
+      "<rootDir>/test/analyticsMock.ts"
     ],
     "moduleNameMapper": {
-      "^expo-apple-authentication$": "<rootDir>/src/test/appleAuthMock.tsx",
-      "^@shopify/react-native-skia$": "<rootDir>/src/test/skiaMock.tsx",
-      "^@hot-updater/react-native$": "<rootDir>/src/test/hotUpdaterMock.tsx",
+      "^expo-apple-authentication$": "<rootDir>/test/appleAuthMock.tsx",
+      "^@shopify/react-native-skia$": "<rootDir>/test/skiaMock.tsx",
+      "^@hot-updater/react-native$": "<rootDir>/test/hotUpdaterMock.tsx",
       "^(?:\\.\\./)+assets/catalog/images/([a-z_]+)\\.png$": "<rootDir>/../../assets/catalog/images/$1@2x.png",
       "^(?:\\.\\./)+assets/loader/([a-z_]+)\\.png$": "<rootDir>/assets/loader/$1@2x.png",
-      "^react-native-reanimated$": "<rootDir>/src/test/reanimatedMock.tsx"
+      "^react-native-reanimated$": "<rootDir>/test/reanimatedMock.tsx"
+    },
+    "collectCoverageFrom": [
+      "src/**/*.{ts,tsx}",
+      "!src/**/__tests__/**",
+      "!src/**/*.d.ts",
+      "!src/entities/widget/ui/layout.tsx"
+    ],
+    "coverageReporters": [
+      "text-summary"
+    ],
+    "coverageThreshold": {
+      "global": {
+        "statements": 78,
+        "branches": 78,
+        "functions": 66,
+        "lines": 84
+      }
     }
   },
   "expo": {

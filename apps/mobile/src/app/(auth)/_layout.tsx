@@ -1,5 +1,5 @@
 import { Stack } from 'expo-router';
-import { FlowBackProvider } from '../../ui/FlowBack';
+import { FlowBackProvider } from '../../shared/ui/FlowBack';
 
 /** The screen scaffold owns the safe area and the visible back control. */
 export default function Layout() {

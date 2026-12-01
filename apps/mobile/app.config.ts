@@ -1,6 +1,6 @@
-import { APP_IDENTITY, EAS_PROJECT, IOS_WIDGETS_SIGNED, appVariant } from './src/config/identity.ts';
-import { productionTarget, supabaseBuildValues } from './src/config/supabase.ts';
-import { SPLASH } from './src/config/splash.ts';
+import { APP_IDENTITY, EAS_PROJECT, IOS_WIDGETS_SIGNED, appVariant } from './src/shared/config/identity.ts';
+import { productionTarget, supabaseBuildValues } from './src/shared/config/supabase.ts';
+import { SPLASH } from './src/shared/config/splash.ts';
 
 // APP_VARIANT comes from the EAS build profile (eas.json). Development and preview builds use the separate .dev
 // bundle id so the owner can register it with Apple before the production name check (G2).
@@ -19,14 +19,14 @@ if (process.env.EAS_BUILD === 'true' && process.env.HOT_UPDATER_CHANNEL) {
 if (process.env.EAS_BUILD === 'true' && variant !== 'development' && !process.env.EXPO_PUBLIC_HOT_UPDATER_API_KEY) {
   throw new Error('EXPO_PUBLIC_HOT_UPDATER_API_KEY must be set in the EAS environment for preview and production builds');
 }
-// The App Store binary refuses to start without Aroom-prod's values (src/config/supabase.ts), so its build stops first.
+// The App Store binary refuses to start without Aroom-prod's values (src/shared/config/supabase.ts), so its build stops first.
 if (process.env.EAS_BUILD === 'true' && variant === 'production' && !productionTarget(supabaseBuildValues(process.env))) {
   throw new Error('EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY in the EAS production environment must be Aroom-prod\'s');
 }
 
 const iosBundleId = dev ? APP_IDENTITY.devIosBundleId : APP_IDENTITY.iosBundleId;
 const widgets = IOS_WIDGETS_SIGNED || process.env.IOS_WIDGETS === 'true';
-const widgetDefinitions = 'src/features/widgets/definitions.ts';
+const widgetDefinitions = 'src/entities/widget/config/definitions.ts';
 const homeFamilies = ['systemMedium', 'systemLarge'];
 const ddayFamilies = ['systemSmall', ...homeFamilies, 'accessoryCircular', 'accessoryRectangular', 'accessoryInline'];
 const listFamilies = ['systemSmall', ...homeFamilies, 'accessoryCircular'];
@@ -59,7 +59,7 @@ export default {
     plugins: [
       'expo-router',
       'expo-apple-authentication',
-      // V0-12 launch screen; src/features/splash/BrandSplash.tsx takes over with the same image, size and ground.
+      // V0-12 launch screen; src/_app/splash/BrandSplash.tsx takes over with the same image, size and ground.
       ['expo-splash-screen', { image: SPLASH.image, imageWidth: SPLASH.imageWidth, resizeMode: 'contain', backgroundColor: SPLASH.background.light, dark: { backgroundColor: SPLASH.background.dark } }],
       ['@hot-updater/expo', { channel: otaChannel }],
       ...(widgets ? widgetPlugins : []),

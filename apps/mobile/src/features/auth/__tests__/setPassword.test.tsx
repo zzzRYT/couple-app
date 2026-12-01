@@ -1,6 +1,6 @@
 import { fireEvent, waitFor } from '@testing-library/react-native';
-import { renderWithI18n } from '../../../test/render';
-import { SetPasswordFlow, SetPasswordSheet } from '../SetPasswordFlow';
+import { renderWithI18n } from '../../../../test/render';
+import { SetPasswordFlow, SetPasswordSheet } from '../ui/SetPasswordFlow';
 
 const set = () => ({ set: jest.fn().mockResolvedValue('ok') });
 const relay = 'x7k2m9qd4t@privaterelay.appleid.com';

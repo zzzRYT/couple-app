@@ -1,15 +1,15 @@
 import { fireEvent, waitFor } from '@testing-library/react-native';
-import { renderWithI18n } from '../../test/render';
-import { ME, snapshotFixture } from '../../test/fixtures';
+import { renderWithI18n } from '../../../test/render';
+import { ME, snapshotFixture } from '../../../test/fixtures';
 import EndedRoute from '../ended';
 
 const mockApp = { userId: ME, client: { ackEnded: jest.fn(async () => undefined) } };
 const mockSpace = { ended: { kind: 'disconnect', by: 'me', at: '2026-11-01T00:00:00Z' }, reload: jest.fn(async () => undefined), state: { snapshot: snapshotFixture() } };
-jest.mock('../../lib/AppContext', () => ({ useApp: () => mockApp }));
-jest.mock('../../features/space/SpaceContext', () => ({ useSpace: () => mockSpace }));
-jest.mock('../../features/space/v0Cache', () => ({ readV0Cache: async () => null }));
-jest.mock('../../features/space/v0LocalData', () => ({ clearV0LocalData: async () => undefined }));
-jest.mock('../../features/notifications/scheduler', () => ({ cancelV0Notifications: async () => undefined }));
+jest.mock('../../shared/api/AppContext', () => ({ useApp: () => mockApp }));
+jest.mock('../../entities/space/model/SpaceContext', () => ({ useSpace: () => mockSpace }));
+jest.mock('../../entities/space/model/v0Cache', () => ({ readV0Cache: async () => null }));
+jest.mock('../../entities/space/model/v0LocalData', () => ({ clearV0LocalData: async () => undefined }));
+jest.mock('../../entities/notification/model/scheduler', () => ({ cancelV0Notifications: async () => undefined }));
 
 it('V0-F13-AC-05 after I disconnect, the ended screen says the space ended, with the V0 body and start-over button', async () => {
   const screen = await renderWithI18n(<EndedRoute />);

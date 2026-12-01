@@ -43,9 +43,9 @@ test('V0 overlay check accepts generated copy and rejects a stale locale', async
   const repo = fileURLToPath(new URL('../../', import.meta.url));
   const root = await mkdtemp(join(tmpdir(), 'v0-copy-check-'));
   const paths = [
-    'tools/i18n/build-v0-overlay.mjs', 'apps/mobile/src/i18n/v0Keys.d.ts',
+    'tools/i18n/build-v0-overlay.mjs', 'apps/mobile/src/shared/i18n/v0Keys.d.ts',
     'specs/002-couple-dday-v0/handoffs/design/copy-v0.md',
-    ...['copy-v0.md', 'ko-KR.json', 'en-US.json', 'ja-JP.json'].map((name) => `apps/mobile/src/i18n/locales/v0/${name}`),
+    ...['copy-v0.md', 'ko-KR.json', 'en-US.json', 'ja-JP.json'].map((name) => `apps/mobile/src/shared/i18n/locales/v0/${name}`),
   ];
   try {
     for (const path of paths) {
@@ -54,7 +54,7 @@ test('V0 overlay check accepts generated copy and rejects a stale locale', async
     }
     const script = join(root, paths[0]);
     execFileSync(process.execPath, [script, '--check'], { stdio: 'pipe' });
-    const locale = join(root, 'apps/mobile/src/i18n/locales/v0/en-US.json');
+    const locale = join(root, 'apps/mobile/src/shared/i18n/locales/v0/en-US.json');
     const changed = JSON.parse(await readFile(locale, 'utf8'));
     changed['tab.anniv'] = 'stale';
     await writeFile(locale, JSON.stringify(changed));

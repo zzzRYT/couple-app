@@ -11,6 +11,7 @@ const TEST_FILE = /\.(?:tsx?|mjs|js|sql)$/;
 const SELF = 'tools/tests/traceability.test.mjs';
 const TEST_ROOTS = [
   { dir: 'apps/mobile/src', only: '__tests__' },
+  { dir: 'apps/mobile/test', only: '__tests__' },
   { dir: 'supabase/functions', only: '__tests__' },
   { dir: 'supabase/tests' },
   { dir: 'tools/tests' },

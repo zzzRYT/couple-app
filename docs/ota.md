@@ -6,7 +6,7 @@ Builds from 1.0.1 on get JS and asset updates from [Hot Updater](https://hot-upd
 
 - Server: Cloudflare Worker `aroom-hot-updater` at `https://aroom-hot-updater.jinjinstar3.workers.dev`, D1 database `aroom-hot-updater`, private R2 bucket `aroom-hot-updater` (APAC), in the Cloudflare account that hosts `aroom-site`. The free plan covers it (Workers 100,000 requests a day, D1 5 million rows read a day, R2 10 GB). The account's older `hot-updater` Worker belongs to another project; Aroom does not use it.
 - Packages: `@hot-updater/react-native` in the app, `hot-updater`, `@hot-updater/expo` and `@hot-updater/cloudflare` for the CLI, all pinned to the same version (1.1.8). Upgrade them together.
-- Client: `src/features/update/ota.ts` checks once per cold start, downloads in the background, and the new bundle runs from the next launch, like the expo-updates default it replaces. A bundle deployed with `--force-update` reloads as soon as it downloads. The app sends no Insights reports.
+- Client: `src/_app/update/ota.ts` checks once per cold start, downloads in the background, and the new bundle runs from the next launch, like the expo-updates default it replaces. A bundle deployed with `--force-update` reloads as soon as it downloads. The app sends no Insights reports.
 - Channel: each build carries a native default channel from its variant: `production` (production profile), `preview` (testflight and preview profiles), `development`. Changing it takes a new build.
 - Fingerprint: `hot-updater.config.ts` uses the `fingerprint` strategy and `apps/mobile/fingerprint.json` (committed) holds the iOS and Android hashes. A bundle reaches only builds with the same hash. The hash covers the React Native version, every autolinked native package and its version (Expo modules included), codegen specs, patches and `fingerprint.nativeVersion`. It does not cover the app config or config plugins: when a config-plugin change alters what JS can call (a new permission, an extension the JS writes to), bump `fingerprint.nativeVersion` in `hot-updater.config.ts`.
 - `deploy` stops when `fingerprint.json` no longer matches the project. Run `npx hot-updater fingerprint create`, commit the file, and ship a new App Store build before deploying for it.
@@ -35,7 +35,7 @@ Settings shows `<version> (<N>)` on an OTA bundle: N says which production OTA o
 
 ## Supabase project
 
-The EAS preview environment points at Aroom-dev, and promote copies the checked preview bundle to production unchanged, so the native binary picks the Supabase project, not the bundle (`src/config/supabase.ts`, [remote Supabase setup](remote-supabase-setup.md#7-앱을-원격-프로젝트에-연결)):
+The EAS preview environment points at Aroom-dev, and promote copies the checked preview bundle to production unchanged, so the native binary picks the Supabase project, not the bundle (`src/shared/config/supabase.ts`, [remote Supabase setup](remote-supabase-setup.md#7-앱을-원격-프로젝트에-연결)):
 
 - A preview bundle inlines Aroom-dev's URL and key and also `EXPO_PUBLIC_SUPABASE_PROD_URL` and `EXPO_PUBLIC_SUPABASE_PROD_PUBLISHABLE_KEY` (Aroom-prod's public values, in the EAS preview environment).
 - The App Store binary (`com.jinjinstar.aroom`) always uses Aroom-prod. A bundle without Aroom-prod's values does not start there, so Hot Updater records it as crashed and goes back to the previous bundle; the deploy check above stops such a bundle first.

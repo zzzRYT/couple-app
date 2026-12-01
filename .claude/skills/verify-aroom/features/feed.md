@@ -16,7 +16,7 @@ The 피드 tab is a photo feed that only the two partners see. A post is one pho
 ## How to get to it (user POV)
 
 - Sign in to a space and tap the 피드 tab, the third of four.
-- No design board yet. The copy keys start with `feed.` in `apps/mobile/src/i18n/locales/v0/copy-v0.md`.
+- No design board yet. The copy keys start with `feed.` in `apps/mobile/src/shared/i18n/locales/v0/copy-v0.md`.
 
 ## Driving it with aroom.mjs
 

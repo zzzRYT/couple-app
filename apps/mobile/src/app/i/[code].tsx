@@ -1,1 +1,1 @@
-export { InviteLinkRoute as default } from '../../features/onboarding/InviteLinkRoute';
+export { InviteLinkRoute as default } from '../../pages/onboarding';

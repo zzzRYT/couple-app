@@ -8,7 +8,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
-import { SUPABASE_PROJECTS } from '../../apps/mobile/src/config/supabase.ts';
+import { SUPABASE_PROJECTS } from '../../apps/mobile/src/shared/config/supabase.ts';
 
 export const CLI = 'supabase@3.0.0';
 export const TARGETS = {

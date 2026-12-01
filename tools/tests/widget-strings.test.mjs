@@ -5,7 +5,7 @@ import { test } from 'node:test';
 
 const require = createRequire(import.meta.url);
 const { GALLERY_KEYS, LANGUAGES, galleryStrings } = require('../../apps/mobile/plugins/withWidgetResources.js');
-const overlay = async (locale) => JSON.parse(await readFile(new URL(`../../apps/mobile/src/i18n/locales/v0/${locale}.json`, import.meta.url), 'utf8'));
+const overlay = async (locale) => JSON.parse(await readFile(new URL(`../../apps/mobile/src/shared/i18n/locales/v0/${locale}.json`, import.meta.url), 'utf8'));
 
 for (const [language, locale] of Object.entries(LANGUAGES)) {
   test(`V0-F11-AC-02 ${language} gallery strings are the overlay's`, async () => {

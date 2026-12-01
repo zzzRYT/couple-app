@@ -1,4 +1,4 @@
-import { renderWithI18n } from '../../test/render';
+import { renderWithI18n } from '../../../test/render';
 import EmailLoginRoute from '../(auth)/email-login';
 import SignupRoute from '../(auth)/signup';
 import ResetRoute from '../(auth)/reset';
@@ -9,11 +9,11 @@ import SetPasswordRoute from '../settings/set-password';
 
 const mockRedirect = jest.fn();
 let mockDevEmail = false;
-jest.mock('../../config/auth', () => ({ authOptions: { get devEmail() { return mockDevEmail; } } }));
+jest.mock('../../shared/config/auth', () => ({ authOptions: { get devEmail() { return mockDevEmail; } } }));
 jest.mock('expo-router', () => ({ Redirect: (props: { href: string }) => { mockRedirect(props.href); return null; }, router: {}, useLocalSearchParams: () => ({}) }));
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn() }));
-jest.mock('../../lib/AppContext', () => ({ useApp: () => ({ auth: {}, password: { mailConnected: () => Promise.resolve(false) }, session: null }) }));
-jest.mock('../../features/auth/PasswordContext', () => ({ usePassword: () => ({ state: null, apple: false, setRecovery: jest.fn(), setPendingReset: jest.fn(), reload: jest.fn(), markPromptSeen: jest.fn() }) }));
+jest.mock('../../shared/api/AppContext', () => ({ useApp: () => ({ auth: {}, password: { mailConnected: () => Promise.resolve(false) }, session: null }) }));
+jest.mock('../../features/auth/model/PasswordContext', () => ({ usePassword: () => ({ state: null, apple: false, setRecovery: jest.fn(), setPendingReset: jest.fn(), reload: jest.fn(), markPromptSeen: jest.fn() }) }));
 beforeEach(() => { mockRedirect.mockClear(); });
 
 const routes = [

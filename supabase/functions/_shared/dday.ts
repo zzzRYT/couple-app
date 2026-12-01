@@ -1,4 +1,4 @@
-// Mirrors apps/mobile/src/lib/dday.ts; both read apps/mobile/src/lib/__fixtures__/dday.json in tests.
+// Mirrors apps/mobile/src/entities/anniversary/model/dday.ts and apps/mobile/src/shared/lib/calendarDate.ts; both read apps/mobile/src/entities/anniversary/__fixtures__/dday.json in tests.
 export type DdayResult = { ok: true; dayCount: number } | { ok: false; code: 'FUTURE_DATE' | 'INVALID_DATE' };
 const DAY_MS = 86_400_000;
 export function parseCalendarDate(value: string): number | null {

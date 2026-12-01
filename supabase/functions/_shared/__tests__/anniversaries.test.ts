@@ -1,6 +1,6 @@
 import { assertEquals } from 'jsr:@std/assert@1';
 import { computeMilestones } from '../milestones.ts';
-const fixture = JSON.parse(await Deno.readTextFile(new URL('../../../../apps/mobile/src/lib/__fixtures__/anniversaries.json', import.meta.url)));
+const fixture = JSON.parse(await Deno.readTextFile(new URL('../../../../apps/mobile/src/entities/anniversary/__fixtures__/anniversaries.json', import.meta.url)));
 Deno.test('V0-NF-05 V0-DR-01…03, V0-DR-05 server matches the shared calendar cases', () => {
   for (const item of fixture.cases) {
     const result = computeMilestones(item.start, item.zone, item.now);

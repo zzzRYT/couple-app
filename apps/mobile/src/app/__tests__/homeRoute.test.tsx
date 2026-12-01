@@ -1,7 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 import { fireEvent, waitFor } from '@testing-library/react-native';
-import { renderWithI18n } from '../../test/render';
-import { snapshotFixture, ME, PARTNER } from '../../test/fixtures';
+import { renderWithI18n } from '../../../test/render';
+import { snapshotFixture, ME, PARTNER } from '../../../test/fixtures';
 import HomeRoute from '../(tabs)/home';
 
 const mockSecure = new Map<string, string>();
@@ -13,11 +13,11 @@ jest.mock('expo-secure-store', () => ({
 const mockFocus = { focused: true };
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), navigate: jest.fn() }, useIsFocused: () => mockFocus.focused }));
 const mockApp = { client: {}, userId: '00000000-0000-0000-0000-00000000000a' };
-jest.mock('../../lib/AppContext', () => ({ useApp: () => mockApp }));
-jest.mock('../../features/auth/PasswordContext', () => ({ usePassword: () => ({ shouldPrompt: false, markPromptSeen: jest.fn() }) }));
+jest.mock('../../shared/api/AppContext', () => ({ useApp: () => mockApp }));
+jest.mock('../../features/auth/model/PasswordContext', () => ({ usePassword: () => ({ shouldPrompt: false, markPromptSeen: jest.fn() }) }));
 const mockSpace = { state: { status: 'ready', snapshot: null as ReturnType<typeof snapshotFixture> | null, offline: false, lastSyncedAt: null }, refresh: jest.fn(), spaceId: 'space-1', inviteAfterActivation: false };
-jest.mock('../../features/space/SpaceContext', () => ({ useSpace: () => mockSpace }));
-jest.mock('../../features/milestone/useMilestone', () => ({ useMilestone: () => ({ celebration: null, seen: jest.fn() }) }));
+jest.mock('../../entities/space/model/SpaceContext', () => ({ useSpace: () => mockSpace }));
+jest.mock('../../entities/milestone/model/useMilestone', () => ({ useMilestone: () => ({ celebration: null, seen: jest.fn() }) }));
 
 it('V0-F03-AC-04 shows the partner-edited notice once per change, and the new start date drives D+N', async () => {
   const snapshot = snapshotFixture();

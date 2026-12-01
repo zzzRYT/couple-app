@@ -1,6 +1,6 @@
 # Sign in with Apple 설정과 개발 빌드 테스트
 
-2026-11-06 소유자 결정으로 **Sign in with Apple이 첫 번째 로그인**이고 이메일·비밀번호 로그인이 함께 있다(`docs/password-auth-operations.md`). 카카오는 코드에 남아 있지만 `apps/mobile/src/config/auth.ts`의 `KAKAO_ENABLED = false`로 숨겨져 있다. 이메일 코드 로그인은 **개발 빌드와 로컬 스택에서만** 테스트용으로 남겨 두었다(Apple ID 두 개 없이 두 기기를 시험하기 위한 가정이며, 원하지 않으면 지울 수 있다).
+2026-11-06 소유자 결정으로 **Sign in with Apple이 첫 번째 로그인**이고 이메일·비밀번호 로그인이 함께 있다(`docs/password-auth-operations.md`). 카카오는 코드에 남아 있지만 `apps/mobile/src/shared/config/auth.ts`의 `KAKAO_ENABLED = false`로 숨겨져 있다. 이메일 코드 로그인은 **개발 빌드와 로컬 스택에서만** 테스트용으로 남겨 두었다(Apple ID 두 개 없이 두 기기를 시험하기 위한 가정이며, 원하지 않으면 지울 수 있다).
 
 ## 앱이 하는 일 (구현됨)
 
@@ -17,7 +17,7 @@
 | `development`, `development-simulator`, `preview` | development / preview | `com.jinjinstar.aroom.dev` | **지금 Apple에 등록해도 되는 ID** |
 | `production` | production | `com.jinjinstar.aroom` | 2026-11-06 소유자 지시로 개인 팀 `43ZASDF2J7`에 등록함. 이름·상표 확인(G2)은 아직 열려 있다 |
 
-값은 `apps/mobile/src/config/identity.ts` 한 곳에만 있고 `app.config.ts`가 `APP_VARIANT`로 고른다(`eas.json`의 빌드 프로필이 넣어 준다). EAS 프로젝트는 `@zzzryt/aroom`(projectId `99310e9a-4aee-4116-b9da-b6a26460f7e3`)으로 만들어 연결해 두었다.
+값은 `apps/mobile/src/shared/config/identity.ts` 한 곳에만 있고 `app.config.ts`가 `APP_VARIANT`로 고른다(`eas.json`의 빌드 프로필이 넣어 준다). EAS 프로젝트는 `@zzzryt/aroom`(projectId `99310e9a-4aee-4116-b9da-b6a26460f7e3`)으로 만들어 연결해 두었다.
 
 ## 1. Apple Developer에서 할 일
 
@@ -60,7 +60,7 @@ Expo Go 안에서는 번들 ID가 `host.exp.Exponent`라서 Apple이 그 ID로 �
 ## 4. 자주 막히는 곳
 
 - 로그인 시트는 끝났는데 앱이 오류를 보임: 가장 흔한 원인은 Supabase Client IDs에 빌드의 번들 ID(`com.jinjinstar.aroom.dev`)가 없어서 토큰의 audience 확인이 실패하는 경우다.
-- nonce 확인 실패: 앱이 원래 nonce가 아니라 해시를 Supabase에 보내면 생긴다(현재 코드는 원래 값을 보내고, `apps/mobile/src/lib/__tests__/appleAuth.test.ts`가 확인한다).
+- nonce 확인 실패: 앱이 원래 nonce가 아니라 해시를 Supabase에 보내면 생긴다(현재 코드는 원래 값을 보내고, `apps/mobile/src/shared/auth/__tests__/appleAuth.test.ts`가 확인한다).
 - 버튼이 안 보임: Android이거나 iOS 13 미만이다.
 - 빌드 서명 오류: App ID에 Sign In with Apple capability가 없거나 기기가 등록되지 않았다(`eas device:create` 후 다시 빌드).
 

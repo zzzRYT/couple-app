@@ -15,7 +15,7 @@ const MASCOT = { images: [{ idiom: 'universal', scale: '2x', filename: 'mascot_w
 
 /** The gallery strings of one language, read from the overlay so the copy has one source. */
 function galleryStrings(locale) {
-  const overlay = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/i18n/locales/v0', `${locale}.json`), 'utf8'));
+  const overlay = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/shared/i18n/locales/v0', `${locale}.json`), 'utf8'));
   return Object.fromEntries(GALLERY_KEYS.map((key) => [key, overlay[key]]));
 }
 function writeImageSet(catalog, name, contents, files) {

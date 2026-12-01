@@ -107,8 +107,8 @@ test('V0-F14-AC-03 OTA bundles need the client key and their channel variant', a
 
 test('a preview bundle can be promoted only when it also carries Aroom-prod values', async () => {
   const { checkBundleEnv } = await import('../../apps/mobile/hot-updater.config.ts');
-  const { supabaseBuildValues, supabaseTarget } = await import('../../apps/mobile/src/config/supabase.ts');
-  const { APP_IDENTITY } = await import('../../apps/mobile/src/config/identity.ts');
+  const { supabaseBuildValues, supabaseTarget } = await import('../../apps/mobile/src/shared/config/supabase.ts');
+  const { APP_IDENTITY } = await import('../../apps/mobile/src/shared/config/identity.ts');
   const env = { EXPO_PUBLIC_HOT_UPDATER_API_KEY: 'k', EXPO_PUBLIC_APP_VARIANT: 'preview' };
   assert.throws(() => checkBundleEnv('preview', { ...env, ...devSupabase }), /must carry Aroom-prod's public values/);
   assert.throws(() => checkBundleEnv('preview', { ...env, ...devSupabase, EXPO_PUBLIC_SUPABASE_PROD_URL: devSupabase.EXPO_PUBLIC_SUPABASE_URL, EXPO_PUBLIC_SUPABASE_PROD_PUBLISHABLE_KEY: 'dev' }), /must carry Aroom-prod's public values/);
@@ -125,7 +125,7 @@ test('store builds leave the widget extension out until its signing exists', asy
   delete process.env.IOS_WIDGETS;
   try {
     const { default: config } = await import('../../apps/mobile/app.config.ts?v=store');
-    const { IOS_WIDGETS_SIGNED } = await import('../../apps/mobile/src/config/identity.ts');
+    const { IOS_WIDGETS_SIGNED } = await import('../../apps/mobile/src/shared/config/identity.ts');
     assert.equal(config.expo.plugins.some((plugin) => plugin[0] === 'expo-widgets'), IOS_WIDGETS_SIGNED);
   } finally {
     if (prior !== undefined) process.env.IOS_WIDGETS = prior;

@@ -14,7 +14,7 @@ This folder is the maintained source for verifying Aroom's user-facing behavior 
 
 - Run every command from the repository root as `node .claude/skills/verify-aroom/aroom.mjs <command>`.
 - Start each recipe from the state its `Preconditions:` names. Recipes that share a state chain in the order this index lists them.
-- Select by visible Korean text or accessibility label from `apps/mobile/src/i18n/locales/ko-KR.json` and its `v0/` overlay. Maestro matches the whole label as a regex.
+- Select by visible Korean text or accessibility label from `apps/mobile/src/shared/i18n/locales/ko-KR.json` and its `v0/` overlay. Maestro matches the whole label as a regex.
 - Treat every command as literal.
 
 ## Proof and skip reporting

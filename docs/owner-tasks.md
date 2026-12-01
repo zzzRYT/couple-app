@@ -6,7 +6,7 @@
 
 로그인은 2026-11-06 결정대로 **Sign in with Apple이 먼저이고 이메일·비밀번호가 함께** 있다(카카오 보류). 운영 단계는 `docs/password-auth-operations.md`.
 
-1. ~~Expo 계정과 EAS 프로젝트~~ — 완료: `@zzzryt/aroom` 생성·연결(projectId `99310e9a-4aee-4116-b9da-b6a26460f7e3`, `apps/mobile/src/config/identity.ts`).
+1. ~~Expo 계정과 EAS 프로젝트~~ — 완료: `@zzzryt/aroom` 생성·연결(projectId `99310e9a-4aee-4116-b9da-b6a26460f7e3`, `apps/mobile/src/shared/config/identity.ts`).
 2. **Apple Developer Program 가입 → App ID `com.jinjinstar.aroom.dev` 등록(Sign In with Apple capability) → `eas device:create`로 iPhone 등록** — `docs/apple-sign-in-setup.md` 1장. 운영 ID `com.jinjinstar.aroom`, `.widgets`, `group.com.jinjinstar.aroom`은 2026-11-06 소유자 지시로 개인 팀 `43ZASDF2J7`에 등록했다. 이름·상표 확인(G2)은 아직 열려 있다.
 3. ~~Supabase 원격 프로젝트~~ — 완료: Aroom-prod(Seoul)와 Aroom-dev(Sydney), 둘 다 무료. 원격 명령은 `node tools/supabase/remote.mjs dev|prod <명령>`으로 대상을 정해 실행한다. 아래 C·D의 `supabase …` 줄도 그렇게 읽는다 — `docs/remote-supabase-setup.md`.
 4. **Supabase Apple 공급자 켜기**, Client IDs = `com.jinjinstar.aroom.dev` — `docs/apple-sign-in-setup.md` 2장. 개발 빌드의 이메일 테스트 로그인을 원격에서 쓰려면 개발용 프로젝트에서만 Email 공급자를 켜 둔다.

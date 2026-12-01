@@ -1,6 +1,6 @@
 # 원격 Supabase 프로젝트: Aroom-dev와 Aroom-prod
 
-호스팅 프로젝트는 둘이고 같은 조직(`jinjinstar4 Org`, 무료 플랜)에 있다. 무료 프로젝트는 일정 기간 활동이 없으면 일시 정지된다. ref는 공개 설정이라 `apps/mobile/src/config/supabase.ts`에 있다.
+호스팅 프로젝트는 둘이고 같은 조직(`jinjinstar4 Org`, 무료 플랜)에 있다. 무료 프로젝트는 일정 기간 활동이 없으면 일시 정지된다. ref는 공개 설정이라 `apps/mobile/src/shared/config/supabase.ts`에 있다.
 
 | 프로젝트 | ref | 리전 | 쓰는 곳 | 액세스 토큰 파일 |
 |---|---|---|---|---|
@@ -94,7 +94,7 @@ Apple 설정 절차는 `docs/apple-sign-in-setup.md`. 카카오는 지금 비활
 | preview | `preview`, `testflight`, preview 채널 OTA | Aroom-dev | Aroom-prod |
 | production | `production` | Aroom-prod | 없음 |
 
-preview에 Aroom-prod 값이 함께 있는 이유: OTA는 preview에서 확인한 번들을 그대로 production에 promote한다(`docs/ota.md`). 그래서 **어느 프로젝트를 쓸지는 번들이 아니라 네이티브 번들 ID가 정한다**(`src/config/supabase.ts`). App Store 바이너리는 언제나 Aroom-prod 값을 쓰고, 그 값이 없는 번들이면 시작하지 않는다(Hot Updater가 그 번들을 crash로 기록하고 이전 번들로 돌아간다). `.dev` 바이너리는 번들의 기본 값을 쓴다. 이중 안전장치도 있다. `hot-updater.config.ts`는 Aroom-prod 값이 없는 preview·production 번들을 거부하고, `app.config.ts`는 EAS production 빌드에 Aroom-prod가 아닌 값이 들어오면 빌드를 멈춘다.
+preview에 Aroom-prod 값이 함께 있는 이유: OTA는 preview에서 확인한 번들을 그대로 production에 promote한다(`docs/ota.md`). 그래서 **어느 프로젝트를 쓸지는 번들이 아니라 네이티브 번들 ID가 정한다**(`src/shared/config/supabase.ts`). App Store 바이너리는 언제나 Aroom-prod 값을 쓰고, 그 값이 없는 번들이면 시작하지 않는다(Hot Updater가 그 번들을 crash로 기록하고 이전 번들로 돌아간다). `.dev` 바이너리는 번들의 기본 값을 쓴다. 이중 안전장치도 있다. `hot-updater.config.ts`는 Aroom-prod 값이 없는 preview·production 번들을 거부하고, `app.config.ts`는 EAS production 빌드에 Aroom-prod가 아닌 값이 들어오면 빌드를 멈춘다.
 
 preview가 Aroom-dev로 바뀐 뒤로, TestFlight(`.dev`) 테스터는 다음 preview 빌드나 OTA를 받는 순간부터 빈 Aroom-dev를 쓴다. Aroom-prod에 만든 계정과 공간은 그 앱에서 보이지 않는다.
 
