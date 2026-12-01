@@ -3,7 +3,8 @@ import { catalogArt } from '../../../shared/catalog/catalog';
 import { cropRect, outputSize, STICKERS, stickerSide, textSize, type DraftPhoto, type Overlay, type StickerId } from '../model/compose';
 
 export type StickerImages = Partial<Record<StickerId, SkImage>>;
-const loadImage = (source: string | number) => loadData(source, Skia.Image.MakeImageFromEncoded);
+// The factory is a JSI method that needs its object, so it is called on Skia.Image rather than passed on its own.
+const loadImage = (source: string | number) => loadData(source, (data) => Skia.Image.MakeImageFromEncoded(data));
 let stickerImages: Promise<StickerImages> | null = null;
 /** The sticker art, decoded once for the editor and the upload alike. */
 export function loadStickers(): Promise<StickerImages> {

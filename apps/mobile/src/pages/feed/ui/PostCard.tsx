@@ -27,6 +27,8 @@ export const PostCard = memo(function PostCard({ post, width, mine, name, offlin
   const photos = photosOf(post); const height = mediaHeight(width, photos[0]!.width, photos[0]!.height);
   const lastTap = useRef<number | null>(null); const pop = useRef(new Animated.Value(0)).current;
   const caption = captionPreview(post.caption);
+  // Tags already written as #words in the caption are not repeated under it.
+  const tags = (post.tags ?? []).filter((tag) => !post.caption.toLowerCase().includes(`#${tag}`));
   // A double tap only ever likes; the heart button is the way to take a like back.
   const tapPhoto = () => {
     const now = Date.now();
@@ -59,16 +61,16 @@ export const PostCard = memo(function PostCard({ post, width, mine, name, offlin
         <AppText tone="text2" style={emphasis(14)}>{t('feed.comments', { n: post.commentCount })}</AppText>
       </Pressable>
     </View>
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 12, minHeight: tokens.touch.minimum + 8 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 12, paddingRight: mine ? 0 : 12, minHeight: tokens.touch.minimum + 8 }}>
       <Avatar owner={mine ? 'me' : 'partner'} name={name} size={32} />
       <View style={{ flex: 1 }}><AppText style={emphasis(15)}>{name}</AppText><AppText tone="text2" variant="bodySm">{post.place ? t('feed.when.where', { date: formattedDate(post.postDate, i18n.language, true), place: post.place }) : formattedDate(post.postDate, i18n.language, true)}</AppText></View>
       {[post.weather && { icon: CHOICE_ICON[post.weather], label: t(`feed.weather.${post.weather}`) }, post.mood && { icon: CHOICE_ICON[post.mood], label: t(`feed.mood.${post.mood}`) }].map((choice) => choice && <AppText key={choice.label} accessibilityLabel={choice.label} style={{ fontSize: 20 }}>{choice.icon}</AppText>)}
       {mine && <IconButton plain compact icon="clock" label={t('feed.tiles.date')} disabled={offline} onPress={() => onEditDate(post)} />}
       {mine && <IconButton plain compact icon="trash" label={t('feed.delete')} disabled={offline} onPress={() => onDelete(post)} />}
     </View>
-    {(post.caption !== '' || !!post.tags?.length) && <View style={{ paddingHorizontal: 14, paddingBottom: 12 }}>
+    {(post.caption !== '' || tags.length > 0) && <View style={{ paddingHorizontal: 14, paddingBottom: 12 }}>
       {post.caption !== '' && <AppText>{expanded ? post.caption : caption.text}</AppText>}
-      {!!post.tags?.length && <AppText tone="primary">{post.tags.map((tag) => `#${tag}`).join(' ')}</AppText>}
+      {tags.length > 0 && <AppText tone="primary">{tags.map((tag) => `#${tag}`).join(' ')}</AppText>}
       {caption.more && !expanded && <Pressable accessibilityRole="button" accessibilityLabel={t('feed.more')} onPress={() => setExpanded(true)} style={{ minHeight: tokens.touch.minimum, justifyContent: 'center', alignSelf: 'flex-start' }}><AppText tone="text2">{t('feed.more')}</AppText></Pressable>}
     </View>}
     <Pressable accessibilityRole="button" accessibilityLabel={t('feed.comment.ph')} onPress={() => onComments(post)} style={({ pressed }) => ({ minHeight: tokens.touch.minimum, justifyContent: 'center', paddingHorizontal: 14, marginBottom: 8, opacity: pressed ? 0.7 : 1 })}>

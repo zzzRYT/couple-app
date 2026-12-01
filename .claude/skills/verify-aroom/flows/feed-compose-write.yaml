@@ -1,0 +1,16 @@
+appId: com.jinjinstar.aroom.dev
+---
+# Continues from the photo step to the write step and fills the caption, tags, a place, the weather and the mood.
+- tapOn: "다음"
+- extendedWaitUntil:
+    visible: "날씨"
+    timeout: 10000
+- tapOn: "글 쓰기.*"
+- inputText: "제주 여행 #바다"
+- tapOn: "#여행 #데이트"
+- inputText: "#여행"
+- tapOn: "어디였나요?"
+- inputText: "제주 함덕해변"
+- hideKeyboard
+- tapOn: "맑음"
+- tapOn: "설렘"

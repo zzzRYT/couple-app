@@ -108,7 +108,7 @@ it('V0-F20-AC-14 picking nothing opens no composer, and a failed pick says so', 
 
 it('V0-F20-AC-14 V0-F20-AC-15 a post of several photos swipes with a counter and dots, and shows its place, weather, mood and tags', async () => {
   const photos = [1, 2, 3].map((n) => ({ url: `https://example.invalid/a${n}.jpg`, width: 1080, height: 1080 }));
-  const { render } = setup({ status: 'ready', posts: [post('a', { photos, place: '제주', weather: 'sunny', mood: 'love', tags: ['바다', 'trip'] }), post('b', { tags: ['혼자'], caption: '' })], next: null });
+  const { render } = setup({ status: 'ready', posts: [post('a', { photos, place: '제주', weather: 'sunny', mood: 'love', tags: ['바다', 'trip'] }), post('b', { tags: ['혼자', '공원'], caption: '#혼자 산책' })], next: null });
   const screen = await render();
   const pages = screen.getAllByLabelText(/^도담의 사진 \d\/3$/);
   expect(pages).toHaveLength(3);
@@ -121,7 +121,9 @@ it('V0-F20-AC-14 V0-F20-AC-15 a post of several photos swipes with a counter and
   expect(screen.getByLabelText(screen.t('feed.weather.sunny'))).toBeTruthy();
   expect(screen.getByLabelText(screen.t('feed.mood.love'))).toBeTruthy();
   expect(screen.getByText('#바다 #trip')).toBeTruthy();
-  expect(screen.getByText('#혼자')).toBeTruthy();
+  // A tag already in the caption as #word is not repeated under it.
+  expect(screen.getByText('#공원')).toBeTruthy();
+  expect(screen.queryByText('#혼자 #공원')).toBeNull();
   expect(screen.getAllByLabelText(screen.t('feed.photo.a11y', { name: '도담' }))).toHaveLength(1);
 });
 
