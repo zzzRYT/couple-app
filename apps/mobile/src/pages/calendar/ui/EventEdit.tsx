@@ -20,16 +20,16 @@ import { formatNotifyTime } from '../../../entities/notification';
 import { notificationPermission, requestNotificationPermission } from '../../../entities/notification';
 import { NotificationTimeSheet } from '../../../entities/notification';
 import { Avatar } from '../../../entities/space';
-import { ALL_DAY_ALERTS, OWNERS, TIMED_ALERTS, alertFor, authorOf, editorOf, ownerOf } from '../model/calendar';
+import { ALL_DAY_ALERTS, OWNERS, TIMED_ALERTS, addDays, alertFor, authorOf, daysBetween, editorOf, ownerOf } from '../model/calendar';
 import { OWNER_COLOR, type Owner } from '../../../entities/space';
 
-/** `time` stays in the form while 종일 is on, so turning it off again brings the start back. `ownerId` is kept as sent, so an edit leaves it alone unless the owner is picked again. */
-type Form = { title: string; date: string; allDay: boolean; time: string; endTime: string | null; alert: EventAlert; ownerId: string | null };
-type Picker = 'date' | 'start' | 'end' | 'alert' | null;
+/** `time` stays in the form while 종일 is on, so turning it off again brings the start back. `ownerId` is kept as sent, so an edit leaves it alone unless the owner is picked again. `endDate` equals `date` for a one-day event. */
+type Form = { title: string; date: string; endDate: string; allDay: boolean; time: string; endTime: string | null; alert: EventAlert; ownerId: string | null };
+type Picker = 'date' | 'endDate' | 'start' | 'end' | 'alert' | null;
 const DEFAULT_TIME = '19:00';
 const hourAfter = (time: string) => `${String(Math.min(Number(time.slice(0, 2)) + 1, 23)).padStart(2, '0')}:${time.slice(3, 5)}`;
-const formOf = (item: CalendarEvent | undefined, date: string): Form => ({ title: item?.title ?? '', date: item?.date ?? date, allDay: item ? item.time === null : false, time: item?.time ?? DEFAULT_TIME, endTime: item?.endTime ?? null, alert: item?.alert ?? 'none', ownerId: item?.ownerId ?? null });
-const fieldsOf = (form: Form): EventFields => ({ title: form.title.trim(), date: form.date, time: form.allDay ? null : form.time, endTime: form.allDay ? null : form.endTime, alert: form.alert, ownerId: form.ownerId });
+const formOf = (item: CalendarEvent | undefined, date: string): Form => ({ title: item?.title ?? '', date: item?.date ?? date, endDate: item?.endDate ?? item?.date ?? date, allDay: item ? item.time === null : false, time: item?.time ?? DEFAULT_TIME, endTime: item?.endTime ?? null, alert: item?.alert ?? 'none', ownerId: item?.ownerId ?? null });
+const fieldsOf = (form: Form): EventFields => ({ title: form.title.trim(), date: form.date, endDate: form.endDate === form.date ? null : form.endDate, time: form.allDay ? null : form.time, endTime: form.allDay ? null : form.endTime, alert: form.alert, ownerId: form.ownerId });
 
 /** V0-13 일정 추가/편집. Both partners may edit or delete any event and change whose plan it is (new events start as 함께); the writer card keeps the original author and names the last other editor. An existing event also carries one flat comment thread where each writer may delete only their own. */
 export function EventEdit({ initial, date, me, meName, partner, partnerId, timeZone, offline, comments, reactions, toggleReaction, save, remove, addComment, removeComment, reload, onClose, onGone, onSaved }: {
@@ -54,8 +54,11 @@ export function EventEdit({ initial, date, me, meName, partner, partnerId, timeZ
   }, []);
   useEffect(() => { void checkPermission(initial?.alert ?? 'none', false); }, [checkPermission, initial?.alert]);
   const titleLength = graphemeLength(form.title.trim());
-  const endError = !form.allDay && form.endTime !== null && form.endTime <= form.time;
-  const valid = !!form.title.trim() && titleLength <= 20 && !endError;
+  const nights = daysBetween(form.date, form.endDate);
+  const endDateError = nights < 0;
+  // The end time is only checked against the start time when both are on the same day.
+  const endError = !form.allDay && nights === 0 && form.endTime !== null && form.endTime <= form.time;
+  const valid = !!form.title.trim() && titleLength <= 20 && !endError && !endDateError;
   const ready = valid && !offline;
   const dirty = JSON.stringify(form) !== JSON.stringify(baseline);
   const draftLength = graphemeLength(draft.trim());
@@ -91,6 +94,8 @@ export function EventEdit({ initial, date, me, meName, partner, partnerId, timeZ
     setReacting(true); setError(null);
     try { await toggleReaction(emoji, randomUUID()); } catch (err) { await errorFlow('reaction')(err); } finally { setReacting(false); }
   };
+  // Moving the start keeps the event's length, so a 2박 3일 trip moves as a whole.
+  const pickDate = (start: string) => setForm({ ...form, date: start, endDate: addDays(start, Math.max(nights, 0)) });
   const setAllDay = (allDay: boolean) => setForm({ ...form, allDay, alert: alertFor(form.alert, allDay) });
   // iOS gives focus back to the title when a sheet closes unless the keyboard was down before it opened.
   const open = (next: Picker) => { Keyboard.dismiss(); setPicker(next); };
@@ -130,7 +135,8 @@ export function EventEdit({ initial, date, me, meName, partner, partnerId, timeZ
       </View>
       <View style={{ backgroundColor: color.surface, borderWidth: tokens.border.outline.normal, borderColor: color.divider, borderRadius: tokens.radius.card, paddingHorizontal: 14 }}>
         <SwitchRow label={t('cal.allDay')} value={form.allDay} onValueChange={setAllDay} last={false} />
-        <ListRow label={t('edit.field.date')} value={formattedDate(form.date, i18n.language, true)} onPress={() => { setDraftDate(fromIsoDate(form.date)); open('date'); }} last={false} />
+        <ListRow label={t('cal.field.startDate')} value={formattedDate(form.date, i18n.language, true)} onPress={() => { setDraftDate(fromIsoDate(form.date)); open('date'); }} last={false} />
+        <ListRow label={t('cal.field.endDate')} value={nights > 0 ? `${formattedDate(form.endDate, i18n.language, false)} · ${t('cal.nights', { nights, days: nights + 1 })}` : formattedDate(form.endDate, i18n.language, false)} valueTone={endDateError ? 'danger' : 'text2'} onPress={() => { setDraftDate(fromIsoDate(form.endDate)); open('endDate'); }} last={false} />
         {!form.allDay && <>
           <ListRow label={t('cal.field.start')} value={time(form.time)} onPress={() => open('start')} last={false} />
           <View style={{ flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderColor: color.divider }}>
@@ -140,6 +146,7 @@ export function EventEdit({ initial, date, me, meName, partner, partnerId, timeZ
         </>}
         <ListRow label={t('edit.field.notify')} value={alertLabel(form.alert)} onPress={() => open('alert')} />
       </View>
+      {endDateError && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Icon name="warn" size={16} color={color.danger} />{note(t('cal.err.endDate'), 'danger')}</View>}
       {endError && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Icon name="warn" size={16} color={color.danger} />{note(t('cal.err.end'), 'danger')}</View>}
       <View style={{ gap: 4 }}>
         {denied && note(t('cal.alert.denied'), 'danger')}
@@ -182,7 +189,8 @@ export function EventEdit({ initial, date, me, meName, partner, partnerId, timeZ
     </ScrollView>
     {error && <View style={{ position: 'absolute', left: 20, right: 20, bottom: 110 }}><Toast text={t(error === 'comment' ? 'cal.comment.err' : error === 'reaction' ? 'cal.reaction.err' : `edit.${error}.err`)} icon="warn" onHide={hideError} /></View>}
     {emojiOpen && <EmojiPicker translation={i18n.language.startsWith('ko') ? ko : i18n.language.startsWith('ja') ? ja : en} open={emojiOpen} onClose={() => setEmojiOpen(false)} onEmojiSelected={({ emoji }) => { setEmojiOpen(false); void react(emoji); }} />}
-    <DateWheelSheet visible={picker === 'date'} value={draftDate} onChange={setDraftDate} minYear={Number(date.slice(0, 4)) - 5} maxYear={Number(date.slice(0, 4)) + 10} onDone={() => { setForm({ ...form, date: toIsoDate(draftDate) }); setPicker(null); }} onClose={() => setPicker(null)} />
+    <DateWheelSheet visible={picker === 'date'} value={draftDate} onChange={setDraftDate} minYear={Number(date.slice(0, 4)) - 5} maxYear={Number(date.slice(0, 4)) + 10} onDone={() => { pickDate(toIsoDate(draftDate)); setPicker(null); }} onClose={() => setPicker(null)} />
+    <DateWheelSheet visible={picker === 'endDate'} value={draftDate} onChange={setDraftDate} minYear={Number(date.slice(0, 4)) - 5} maxYear={Number(date.slice(0, 4)) + 10} onDone={() => { setForm({ ...form, endDate: toIsoDate(draftDate) }); setPicker(null); }} onClose={() => setPicker(null)} />
     <NotificationTimeSheet visible={picker === 'start'} title={t('cal.field.start')} time={form.time} onClose={() => setPicker(null)} onSelect={(start) => setForm({ ...form, time: start })} />
     <NotificationTimeSheet visible={picker === 'end'} title={t('cal.field.end')} time={form.endTime ?? hourAfter(form.time)} onClose={() => setPicker(null)} onSelect={(endTime) => setForm({ ...form, endTime })} />
     <BottomSheet visible={picker === 'alert'} title={t('edit.field.notify')} onClose={() => setPicker(null)}>

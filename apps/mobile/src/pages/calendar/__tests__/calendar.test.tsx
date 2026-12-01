@@ -118,7 +118,7 @@ describe('EventEdit', () => {
     await fireEvent.changeText(screen.getByLabelText(screen.t('edit.field.title')), ' 저녁 데이트 ');
     await fireEvent.press(saveButton(screen));
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith('saved', '2026-11-25'));
-    expect((save.mock.calls[0] as unknown[]).slice(0, 2)).toEqual([{ title: '저녁 데이트', date: '2026-11-25', time: '19:00', endTime: null, alert: 'none', ownerId: null }, undefined]);
+    expect((save.mock.calls[0] as unknown[]).slice(0, 2)).toEqual([{ title: '저녁 데이트', date: '2026-11-25', endDate: null, time: '19:00', endTime: null, alert: 'none', ownerId: null }, undefined]);
     const late = await renderWithI18n(<EventEdit {...sheetProps} initial={eventFixture({ time: '19:00', endTime: '18:00' })} save={save} />);
     expect(late.getByText(late.t('cal.err.end'))).toBeTruthy();
     expect(saveButton(late).props.accessibilityState.disabled).toBe(true);
@@ -133,7 +133,7 @@ describe('EventEdit', () => {
     await fireEvent.press(screen.getByRole('radio', { name: screen.t('cal.alert.allDay.1d') }));
     await fireEvent.press(saveButton(screen));
     await waitFor(() => expect(save).toHaveBeenCalled());
-    expect((save.mock.calls[0] as unknown[]).slice(0, 2)).toEqual([{ title: '저녁 데이트', date: '2026-11-25', time: null, endTime: null, alert: '1d', ownerId: null }, 1]);
+    expect((save.mock.calls[0] as unknown[]).slice(0, 2)).toEqual([{ title: '저녁 데이트', date: '2026-11-25', endDate: null, time: null, endTime: null, alert: '1d', ownerId: null }, 1]);
   });
   it('V0-F19-AC-03 asks whose plan it is right under the title, starts at 함께, and sends the owner picked', async () => {
     const save = jest.fn(async () => undefined);
@@ -326,4 +326,64 @@ it('adds several reactions and removes the same reaction when tapped again', asy
   await fireEvent.press(screen.getByLabelText(screen.t('cal.reaction.item', { emoji: '😀', names: '나리' })));
   await waitFor(() => expect(screen.queryByLabelText(screen.t('cal.reaction.item', { emoji: '😀', names: '나리' }))).toBeNull());
   expect(screen.getByLabelText(screen.t('cal.reaction.item', { emoji: '❤️', names: '나리' }))).toBeTruthy();
+});
+
+describe('multi-day events', () => {
+  const trip = eventFixture({ id: 'trip', title: '제주 여행', date: '2026-11-28', endDate: '2026-12-01', time: '19:00', endTime: '11:00', ownerId: PARTNER, createdBy: PARTNER });
+  const dayRow = (screen: Awaited<ReturnType<typeof renderWithI18n>>, title: string) => screen.getByRole('button', { name: new RegExp(title) });
+
+  it('V0-F19-AC-12 draws a multi-day event as a bar wrapping into the next week and month, and lists it with its full range on every covered day', async () => {
+    const screen = await renderWithI18n(<CalendarScreen {...screenProps} events={[...events, trip]} />);
+    // November 2026: the 28th is a Saturday, so the bar wraps into the next week; in December it starts the 1st's row, which begins on a Tuesday.
+    expect(screen.getByTestId('bar-trip-2026-11-22', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByTestId('bar-trip-2026-11-29', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByTestId('bar-dinner-2026-11-22', { includeHiddenElements: true })).toBeNull();
+    const range = `11/28(토) 오후 7:00 – 12/1(화) 오전 11:00 · ${screen.t('cal.nights', { nights: 3, days: 4 })}`;
+    await fireEvent.press(screen.getByTestId('day-2026-11-29'));
+    expect(screen.getByText(new RegExp(range.replace(/[()]/g, '\\$&')))).toBeTruthy();
+    expect(dayRow(screen, '제주 여행')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: screen.t('cal.next') }));
+    expect(screen.getByTestId('bar-trip-2026-12-01', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByTestId('bar-trip-2026-11-22', { includeHiddenElements: true })).toBeNull();
+    await fireEvent.press(screen.getByTestId('day-2026-12-01'));
+    expect(dayRow(screen, '제주 여행')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('day-2026-12-02'));
+    expect(screen.queryByText(/제주 여행/)).toBeNull();
+  });
+
+  it('V0-F19-AC-12 picks an end date, says how many nights, lets the end time be earlier on a later day, and moves the whole range with the start', async () => {
+    const save = jest.fn(async () => undefined);
+    const screen = await renderWithI18n(<EventEdit {...sheetProps} initial={eventFixture({ date: '2026-11-25', endDate: '2026-11-27', time: '19:00', endTime: '11:00', alert: '1h' })} save={save} />);
+    expect(screen.getByRole('button', { name: new RegExp(`^${screen.t('cal.field.endDate')}, .* · ${screen.t('cal.nights', { nights: 2, days: 3 })}$`) })).toBeTruthy();
+    expect(screen.queryByText(screen.t('cal.err.end'))).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: new RegExp(`^${screen.t('cal.field.startDate')}, `) }));
+    await fireEvent(screen.getByRole('adjustable', { name: screen.t('space.day') }), 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } });
+    await fireEvent.press(screen.getByRole('button', { name: screen.t('common.done') }));
+    await fireEvent.press(saveButton(screen));
+    await waitFor(() => expect(save).toHaveBeenCalled());
+    expect((save.mock.calls[0] as unknown[])[0]).toMatchObject({ date: '2026-11-24', endDate: '2026-11-26', time: '19:00', endTime: '11:00' });
+  });
+
+  it('V0-F19-AC-12 blocks an end date before the start, checks the end time again on one day, and sends a one-day event without an end date', async () => {
+    const save = jest.fn(async () => undefined);
+    const screen = await renderWithI18n(<EventEdit {...sheetProps} initial={eventFixture({ date: '2026-11-25', endDate: '2026-11-26', time: '19:00', endTime: '11:00' })} save={save} />);
+    const pickEnd = async (action: 'increment' | 'decrement') => {
+      await fireEvent.press(screen.getByRole('button', { name: new RegExp(`^${screen.t('cal.field.endDate')}, `) }));
+      await fireEvent(screen.getByRole('adjustable', { name: screen.t('space.day') }), 'accessibilityAction', { nativeEvent: { actionName: action } });
+      await fireEvent.press(screen.getByRole('button', { name: screen.t('common.done') }));
+    };
+    await pickEnd('decrement');
+    expect(screen.getByText(screen.t('cal.err.end'))).toBeTruthy();
+    expect(screen.queryByText(new RegExp(screen.t('cal.nights', { nights: 1, days: 2 })))).toBeNull();
+    expect(saveButton(screen).props.accessibilityState.disabled).toBe(true);
+    await pickEnd('decrement');
+    expect(screen.getByText(screen.t('cal.err.endDate'))).toBeTruthy();
+    expect(saveButton(screen).props.accessibilityState.disabled).toBe(true);
+    await pickEnd('increment');
+    await fireEvent.press(screen.getByRole('switch', { name: screen.t('cal.allDay') }));
+    expect(screen.queryByText(screen.t('cal.err.end'))).toBeNull();
+    await fireEvent.press(saveButton(screen));
+    await waitFor(() => expect(save).toHaveBeenCalled());
+    expect((save.mock.calls[0] as unknown[])[0]).toMatchObject({ date: '2026-11-25', endDate: null, time: null, endTime: null });
+  });
 });

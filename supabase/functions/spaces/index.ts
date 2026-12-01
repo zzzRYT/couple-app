@@ -52,12 +52,16 @@ function clockTime(value: unknown): string | null {
   return value;
 }
 function eventBody(body: Record<string, unknown>) {
+  const p_date = calendarDate(body.date);
+  // An app from before multi-day events sends no endDate; that is a one-day event.
+  const endDate = body.endDate === undefined || body.endDate === null ? p_date : calendarDate(body.endDate);
+  if (endDate < p_date) throw new AppError('INVALID_REQUEST');
   const p_time = clockTime(body.time), p_end_time = clockTime(body.endTime);
-  if (p_end_time !== null && (p_time === null || p_end_time <= p_time)) throw new AppError('INVALID_REQUEST');
+  if (p_end_time !== null && (p_time === null || (endDate === p_date && p_end_time <= p_time))) throw new AppError('INVALID_REQUEST');
   const alerts = p_time === null ? ['none', 'at', '1d'] : ['none', 'at', '5m', '15m', '30m', '1h', '1d'];
   if (!alerts.includes(body.alert as string)) throw new AppError('INVALID_REQUEST');
   if (body.ownerId !== null && (typeof body.ownerId !== 'string' || !UUID.test(body.ownerId))) throw new AppError('INVALID_REQUEST');
-  return { p_title: title(body.title), p_date: calendarDate(body.date), p_time, p_end_time, p_alert: body.alert, p_owner: body.ownerId };
+  return { p_title: title(body.title), p_date, p_end_date: endDate === p_date ? null : endDate, p_time, p_end_time, p_alert: body.alert, p_owner: body.ownerId };
 }
 function commentBody(value: unknown): string {
   if (typeof value !== 'string') throw new AppError('INVALID_REQUEST');
