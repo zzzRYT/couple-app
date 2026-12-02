@@ -1,27 +1,29 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { randomUUID } from 'expo-crypto';
-import { useTranslation } from 'react-i18next';
 import { FeedScreen } from './FeedScreen';
 import { canLoadMore, cursorAt, feedReducer, initialFeed, PAGE_SIZE, RELOAD_MAX } from '../../../entities/post';
-import { pickPhoto, type PickedPhoto } from '../model/upload';
+import { recentPlaces, type Draft } from '../model/compose';
+import { createSender } from '../model/send';
+import { pickPhotos } from '../model/upload';
+import { renderPhoto } from './PhotoScene';
 import { useProfiles } from '../../../entities/space';
 import { useSpace } from '../../../entities/space';
 import { useApp } from '../../../shared/api/AppContext';
 import type { FeedPost } from '../../../shared/api/client';
 import { ApiError } from '../../../shared/api/errors';
 import { serialQueue } from '../../../shared/lib/serialQueue';
-import { Screen, Skeleton } from '../../../shared/ui/components';
+import { FeedPageSkeleton } from './FeedSkeleton';
 
 /** Signed photo URLs last five minutes; a photo that fails after this long is taken as expired, not broken. */
 const URL_REFRESH_MS = 4 * 60 * 1000;
 export function FeedPage() {
-  const { client } = useApp(); const { state: space, spaceId } = useSpace(); const { t } = useTranslation(); const profiles = useProfiles();
+  const { client, supabase } = useApp(); const { state: space, spaceId } = useSpace(); const profiles = useProfiles();
   const [feed, dispatch] = useReducer(feedReducer, initialFeed);
   // The calendar opens the feed on one post by passing that post's time, and a new `visit` per tap so the same post opens again from the top; without them the feed starts at the newest. `postId` is the opened post, kept in the route so the tab layout can hide the tab bar for it.
   const { at, visit, postId } = useLocalSearchParams<{ at?: string; visit?: string; postId?: string }>();
   const latest = useRef(feed); latest.current = feed;
-  const run = useRef(0); const moreBusy = useRef(false); const loadedAt = useRef(0); const likes = useRef(serialQueue()).current; const postKey = useRef<{ uri: string; key: string } | null>(null);
+  const run = useRef(0); const moreBusy = useRef(false); const loadedAt = useRef(0); const likes = useRef(serialQueue()).current;
   const snapshot = space.snapshot;
   const [dated, setDated] = useState<FeedPost[]>([]); const [datedStatus, setDatedStatus] = useState<'loading' | 'ready' | 'error'>('loading'); const datedRun = useRef(0); const datedLoadedAt = useRef(0);
   // Until the answer arrives the person counts as not agreed: asking again is harmless, and agreeing twice records once.
@@ -72,14 +74,22 @@ export function FeedPage() {
     try { await client.deleteFeedPost(spaceId!, post.id); } catch (error) { if (!(error instanceof ApiError && error.code === 'NOT_FOUND')) throw error; }
     dispatch({ type: 'removed', id: post.id }); setDated((posts) => posts.filter((p) => p.id !== post.id));
   }, [client, spaceId]);
-  const post = useCallback(async (photo: PickedPhoto, caption: string, postDate: string) => {
-    // One key per picked photo, so trying again after a lost answer cannot post it twice.
-    if (postKey.current?.uri !== photo.uri) postKey.current = { uri: photo.uri, key: randomUUID() };
+  // Photos go straight to Storage with the tokens the feed hands out; a photo already stored by a try whose answer was lost counts as uploaded.
+  const send = useMemo(() => createSender({
+    render: renderPhoto, makeId: randomUUID,
+    start: (fields, count, key) => client.startFeedPost(spaceId!, fields, count, key),
+    upload: async (bucket, { path, token }, bytes) => {
+      const { error } = await supabase.storage.from(bucket).uploadToSignedUrl(path, token, bytes, { contentType: 'image/jpeg' });
+      if (error && !/exists|duplicate/i.test(error.message)) throw error;
+    },
+    finish: (id, key) => client.finishFeedPost(spaceId!, id, key),
+  }), [client, supabase, spaceId]);
+  const post = useCallback(async (draft: Draft) => {
     // The server refuses an upload without consent whatever this screen believed, so the next try asks again.
-    try { dispatch({ type: 'added', post: await client.createFeedPost(spaceId!, photo.base64, caption, postDate, postKey.current.key) }); }
+    try { dispatch({ type: 'added', post: await send(draft) }); }
     catch (error) { if (error instanceof ApiError && error.code === 'CONSENT_REQUIRED') setConsented(false); throw error; }
     void loadDated();
-  }, [client, spaceId, loadDated]);
+  }, [send, loadDated]);
   const editDate = useCallback(async (post: FeedPost, date: string) => {
     const updated = await client.updateFeedPostDate(spaceId!, post.id, date); dispatch({ type: 'updated', post: updated }); void loadDated();
   }, [client, spaceId, loadDated]);
@@ -91,9 +101,9 @@ export function FeedPage() {
   const commentCount = useCallback((id: string, delta: number) => { dispatch({ type: 'commented', id, delta }); setDated((posts) => posts.map((p) => p.id === id ? { ...p, commentCount: Math.max(0, p.commentCount + delta) } : p)); }, []);
   const me = profiles?.me.userId ?? '';
   const nameOf = useCallback((authorId: string | null) => (authorId === profiles?.me.userId ? profiles.me.name : profiles?.partner.name) ?? '', [profiles]);
-  if (!snapshot || !spaceId) return <Screen><Skeleton label={t('state.loading')} height={72} /></Screen>;
+  if (!snapshot || !spaceId) return <FeedPageSkeleton />;
   // Back leaves the opened post for where it was opened from: the calendar, or the feed's own tiles.
   return <FeedScreen key={`${at}:${visit}`} onBack={() => { if (at) router.navigate('/calendar'); else router.setParams({ postId: undefined }); }} postId={postId} onOpenPost={(id) => router.setParams({ postId: id ?? undefined })} state={feed} me={me} nameOf={nameOf} timeZone={snapshot.space.timeZone} offline={space.offline} syncedAt={space.lastSyncedAt}
     onRefresh={newest} onLatest={at ? newest : undefined} onMore={() => void more()} onLike={like} onDelete={remove} onPhotoError={refreshUrls}
-    dated={dated} datedStatus={datedStatus} onDatedRefresh={() => void loadDated()} onDatedPhotoError={refreshUrls} onEditDate={editDate} consented={consented} onConsent={consent} pick={pickPhoto} onPost={post} comments={comments} onCommentCount={commentCount} />;
+    dated={dated} datedStatus={datedStatus} onDatedRefresh={() => void loadDated()} onDatedPhotoError={refreshUrls} onEditDate={editDate} consented={consented} onConsent={consent} pick={pickPhotos} onPost={post} places={recentPlaces(dated)} comments={comments} onCommentCount={commentCount} />;
 }

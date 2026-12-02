@@ -244,17 +244,47 @@ exports[`renders each shared primitive and names its actions 1`] = `
     </Text>
   </View>
   <View
+    accessibilityElementsHidden={false}
     accessibilityLabel="Loading"
+    accessibilityLiveRegion="polite"
+    accessibilityRole="progressbar"
     accessible={true}
+    importantForAccessibility="yes"
     style={
-      {
-        "backgroundColor": "#F3E0C4",
-        "borderRadius": 16,
-        "height": 44,
-        "width": undefined,
-      }
+      [
+        undefined,
+        false,
+      ]
     }
-  />
+  >
+    <View
+      accessibilityElementsHidden={true}
+      importantForAccessibility="no-hide-descendants"
+      pointerEvents="none"
+      style={
+        {
+          "gap": undefined,
+        }
+      }
+    >
+      <View
+        style={
+          [
+            {
+              "backgroundColor": "#F3E0C4",
+              "borderRadius": 16,
+              "height": 16,
+              "width": undefined,
+            },
+            undefined,
+            {
+              "opacity": 1,
+            },
+          ]
+        }
+      />
+    </View>
+  </View>
   <Modal
     animationType="fade"
     onRequestClose={[Function]}

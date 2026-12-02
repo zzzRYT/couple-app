@@ -3,8 +3,9 @@ import { useTranslation } from 'react-i18next';
 import type { FeedPost } from '../../../shared/api/client';
 import { tokens } from '../../../shared/theme/tokens';
 import { useAppColor } from '../../../shared/theme/useAppColor';
-import { AppText, Banner, Button, GUTTER, Skeleton } from '../../../shared/ui/components';
+import { AppText, Banner, Button, GUTTER } from '../../../shared/ui/components';
 import { TILE_GAP, tileGrid } from '../model/tileGrid';
+import { TilesSkeleton } from './FeedSkeleton';
 import { formattedDate } from '../../../shared/lib/dateFormat';
 
 export function DateTiles({ posts, status, date, onDate, onPost, onRefresh, onPhotoError }: {
@@ -15,7 +16,7 @@ export function DateTiles({ posts, status, date, onDate, onPost, onRefresh, onPh
   const { size } = tileGrid(useWindowDimensions().width); const bleed = { marginHorizontal: -GUTTER }; const onPhoto = tokens.color.app.dark.normal.text;
   const groups = new Map<string, FeedPost[]>();
   for (const post of posts) groups.set(post.postDate, [...(groups.get(post.postDate) ?? []), post]);
-  if (status === 'loading') return <Skeleton label={t('state.loading')} height={180} />;
+  if (status === 'loading') return <View style={bleed}><TilesSkeleton /></View>;
   if (status === 'error') return <Banner kind="danger" text={t('feed.error.title')} body={t('state.error.body')} action={{ label: t('common.retry'), onPress: onRefresh }} />;
   const chosen = date ? groups.get(date) ?? [] : [];
   return <ScrollView style={bleed} contentContainerStyle={{ paddingBottom: 110, gap: tokens.spacing[3] }}>

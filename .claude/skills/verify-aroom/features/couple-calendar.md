@@ -4,9 +4,9 @@ Both partners keep one shared calendar in the 달력 tab. Each event is 함께, 
 
 ## Sub-features
 
-- `calendar-month` shows the month, today filled, the selected day outlined, and under each day the owners' faces (함께 = heart in the together color, 나 = my initial in primary, partner = their initial in info); 모두 · 함께 · 나 · partner chips filter by owner.
+- `calendar-month` shows the month, today filled, the selected day outlined, and under each day the owners' faces (함께 = heart in the together color, 나 = my initial in primary, partner = their initial in info); 모두 · 함께 · 나 · partner chips filter by owner. A multi-day event is a bar in its owner's color under each week it covers, wrapping into the next week and month; its day rows read "12/24(목) 오후 7:00 – 12/26(토) 오전 11:00 · 2박 3일".
 - `calendar-day` lists the selected day's events, all-day first, each led by the owner's face and owner chip, with "<time> · 하루님이 추가" (and "· 내가 수정" when the other partner edited it); a day with none shows "이날은 일정이 없어요".
-- `calendar-edit` opens "새 일정" or "일정 편집": title, "누구 일정이에요?" (함께 · 나 · partner, 함께 by default), 종일, 날짜, 시작, 종료 (optional), 알림; editing opens with a writer card ("하루님이 추가한 일정 · <date>", "마지막 수정: 나 · <date>") and ends with "이 일정 삭제".
+- `calendar-edit` opens "새 일정" or "일정 편집": title, "누구 일정이에요?" (함께 · 나 · partner, 함께 by default), 종일, 시작일, 종료일 (a later day adds "N박 N+1일"), 시작, 종료 (optional), 알림; editing opens with a writer card ("하루님이 추가한 일정 · <date>", "마지막 수정: 나 · <date>") and ends with "이 일정 삭제".
 - `calendar-comment` lists an event's comments at the bottom of its sheet ("댓글 N", each with the writer's face, name and time), sends one from "댓글 남기기", and deletes only my own after "댓글을 삭제할까요?"; a day row with comments adds "· 댓글 N".
 - `calendar-alert` schedules a local notification for an event with an alert, on every partner device that has loaded it and allowed notifications.
 

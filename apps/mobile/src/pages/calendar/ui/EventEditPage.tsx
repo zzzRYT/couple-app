@@ -7,11 +7,13 @@ import { profilesOf } from '../../../entities/space';
 import { useApp } from '../../../shared/api/AppContext';
 import { todayIn } from '../../../shared/lib/calendarDate';
 import { useNow } from '../../../shared/lib/useNow';
+import { FormSkeleton } from '../../../shared/ui/FormSkeleton';
 export function EventEditPage() {
   const { id, date } = useLocalSearchParams<{ id?: string; date?: string }>(); const { t } = useTranslation(); const { state, refresh } = useSpace(); const { client } = useApp(); const now = useNow();
   const snapshot = state.snapshot; const initial = useRef(snapshot?.events.find((item) => item.id === id));
   useEffect(() => { if (snapshot && id && !initial.current) router.back(); }, [snapshot, id]);
-  if (!snapshot || (id && !initial.current)) return null;
+  if (!snapshot) return <FormSkeleton />;
+  if (id && !initial.current) return null;
   const profiles = profilesOf(snapshot, t);
   const spaceId = snapshot.space.spaceId;
   return <EventEdit initial={initial.current} date={date ?? todayIn(now, snapshot.space.timeZone)} me={snapshot.me.userId} meName={profiles.me.name || t('cal.by.me')} partner={profiles.partner.userId ? profiles.partner.name : null} partnerId={profiles.partner.userId} timeZone={snapshot.space.timeZone} offline={state.offline}

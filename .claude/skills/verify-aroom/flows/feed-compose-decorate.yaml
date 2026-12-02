@@ -1,0 +1,25 @@
+appId: com.jinjinstar.aroom.dev
+---
+# Continues on the composer's photo step: a sticker and a line of text on the first photo, the text dragged below the sticker.
+- tapOn: "스티커"
+- tapOn: "스티커 1"
+- extendedWaitUntil:
+    visible: "크게"
+    timeout: 10000
+- tapOn: "크게"
+- tapOn: "선택 해제"
+- tapOn: "글자"
+- tapOn: "사진에 넣을 글"
+- inputText: "우리 첫 여행"
+# The sheet takes the first tap after typing for itself, so a tap on its title goes first; only the sheet is visible to Maestro.
+- tapOn: "글자"
+- tapOn: "사진에 넣기"
+- extendedWaitUntil:
+    visible: "작게"
+    timeout: 10000
+# The text was added last, so it is on top at the frame's center and the drag moves it.
+- swipe:
+    start: 50%, 40%
+    end: 50%, 58%
+    duration: 1500
+- tapOn: "선택 해제"
