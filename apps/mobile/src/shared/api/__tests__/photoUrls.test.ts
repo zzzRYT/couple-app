@@ -37,3 +37,16 @@ it('keeps the URLs on the device, so the next launch reuses them too, and forget
   const fresh = post('p1', 7 * HOUR, 'after-clear');
   expect((await photoUrls.reusePhotoUrls([fresh], HOUR))[0]).toEqual(fresh);
 });
+
+it('every photo of a several-photo post keeps its first URL too, with its size as the server sent it', async () => {
+  (FileSystem.readAsStringAsync as jest.Mock).mockRejectedValue(new Error('no file'));
+  const withPhotos = (nonce: string, exp: number) => ({ ...post('p1', exp, nonce), photos: ['p1.jpg', 'p1-1.jpg'].map((path) => ({ url: signed(path, exp, nonce), width: 1080, height: 1350 })) });
+  const first = await photoUrls.reusePhotoUrls([withPhotos('first', 6 * HOUR)], 0);
+  expect((await photoUrls.reusePhotoUrls([withPhotos('second', 7 * HOUR)], HOUR))[0]).toEqual(first[0]);
+  // A post kept before it had a photo list takes the new URLs.
+  launch();
+  const kept = await photoUrls.reusePhotoUrls([post('p1', 6 * HOUR, 'old')], 0);
+  const listed = withPhotos('listed', 7 * HOUR);
+  expect((await photoUrls.reusePhotoUrls([listed], HOUR))[0]).toEqual(listed);
+  expect(kept[0]!.photoUrl).not.toBe(listed.photoUrl);
+});

@@ -1,5 +1,5 @@
 import type { FeedPost } from '../../../shared/api/client';
-import { aspectOf, canSend, cropRect, draftReducer, fieldsOf, newDraft, outputSize, overlayAt, recentPlaces, tagsOf, validDate, MAX_PHOTOS, type Draft, type DraftPhoto, type Overlay } from '../model/compose';
+import { aspectOf, canSend, cropRect, draftReducer, fieldsOf, newDraft, outputSize, overlayAt, thumbWidth, recentPlaces, tagsOf, validDate, MAX_PHOTOS, type Draft, type DraftPhoto, type Overlay } from '../model/compose';
 
 const photo = (id: string, overrides: Partial<DraftPhoto> = {}): DraftPhoto => ({ id, uri: `file:///${id}.jpg`, width: 1440, height: 1920, takenDate: null, offset: { x: 0.5, y: 0.5 }, overlays: [], ...overrides });
 const withPhotos = (...photos: DraftPhoto[]) => draftReducer(newDraft('2026-12-01'), { type: 'added', photos });
@@ -41,6 +41,9 @@ it('V0-F20-AC-09 V0-F20-AC-14 crops every photo to the post ratio where the phot
   expect(cropRect(photo('l', { width: 1920, height: 1440, offset: { x: 1, y: 0.5 } }), 0.8)).toEqual({ x: 768, y: 0, width: 1152, height: 1440 });
   expect(outputSize({ x: 0, y: 0, width: 1440, height: 1800 })).toEqual({ width: 1080, height: 1350 });
   expect(outputSize({ x: 0, y: 0, width: 800, height: 1000 })).toEqual({ width: 800, height: 1000 });
+  expect(outputSize({ x: 0, y: 0, width: 1440, height: 1800 }, 360)).toEqual({ width: 360, height: 450 });
+  // The small copy keeps 440px on its short side, so a wide photo is drawn wider.
+  expect([thumbWidth(0.8), thumbWidth(1), thumbWidth(1.91)]).toEqual([440, 440, 840]);
 });
 
 it('V0-F20-AC-14 sliding the photo moves the crop only along the cut side and stays inside the photo', () => {

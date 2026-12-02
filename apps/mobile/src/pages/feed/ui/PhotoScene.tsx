@@ -39,11 +39,11 @@ export function PhotoScene({ image, photo, aspect, width, height, stickers }: { 
     })}
   </Group>;
 }
-/** The upload JPEG of one photo: the same scene drawn offscreen at the upload size. */
-export async function renderPhoto(photo: DraftPhoto, aspect: number): Promise<Uint8Array> {
+/** The upload JPEG of one photo: the same scene drawn offscreen at the upload size, or narrower for the small copy. */
+export async function renderPhoto(photo: DraftPhoto, aspect: number, maxWidth?: number): Promise<Uint8Array> {
   const [image, stickers] = await Promise.all([loadImage(photo.uri), loadStickers()]);
   if (!image) throw new Error('COVER_INVALID_IMAGE');
-  const size = outputSize(cropRect(photo, aspect));
+  const size = outputSize(cropRect(photo, aspect), maxWidth);
   const drawn = await drawAsImage(<PhotoScene image={image} photo={photo} aspect={aspect} stickers={stickers} {...size} />, size);
   if (!drawn) throw new Error('COVER_INVALID_IMAGE');
   return drawn.encodeToBytes(ImageFormat.JPEG, 85);

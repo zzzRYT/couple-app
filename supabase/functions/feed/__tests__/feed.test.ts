@@ -10,10 +10,14 @@ const user = '00000000-0000-4000-8000-000000000081';
 const postId = '20000000-0000-4000-8000-000000000081';
 const path = `${space}/feed/${postId}.jpg`;
 const extra = (n: number) => `${space}/feed/${postId}-${n}.jpg`;
+const thumb = (photo: string) => photo.replace(/\.jpg$/, '.thumb.jpg');
+const withThumbs = (paths: string[]) => paths.flatMap((item) => [item, thumb(item)]);
 const row = (id: string, createdAt: string, photos: { path: string; width: number; height: number }[] = []) => ({ id, createdAt, postDate: '2026-11-29', path: `${space}/feed/${id}.jpg`, width: 1080, height: 1350, photos, caption: '', likeCount: 0 });
 
 function setup(fail: { upload?: boolean; finish?: boolean; remove?: boolean; consent?: boolean; pending?: boolean } = {}, rows = [row(postId, '2026-11-29T00:00:00+00:00')], objects = new Map<string, Uint8Array | null>(), process = (bytes: Uint8Array) => ({ bytes, width: 1080, height: 1350 })) {
   const calls: { name: string; args: Record<string, unknown> }[] = [];
+  // The database knows the photos, not their small copies.
+  const photoPaths = () => [...objects.keys()].filter((item) => !item.endsWith('.thumb.jpg'));
   const stored = new Map<string, unknown>();
   const idempotency: IdempotencyStore = { async get(key) { return stored.get(key); }, async put(key, value) { stored.set(key, value); } };
   const deps: Deps = {
@@ -24,8 +28,8 @@ function setup(fail: { upload?: boolean; finish?: boolean; remove?: boolean; con
       if ((name === 'create_feed_post_dated' || name === 'create_feed_post') && fail.consent) throw new AppError('CONSENT_REQUIRED');
       if (name === 'create_feed_post_dated' || name === 'create_feed_post') return { id: postId, path } as T;
       if (name === 'create_feed_post_photos') return { id: postId, paths: [path, ...Array.from({ length: Number(args.p_count) - 1 }, (_, index) => extra(index + 1))] } as T;
-      if (name === 'pending_feed_post_photos') { if (fail.pending) throw new AppError('NOT_FOUND'); return [...objects.keys()] as T; }
-      if (name === 'feed_post_photo_paths') return (objects.size ? [...objects.keys()] : [path]) as T;
+      if (name === 'pending_feed_post_photos') { if (fail.pending) throw new AppError('NOT_FOUND'); return photoPaths() as T; }
+      if (name === 'feed_post_photo_paths') return (photoPaths().length ? photoPaths() : [path]) as T;
       if (name === 'finish_feed_post_photos') return rows[0] as T;
       if (name === 'finish_feed_post') { if (fail.finish) throw new Error('DB_ERROR'); return rows[0] as T; }
       if (name === 'list_feed_posts' || name === 'list_feed_posts_dated') return rows as T;
@@ -43,7 +47,7 @@ function setup(fail: { upload?: boolean; finish?: boolean; remove?: boolean; con
     async upload(target: string, bytes: Uint8Array) { if (fail.upload) throw new Error('STORAGE_ERROR'); uploads.push(target); objects.set(target, bytes); },
     async download(target: string) { const bytes = objects.get(target); if (!bytes) throw new Error('STORAGE_ERROR'); return bytes; },
     async signedUploads(paths: string[]) { return paths.map((item) => ({ path: item, token: `token-${item.slice(-6)}` })); },
-    async signedUrls(paths: string[]) { return paths.map((item) => `https://storage.example/${item}?token=short`); },
+    async signedUrls(paths: string[]) { return paths.map((item) => item.endsWith('.thumb.jpg') && !objects.get(item) ? null : `https://storage.example/${item}?token=short`); },
     async remove(paths: string[]) { if (fail.remove) throw new Error('STORAGE_ERROR'); removals.push(paths); },
   };
   const handler = feedHandler(deps, storage, process);
@@ -61,6 +65,8 @@ Deno.test('V0-F20-AC-02 a post creates its row, stores the re-encoded photo, the
   const post = await response.json();
   assertEquals(post.photoUrl, `https://storage.example/${path}?token=short`);
   assertEquals(post.photos, [{ url: post.photoUrl, width: 1080, height: 1350 }]);
+  // The older app's single-photo post has no small copy, so lists show the photo.
+  assertEquals(post.thumbUrl, post.photoUrl);
   assertEquals('path' in post, false);
   assertEquals(names(), ['create_feed_post_dated', 'finish_feed_post']);
   assertEquals(calls[0]!.args.p_caption, '바다');
@@ -74,7 +80,7 @@ Deno.test('V0-F20-AC-08 a failed upload or a failed finish removes the object an
   assertEquals(upload.names(), ['create_feed_post_dated', 'feed_post_photo_paths', 'finish_feed_photo_removal']);
   const finish = setup({ finish: true });
   assertEquals((await finish.handler(request('', 'POST', { caption: '', image, postDate: '2026-11-29' }))).status, 503);
-  assertEquals(finish.removals, [[path]]);
+  assertEquals(finish.removals, [withThumbs([path])]);
   assertEquals(finish.names(), ['create_feed_post_dated', 'finish_feed_post', 'feed_post_photo_paths', 'finish_feed_photo_removal']);
 });
 
@@ -93,7 +99,7 @@ Deno.test('V0-F20-AC-09 a bad photo or caption is refused before any row or obje
 Deno.test('V0-F20-AC-08 deleting a post hides it first, then removes the object, then the row; a storage failure leaves it queued', async () => {
   const ok = setup();
   assertEquals((await ok.handler(request(`/${postId}`, 'DELETE'))).status, 204);
-  assertEquals(ok.removals, [[path]]);
+  assertEquals(ok.removals, [withThumbs([path])]);
   assertEquals(ok.names(), ['delete_feed_post', 'feed_post_photo_paths', 'finish_feed_photo_removal']);
   const failing = setup({ remove: true });
   assertEquals((await failing.handler(request(`/${postId}`, 'DELETE'))).status, 204);
@@ -176,15 +182,17 @@ Deno.test('V0-F20-AC-14 a post of several photos returns an upload token per pho
   const { handler, calls, names } = setup({}, [row(postId, '2026-11-29T00:00:00+00:00', [{ path: extra(1), width: 1080, height: 1080 }, { path: extra(2), width: 1080, height: 1350 }])], objects);
   const started = await handler(request('', 'POST', { caption: ' 여행 #바다 ', postDate: '2026-11-29', photoCount: 3, tags: ['바다', 'trip_2026'], place: ' 제주 ', weather: 'sunny', mood: 'love' }));
   assertEquals(started.status, 201);
-  assertEquals(await started.json(), { id: postId, bucket: 'home-cover', uploads: [path, extra(1), extra(2)].map((item) => ({ path: item, token: `token-${item.slice(-6)}` })) });
+  assertEquals(await started.json(), { id: postId, bucket: 'home-cover', uploads: [path, extra(1), extra(2)].map((item) => ({ path: item, token: `token-${item.slice(-6)}` })), thumb: { path: thumb(path), token: `token-${thumb(path).slice(-6)}` } });
   assertEquals(calls[0]!.args, { actor: user, target: space, p_caption: '여행 #바다', p_date: '2026-11-29', p_count: 3, p_tags: ['바다', 'trip_2026'], p_place: '제주', p_weather: 'sunny', p_mood: 'love' });
   // The app's uploads land in Storage without passing through this function.
   for (const [index, item] of [path, extra(1), extra(2)].entries()) objects.set(item, jpeg(10 + index));
+  objects.set(thumb(path), jpeg(3));
   const ready = await handler(request(`/${postId}/ready`, 'POST', {}));
   assertEquals(ready.status, 200);
   const post = await ready.json();
   assertEquals(post.photos.map((photo: { url: string }) => photo.url), [path, extra(1), extra(2)].map((item) => `https://storage.example/${item}?token=short`));
   assertEquals(post.photoUrl, post.photos[0].url);
+  assertEquals(post.thumbUrl, `https://storage.example/${thumb(path)}?token=short`);
   assertEquals(names(), ['create_feed_post_photos', 'pending_feed_post_photos', 'finish_feed_post_photos']);
   assertEquals(calls[2]!.args.p_photos, [10, 11, 12].map((bytes) => ({ bytes, width: 1080, height: 1350 })));
 });
@@ -207,7 +215,19 @@ Deno.test('V0-F20-AC-14 a missing, oversized or broken photo ends the post: ever
     const { handler, names, removals } = setup({}, undefined, objects, process);
     assertEquals((await (await handler(request(`/${postId}/ready`, 'POST', {}))).json()).error.code, code);
     assertEquals(names(), ['pending_feed_post_photos', 'feed_post_photo_paths', 'finish_feed_photo_removal']);
-    assertEquals(removals, [[path, extra(1)]]);
+    // The missing small copy goes first, then every object of the post.
+    assertEquals(removals, [[thumb(path)], withThumbs([path, extra(1)])]);
+  }
+});
+
+Deno.test('V0-F20-AC-14 a small copy that is too large or not a JPEG is removed, and the post still finishes with its photo in its place', async () => {
+  const brokenThumb = (input: Uint8Array) => { if (input.byteLength === 5) throw new Error('PHOTO_INVALID_IMAGE'); return { bytes: input, width: 1080, height: 1350 }; };
+  for (const [small, process] of [[jpeg(2 * 1024 * 1024 + 1), undefined], [jpeg(5), brokenThumb]] as const) {
+    const objects = new Map([[path, jpeg()], [thumb(path), small]]);
+    const { handler, names, removals } = setup({}, undefined, objects, process);
+    const response = await handler(request(`/${postId}/ready`, 'POST', {}));
+    assertEquals(response.status, 200);
+    assertEquals([names(), removals], [['pending_feed_post_photos', 'finish_feed_post_photos'], [[thumb(path)]]]);
   }
 });
 
@@ -232,8 +252,9 @@ Deno.test('V0-F20-AC-15 tags, place, weather and mood are optional and checked b
 
 Deno.test('V0-F20-AC-14 the feed signs every photo of every post and keeps the first one as photoUrl for older apps', async () => {
   const rows = [row(postId, '2026-11-29T00:00:00+00:00', [{ path: extra(1), width: 800, height: 1000 }]), row('20000000-0000-4000-8000-000000000082', '2026-11-28T00:00:00+00:00')];
-  const { handler } = setup({}, rows);
+  const { handler } = setup({}, rows, new Map([[thumb(path), jpeg()]]));
   const page = await (await handler(request('?limit=10'))).json();
+  assertEquals(page.posts.map((post: { thumbUrl: string }) => post.thumbUrl), [`https://storage.example/${thumb(path)}?token=short`, page.posts[1].photoUrl]);
   assertEquals(page.posts.map((post: { photoUrl: string; photos: unknown[] }) => [post.photoUrl, post.photos]), [
     [`https://storage.example/${path}?token=short`, [{ url: `https://storage.example/${path}?token=short`, width: 1080, height: 1350 }, { url: `https://storage.example/${extra(1)}?token=short`, width: 800, height: 1000 }]],
     [`https://storage.example/${space}/feed/20000000-0000-4000-8000-000000000082.jpg?token=short`, [{ url: `https://storage.example/${space}/feed/20000000-0000-4000-8000-000000000082.jpg?token=short`, width: 1080, height: 1350 }]],

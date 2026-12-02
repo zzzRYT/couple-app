@@ -95,9 +95,13 @@ export function cropRect(photo: Pick<DraftPhoto, 'width' | 'height' | 'offset'>,
   const width = Math.min(photo.width, Math.round(photo.height * aspect)), height = Math.min(photo.height, Math.round(photo.width / aspect));
   return { x: Math.round((photo.width - width) * photo.offset.x), y: Math.round((photo.height - height) * photo.offset.y), width, height };
 }
-/** The uploaded size: the crop shrunk to the upload width, never enlarged. */
-export function outputSize(crop: Rect): { width: number; height: number } {
-  const width = Math.min(UPLOAD_WIDTH, crop.width);
+/** Date tiles are square and at most 146pt (three across on a Pro Max): a copy 440px on its short side stays sharp there at 3x. */
+const THUMB_SIDE = 440;
+/** The small copy's width: its short side is THUMB_SIDE, never more than the upload. */
+export const thumbWidth = (aspect: number) => Math.min(UPLOAD_WIDTH, Math.round(THUMB_SIDE * Math.max(1, aspect)));
+/** The uploaded size: the crop shrunk to `maxWidth`, never enlarged. */
+export function outputSize(crop: Rect, maxWidth = UPLOAD_WIDTH): { width: number; height: number } {
+  const width = Math.min(maxWidth, crop.width);
   return { width, height: Math.round(width * crop.height / crop.width) };
 }
 /** A sticker's side and a text's font size grow with the frame, so the preview and the upload agree. */

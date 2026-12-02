@@ -52,6 +52,6 @@ Deno.test('V0-F20-AC-08 V0-F20-AC-14 the feed sweep removes every photo of a due
   const removed: string[][] = [];
   const storage: SpaceStorage = { async removeSpaceObjects() {}, async removeObjects(paths: string[]) { if (paths[0]!.includes('post-2')) throw new Error('storage failure'); removed.push(paths); } };
   assertEquals(await sweepFeedPhotos(db, storage, new Date('2026-11-29T00:00:00Z')), 1);
-  assertEquals(removed, [['space-1/feed/post-1.jpg', 'space-1/feed/post-1-1.jpg']]);
+  assertEquals(removed, [['space-1/feed/post-1.jpg', 'space-1/feed/post-1.thumb.jpg', 'space-1/feed/post-1-1.jpg', 'space-1/feed/post-1-1.thumb.jpg']]);
   assertEquals(calls, ['due_feed_photo_removals', 'finish_feed_photo_removal:post-1']);
 });

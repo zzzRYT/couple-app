@@ -1,7 +1,7 @@
 import * as FileSystem from 'expo-file-system/legacy';
 
-type Urls = { photoUrl: string; thumbUrl?: string };
-type Kept = Urls & { until: number };
+type Urls = { photoUrl: string; thumbUrl?: string; photos?: { url: string }[] };
+type Kept = { photoUrl: string; thumbUrl?: string; photos?: string[]; until: number };
 /** A URL handed out again must still have this long to live, so a photo never starts loading just before it expires. */
 const MARGIN_MS = 60_000;
 const file = () => `${FileSystem.documentDirectory}feed-photo-urls.json`;
@@ -30,9 +30,13 @@ export async function reusePhotoUrls<T extends Urls & { id: string }>(posts: T[]
   let changed = false;
   const result = posts.map((post) => {
     const before = kept.get(post.id);
-    if (before && before.until - MARGIN_MS > now) return { ...post, photoUrl: before.photoUrl, thumbUrl: before.thumbUrl };
-    const until = Math.min(signedUntil(post.photoUrl) ?? 0, post.thumbUrl ? signedUntil(post.thumbUrl) ?? 0 : Infinity);
-    if (until - MARGIN_MS > now) { kept.set(post.id, { photoUrl: post.photoUrl, thumbUrl: post.thumbUrl, until }); changed = true; }
+    // A post's photos never change; one kept before several-photo posts has no list and is replaced.
+    if (before && before.until - MARGIN_MS > now && before.photos?.length === post.photos?.length) {
+      return { ...post, photoUrl: before.photoUrl, thumbUrl: before.thumbUrl, ...(post.photos && { photos: post.photos.map((photo, index) => ({ ...photo, url: before.photos![index]! })) }) };
+    }
+    const urls = [post.photoUrl, ...(post.thumbUrl ? [post.thumbUrl] : []), ...(post.photos ?? []).map((photo) => photo.url)];
+    const until = Math.min(...urls.map((url) => signedUntil(url) ?? 0));
+    if (until - MARGIN_MS > now) { kept.set(post.id, { photoUrl: post.photoUrl, thumbUrl: post.thumbUrl, photos: post.photos?.map((photo) => photo.url), until }); changed = true; }
     return post;
   });
   if (changed) {

@@ -3,7 +3,7 @@ import { AppError, toResponse } from '../_shared/errors.ts';
 import { createHandler, defaultDeps, json, route, uuidParam, type Deps } from '../_shared/http.ts';
 import { stripJpegMetadata } from '../_shared/image.ts';
 import { serviceClient } from '../_shared/db.ts';
-import { HOME_COVER_BUCKET } from '../_shared/spaceStorage.ts';
+import { feedThumbPath, HOME_COVER_BUCKET } from '../_shared/spaceStorage.ts';
 import { pageLimit, pageOf, parseCursor } from './page.ts';
 
 // shortcut: feed photos share the home-cover bucket under <spaceId>/feed/, so the existing space purge and account deletion remove them; give the feed its own bucket when its limits or lifecycle differ.
@@ -17,7 +17,8 @@ const PLACE_MAX = 40;
 const WEATHER = ['sunny', 'cloudy', 'rainy', 'snowy', 'windy'];
 const MOODS = ['happy', 'love', 'calm', 'excited', 'tired', 'sad'];
 const MAX_BODY_BYTES = Math.ceil(MAX_PHOTO_BYTES / 3) * 4 + 4096;
-const SIGNED_TTL_SECONDS = 5 * 60;
+// The app keeps the URLs a post first came with for as long as they are valid, so its image cache hits; profile photos last as long.
+const SIGNED_TTL_SECONDS = 6 * 60 * 60;
 const CAPTION_MAX = 300;
 const COMMENT_MAX = 200;
 
@@ -33,7 +34,8 @@ export type FeedStorage = {
   download(path: string): Promise<Uint8Array>;
   /** One single-use token per path, for an upload that skips this function. */
   signedUploads(paths: string[]): Promise<{ path: string; token: string }[]>;
-  signedUrls(paths: string[], seconds: number): Promise<string[]>;
+  /** One URL per path, in order; null for a path with no object. */
+  signedUrls(paths: string[], seconds: number): Promise<(string | null)[]>;
   remove(paths: string[]): Promise<void>;
 };
 type Photo = { path: string; width: number; height: number };
@@ -52,9 +54,8 @@ function storageFor(client: SupabaseClient): FeedStorage {
     async signedUrls(paths, seconds) {
       if (!paths.length) return [];
       const { data, error } = await bucket.createSignedUrls(paths, seconds);
-      const urls = (data ?? []).flatMap((item) => item.signedUrl ? [item.signedUrl] : []);
-      if (error || urls.length !== paths.length) throw new Error('STORAGE_ERROR');
-      return urls;
+      if (error || data?.length !== paths.length) throw new Error('STORAGE_ERROR');
+      return data.map((item) => item.signedUrl || null);
     },
     async remove(paths) { const { error } = await bucket.remove(paths); if (error) throw new Error('STORAGE_ERROR'); },
   };
@@ -86,20 +87,29 @@ function photoBytes(value: unknown): Uint8Array {
 }
 
 export function feedHandler(deps: Deps, storage: FeedStorage, processImage = stripJpegMetadata) {
-  /** The app never sees object paths: each photo leaves with a short-lived signed URL instead. `photoUrl` and the size stay the first photo's for older apps. */
+  /**
+   * The app never sees object paths: each photo leaves with a signed URL instead, and the first one's small copy as `thumbUrl`.
+   * `photoUrl` and the size stay the first photo's for older apps.
+   */
   async function withUrls(rows: PostRow[]) {
     const all = rows.map((row) => [{ path: row.path, width: row.width, height: row.height }, ...(row.photos ?? [])]);
-    const urls = await storage.signedUrls(all.flat().map((photo) => photo.path), SIGNED_TTL_SECONDS);
+    const urls = await storage.signedUrls([...all.flat().map((photo) => photo.path), ...rows.map((row) => feedThumbPath(row.path))], SIGNED_TTL_SECONDS);
+    const thumbs = urls.splice(urls.length - rows.length);
     let next = 0;
     return rows.map(({ path: _path, photos: _photos, ...post }, index) => {
-      const photos = all[index]!.map(({ width, height }) => ({ url: urls[next++]!, width, height }));
-      return { ...post, photoUrl: photos[0]!.url, photos };
+      const photos = all[index]!.map(({ width, height }) => {
+        const url = urls[next++];
+        if (!url) throw new Error('STORAGE_ERROR');
+        return { url, width, height };
+      });
+      // A post from before thumbnails (or whose copy never arrived) has none; its first photo stands in.
+      return { ...post, photoUrl: photos[0]!.url, thumbUrl: thumbs[index] ?? photos[0]!.url, photos };
     });
   }
-  /** Objects first, then the row; a failure leaves the row queued for the lifecycle sweep. */
+  /** Objects first, then the row; a failure leaves the row queued for the lifecycle sweep. Only the first photo has a small copy, but removing one that is missing does nothing. */
   async function removePhotos(postId: string) {
     try {
-      await storage.remove(await deps.db.rpc<string[]>('feed_post_photo_paths', { p_id: postId }));
+      await storage.remove((await deps.db.rpc<string[]>('feed_post_photo_paths', { p_id: postId })).flatMap((path) => [path, feedThumbPath(path)]));
       await deps.db.rpc('finish_feed_photo_removal', { p_id: postId });
     } catch { /* stays queued for the sweep */ }
   }
@@ -148,7 +158,11 @@ export function feedHandler(deps: Deps, storage: FeedStorage, processImage = str
         const p_count = body.photoCount;
         if (!Number.isInteger(p_count) || (p_count as number) < 1 || (p_count as number) > MAX_PHOTOS) throw new AppError('INVALID_REQUEST');
         const post = await deps.db.rpc<{ id: string; paths: string[] }>('create_feed_post_photos', { actor: userId, target, p_caption, p_date: date(body.postDate), p_count, ...postFields(body) });
-        try { return json({ id: post.id, bucket: BUCKET, uploads: await storage.signedUploads(post.paths) }, 201); }
+        // One more token for the first photo's small copy, which the app draws itself for tiles and rows.
+        try {
+          const uploads = await storage.signedUploads([...post.paths, feedThumbPath(post.paths[0]!)]);
+          return json({ id: post.id, bucket: BUCKET, uploads: uploads.slice(0, -1), thumb: uploads.at(-1) }, 201);
+        }
         catch (error) { await removePhotos(post.id); throw error; }
       }
       const p_date = body.postDate === undefined ? null : date(body.postDate);
@@ -171,9 +185,13 @@ export function feedHandler(deps: Deps, storage: FeedStorage, processImage = str
       const target = uuidParam(params.spaceId);
       const postId = uuidParam(params.postId);
       const paths = await deps.db.rpc<string[]>('pending_feed_post_photos', { actor: userId, target, p_id: postId });
+      // The small copy is optional: one that is missing (an older app) or not a clean JPEG goes, and lists show the photo instead.
+      const thumb = feedThumbPath(paths[0]!);
+      const thumbChecked = cleanPhoto(thumb).then(() => undefined, () => storage.remove([thumb]).catch(() => undefined));
       let photos;
       // A missing, oversized or non-JPEG photo ends the post: its objects and row go, and the app starts again.
-      try { photos = await Promise.all(paths.map(cleanPhoto)); } catch (error) { await removePhotos(postId); throw error; }
+      try { photos = await Promise.all(paths.map(cleanPhoto)); } catch (error) { await thumbChecked; await removePhotos(postId); throw error; }
+      await thumbChecked;
       // A failed finish leaves the post pending, hidden, for the lifecycle sweep.
       const row = await deps.db.rpc<PostRow>('finish_feed_post_photos', { actor: userId, target, p_id: postId, p_photos: photos });
       return (await withUrls([row]))[0];
