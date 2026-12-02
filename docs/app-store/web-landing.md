@@ -24,7 +24,7 @@ OG 이미지(`site/og-aroom.png`, 세 언어 공용)는 `Our Room ↓ Aroom` 아
 - `meta description`, `og:description`, `twitter:description`: 네 말을 모두 담은 한두 문장 소개
 - 제목: 히어로 알약, 기능 구역 h2(커플 기록), 기능 h3(커플 디데이 · 커플 캘린더 · 커플 피드)
 - 이미지 alt: 홈 · 달력 · 피드 화면 설명 앞에 커플 디데이 · 커플 캘린더 · 커플 피드
-- 구조화 데이터: 한 `ld+json`에 `MobileApplication`(이름, 무료 Offer, App Store 링크, iOS)과 기존 `FAQPage`를 함께 둬요
+- 구조화 데이터: 기존 `FAQPage` 뒤에 `MobileApplication`(이름, 무료 Offer, App Store 링크, iOS)을 따로 `ld+json`으로 둬요
 - 세 언어 페이지 모두 `canonical`과 ko · en · ja · x-default `hreflang`이 있어요
 
 App Store 부제(ko `커플 디데이·커플 캘린더·커플 피드·커플 기록`, 25자)와 키워드는 `docs/app-store/metadata`를 맡은 App Store 작업에서 정해요. 이 페이지 문구는 그 안에 맞췄어요.
