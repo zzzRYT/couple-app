@@ -967,6 +967,42 @@
    "w": 1760,
    "x": 0,
    "y": 0
+  },
+  "BR00-brand-foundation.dc.html": {
+   "expand": "fill",
+   "h": 2520,
+   "page": "brand",
+   "title": "BR00 브랜드 기초 · 사용자 · 포지셔닝 · 방향",
+   "w": 1840,
+   "x": 0,
+   "y": 0
+  },
+  "BR01-brand-identity.dc.html": {
+   "expand": "fill",
+   "h": 3010,
+   "page": "brand",
+   "title": "BR01 정체성 · 말투 · 아루미 · 감자별 · 이름 규칙",
+   "w": 1840,
+   "x": 1920,
+   "y": 0
+  },
+  "BR02-brand-color.dc.html": {
+   "expand": "fill",
+   "h": 2710,
+   "page": "brand",
+   "title": "BR02 브랜드 색 · 팔레트 · 세 사람 색 · 대비",
+   "w": 1840,
+   "x": 3840,
+   "y": 0
+  },
+  "BR03-brand-system-decisions.dc.html": {
+   "expand": "fill",
+   "h": 2730,
+   "page": "brand",
+   "title": "BR03 받침 시스템 · 적용 체크리스트 · 열린 결정",
+   "w": 1840,
+   "x": 5760,
+   "y": 0
   }
  },
  "createdOnFiles": {
@@ -1185,6 +1221,15 @@
    "w": 240,
    "x": 0,
    "y": -300
+  },
+  "title-brand": {
+   "kind": "title1",
+   "maxW": 7600,
+   "page": "brand",
+   "w": 240,
+   "x": 0,
+   "y": -300,
+   "text": "브랜드 · 정책 (2026-12-02, 열린 결정 6개)"
   }
  },
  "order": [
@@ -1294,7 +1339,11 @@
   "F02-home-anniv-widget.dc.html",
   "F03-calendar.dc.html",
   "F04-feed.dc.html",
-  "F05-before-after.dc.html"
+  "F05-before-after.dc.html",
+  "BR00-brand-foundation.dc.html",
+  "BR01-brand-identity.dc.html",
+  "BR02-brand-color.dc.html",
+  "BR03-brand-system-decisions.dc.html"
  ],
  "pages": [
   {
@@ -1380,6 +1429,10 @@
   {
    "id": "room-v2",
    "name": "포근한 작은 방 · 2차"
+  },
+  {
+   "id": "brand",
+   "name": "브랜드 · 정책"
   }
  ],
  "title": "커플 앱 시각 설계 · 최종 방향 A"
