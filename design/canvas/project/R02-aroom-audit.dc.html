@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>R02 현재 Aroom 비교 · 배울 점</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Noto+Sans+KR:wght@400;700&family=Inter:wght@400;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#9A3D1C}a:hover{color:#6B2A12}
+</style>
+</helmet>
+<div style="box-sizing:border-box;width:100%;max-width:1760px;margin:0 auto;padding:48px 40px 64px;background:#F6ECDD;color:#3F2D22;font-family:Inter,'Noto Sans KR',sans-serif;display:flex;flex-direction:column;gap:40px">
+<header style="display:flex;flex-direction:column;gap:10px">
+<div style="font:600 13px/1.4 Inter,sans-serif;color:#B24A24;letter-spacing:.04em">AROOM · 레퍼런스 · 디자인 감도 (2026-12-02)</div>
+<h1 style="margin:0;font:700 36px/1.2 'Noto Sans KR',sans-serif">R02 현재 Aroom 비교 · 배울 점</h1>
+<p style="margin:0;max-width:1180px;font:400 16px/1.6 'Noto Sans KR',sans-serif;color:#6B5444">지금 출시된 Aroom 화면(2026-12-02, 저장소 design/evidence/verify-aroom의 Aroom-dev 시뮬레이터 캡처)을 R01 레퍼런스와 나란히 보고 차이를 적었어요. 아래 '배울 점'은 영역별 짧은 메모예요. <strong>토큰 변경안이나 다시 그린 화면이 아니에요.</strong> 앱에 적용할지는 별도 작업에서 소유자가 정해요.</p>
+<p style="margin:0;max-width:1180px;font:400 16px/1.6 'Noto Sans KR',sans-serif;color:#6B5444">피드 사진의 색 막대는 시뮬레이터 시험용 사진이에요.</p>
+</header>
+<section style="display:flex;flex-direction:column;gap:16px">
+<h2 style="margin:0;font:700 22px/1.3 'Noto Sans KR',sans-serif">지금 Aroom (방향 A 적용 후 출시 화면)</h2>
+<div style="display:grid;grid-template-columns:repeat(6, minmax(0, 1fr));gap:20px">
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px">
+<img src="/_blob/42c3f3f918ca2f7f10f056db7138b907" alt="홈 · D+Day 현재 화면" style="display:block;width:100%;height:auto;border-radius:24px;border:1.5px solid #E3CDB0">
+<figcaption style="font:400 13px/1.5 'Noto Sans KR',sans-serif"><strong>홈 · D+Day</strong><br><span style="color:#6B5444">perf-fix/after-01-home.png</span></figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px">
+<img src="/_blob/e95178a8133516e087b51c5920975ab2" alt="달력 · 월 보기 현재 화면" style="display:block;width:100%;height:auto;border-radius:24px;border:1.5px solid #E3CDB0">
+<figcaption style="font:400 13px/1.5 'Noto Sans KR',sans-serif"><strong>달력 · 월 보기</strong><br><span style="color:#6B5444">perf-fix/after-02-calendar.png</span></figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px">
+<img src="/_blob/f5775b696c20d7f9a0020b17e2674bfd" alt="피드 · 목록 현재 화면" style="display:block;width:100%;height:auto;border-radius:24px;border:1.5px solid #E3CDB0">
+<figcaption style="font:400 13px/1.5 'Noto Sans KR',sans-serif"><strong>피드 · 목록</strong><br><span style="color:#6B5444">perf-fix/after-03-feed.png</span></figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px">
+<img src="/_blob/cc2ffaa575780e0732ce0f37d1af05d7" alt="피드 · 빈 상태 현재 화면" style="display:block;width:100%;height:auto;border-radius:24px;border:1.5px solid #E3CDB0">
+<figcaption style="font:400 13px/1.5 'Noto Sans KR',sans-serif"><strong>피드 · 빈 상태</strong><br><span style="color:#6B5444">feed/02-empty.png</span></figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px">
+<img src="/_blob/7b00e2dab9543a19ea390483819b8169" alt="피드 · 글쓰기 현재 화면" style="display:block;width:100%;height:auto;border-radius:24px;border:1.5px solid #E3CDB0">
+<figcaption style="font:400 13px/1.5 'Noto Sans KR',sans-serif"><strong>피드 · 글쓰기</strong><br><span style="color:#6B5444">feed-composer/04-write.png</span></figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px">
+<img src="/_blob/f2eedc66587e3099a6b02b6e74444700" alt="설정 현재 화면" style="display:block;width:100%;height:auto;border-radius:24px;border:1.5px solid #E3CDB0">
+<figcaption style="font:400 13px/1.5 'Noto Sans KR',sans-serif"><strong>설정</strong><br><span style="color:#6B5444">perf-fix/after-05-settings.png</span></figcaption>
+</figure>
+</div>
+</section>
+<section style="display:flex;flex-direction:column;gap:16px">
+<h2 style="margin:0;font:700 22px/1.3 'Noto Sans KR',sans-serif">차이 · 영역별</h2>
+<table style="width:100%;border-collapse:separate;border-spacing:0;font:400 15px/1.6 'Noto Sans KR',sans-serif;background:#FBF1E3;border:1.5px solid #E3CDB0;border-radius:20px;overflow:hidden">
+<thead><tr style="text-align:left;background:#EFDFC8"><th style="padding:12px 18px;width:140px">영역</th><th style="padding:12px 18px">지금 Aroom에서 보이는 것</th><th style="padding:12px 18px;width:520px">레퍼런스에서 보이는 것</th></tr></thead>
+<tbody>
+<tr><th scope="row" style="text-align:left;vertical-align:top;padding:14px 18px;border-top:1px solid #E3CDB0">글자</th><td style="vertical-align:top;padding:14px 18px;border-top:1px solid #E3CDB0">탭마다 화면 제목 형식이 달라요. 홈은 워드마크, 달력·설정은 왼쪽 큰 손글씨(Gaegu), 피드는 가운데 작은 고딕이에요. 손글씨가 D+993·D-12 같은 숫자와 &#x27;2026년 12월&#x27;, &#x27;설정&#x27;, 빈 피드 제목에 함께 쓰여 쓰임새의 기준이 보이지 않아요.</td><td style="vertical-align:top;padding:14px 18px;border-top:1px solid #E3CDB0;color:#5A4334">R06·R07은 화면 제목 형식이 하나이고 크기보다 굵기로 위계를 만들어요. R03은 특별한 글자를 특별한 순간에만 써요.</td></tr>
+<tr><th scope="row" style="text-align:left;vertical-align:top;padding:14px 18px;border-top:1px solid #E3CDB0">색</th><td style="vertical-align:top;padding:14px 18px;border-top:1px solid #E3CDB0">크림 바탕과 갈색·적갈색 강조는 일관돼요. 달력 한 화면에는 분홍 하트, 사람별 사진 원, 초록 자물쇠 배지, 적갈색 오늘 표시, 선택된 칩이 함께 있어 강조색이 다섯 가지 넘게 보여요.</td><td style="vertical-align:top;padding:14px 18px;border-top:1px solid #E3CDB0;color:#5A4334">R01·R06은 강조색이 하나예요. R08은 날짜 아래 점 하나로만 표시해요.</td></tr>
+<tr><th scope="row" style="text-align:left;vertical-align:top;padding:14px 18px;border-top:1px solid #E3CDB0">선 · 컴포넌트</th><td style="vertical-align:top;padding:14px 18px;border-top:1px solid #E3CDB0">테두리가 두 종류예요. 다음 기념일 카드·필터 칩·입력칸·피드 탭은 짙은 갈색 2px 윤곽, 다가오는 기념일 목록·설정 카드·일정 카드는 옅은 황갈색 1px이에요. 방향 A의 짙은 윤곽이 일부 컴포넌트에만 들어가 있어요.</td><td style="vertical-align:top;padding:14px 18px;border-top:1px solid #E3CDB0;color:#5A4334">R01·R02는 칩·카드·버튼·타일이 모두 같은 두께의 윤곽선이에요.</td></tr>
+<tr><th scope="row" style="text-align:left;vertical-align:top;padding:14px 18px;border-top:1px solid #E3CDB0">간격 · 밀도</th><td style="vertical-align:top;padding:14px 18px;border-top:1px solid #E3CDB0">홈의 D+Day 영역은 여유가 좋아요. 설정은 카드 안 구분선과 아이콘 타일 때문에 한 화면에 여섯 줄 정도만 보이고, 카드 밖 설명 글이 섹션 사이 리듬을 끊어요.</td><td style="vertical-align:top;padding:14px 18px;border-top:1px solid #E3CDB0;color:#5A4334">R07은 구분선 없이 섹션 간격과 작은 머리글로만 묶어 더 많이 보여 줘요.</td></tr>
+<tr><th scope="row" style="text-align:left;vertical-align:top;padding:14px 18px;border-top:1px solid #E3CDB0">아이콘</th><td style="vertical-align:top;padding:14px 18px;border-top:1px solid #E3CDB0">탭 바·설정은 선 아이콘, 기념일 목록은 색 타일 안 선 아이콘, 글쓰기의 날씨·기분은 시스템 이모지예요. 한 앱 안에 그림 언어가 세 가지예요.</td><td style="vertical-align:top;padding:14px 18px;border-top:1px solid #E3CDB0;color:#5A4334">R02·R17은 아이콘 크기와 그림 방식이 화면 전체에서 같아요.</td></tr>
+<tr><th scope="row" style="text-align:left;vertical-align:top;padding:14px 18px;border-top:1px solid #E3CDB0">마스코트</th><td style="vertical-align:top;padding:14px 18px;border-top:1px solid #E3CDB0">아루미는 홈 위쪽과 워드마크에만 나와요(마스코트를 뿌리지 않는 규칙은 지켜짐). 빈 피드에는 그림 없이 글자와 버튼만 있어요. design/README의 &#x27;나머지는 오브젝트 스케치로 만든 작은 일러스트&#x27; 규칙이 빈 피드에는 아직 없어요.</td><td style="vertical-align:top;padding:14px 18px;border-top:1px solid #E3CDB0;color:#5A4334">R01·R05·R09는 캐릭터나 작은 그림을 빈 상태·안내·오늘 칸처럼 한 지점에만 작게 써요.</td></tr>
+<tr><th scope="row" style="text-align:left;vertical-align:top;padding:14px 18px;border-top:1px solid #E3CDB0">빈 · 로딩 상태</th><td style="vertical-align:top;padding:14px 18px;border-top:1px solid #E3CDB0">빈 피드 안내가 화면 위쪽 3분의 1에 몰려 있고 아래가 크게 비어 있어요.</td><td style="vertical-align:top;padding:14px 18px;border-top:1px solid #E3CDB0;color:#5A4334">R10은 화면 가운데에, R15는 목록 안 한 줄로 빈 상태를 알려요.</td></tr>
+<tr><th scope="row" style="text-align:left;vertical-align:top;padding:14px 18px;border-top:1px solid #E3CDB0">글쓰기</th><td style="vertical-align:top;padding:14px 18px;border-top:1px solid #E3CDB0">사진 아래 캡션·태그·장소·날씨·기분·게시일이 한 화면에 세로로 쌓여요(입력칸 다섯 개와 칩 열한 개). 선택 항목도 필수처럼 보여요.</td><td style="vertical-align:top;padding:14px 18px;border-top:1px solid #E3CDB0;color:#5A4334">R02는 한 번에 한 가지를 묻고, R15는 &#x27;가볍게 한 줄&#x27;로 시작하게 해요.</td></tr>
+<tr><th scope="row" style="text-align:left;vertical-align:top;padding:14px 18px;border-top:1px solid #E3CDB0">일관성</th><td style="vertical-align:top;padding:14px 18px;border-top:1px solid #E3CDB0">하단 탭 바가 떠 있는 둥근 막대로 직접 그려져 있어요. design/README의 &#x27;하단 탭 바는 시스템 컴포넌트&#x27; 규칙과 달라요(기록만, 판단은 소유자).</td><td style="vertical-align:top;padding:14px 18px;border-top:1px solid #E3CDB0;color:#5A4334">—</td></tr>
+</tbody>
+</table>
+</section>
+<section style="display:flex;flex-direction:column;gap:16px">
+<h2 style="margin:0;font:700 22px/1.3 'Noto Sans KR',sans-serif">배울 점 · Aroom에 줄 수 있는 영감</h2>
+<p style="margin:0;font:400 15px/1.6 'Noto Sans KR',sans-serif;color:#6B5444">지켜야 할 정체성: 아루미, 손그림 따뜻함(방향 A), '두 사람의 작은 공간'. 아래 메모는 이 셋을 바꾸지 않고 감도를 맞추는 방향이에요.</p>
+<div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:20px">
+<article style="box-sizing:border-box;border-radius:20px;background:#FBF1E3;border:1.5px solid #E3CDB0;padding:20px 22px;display:flex;flex-direction:column;gap:10px"><h3 style="margin:0;font:700 18px/1.35 'Noto Sans KR',sans-serif">글자</h3><p style="margin:0;font:400 15px/1.6 'Noto Sans KR',sans-serif;color:#6B5444">손글씨는 &#x27;두 사람의 숫자와 순간&#x27;(D+Day, D-Day, 축하)에만 쓰고, 화면 제목과 본문은 한 가지 형식으로 두는 규칙 한 줄이 감도를 가장 크게 올려요.</p></article>
+<article style="box-sizing:border-box;border-radius:20px;background:#FBF1E3;border:1.5px solid #E3CDB0;padding:20px 22px;display:flex;flex-direction:column;gap:10px"><h3 style="margin:0;font:700 18px/1.35 'Noto Sans KR',sans-serif">색</h3><p style="margin:0;font:400 15px/1.6 'Noto Sans KR',sans-serif;color:#6B5444">강조색 하나 + 두 사람을 구분하는 색 둘, 이 세 가지 안에서 표식을 만들면 달력이 조용해져요.</p></article>
+<article style="box-sizing:border-box;border-radius:20px;background:#FBF1E3;border:1.5px solid #E3CDB0;padding:20px 22px;display:flex;flex-direction:column;gap:10px"><h3 style="margin:0;font:700 18px/1.35 'Noto Sans KR',sans-serif">선</h3><p style="margin:0;font:400 15px/1.6 'Noto Sans KR',sans-serif;color:#6B5444">방향 A의 짙은 윤곽을 카드·칩·입력·버튼에 같은 두께로 쓰면 &#x27;손으로 그린 앱&#x27;이라는 인상이 화면마다 같아져요(스꾸).</p></article>
+<article style="box-sizing:border-box;border-radius:20px;background:#FBF1E3;border:1.5px solid #E3CDB0;padding:20px 22px;display:flex;flex-direction:column;gap:10px"><h3 style="margin:0;font:700 18px/1.35 'Noto Sans KR',sans-serif">리듬</h3><p style="margin:0;font:400 15px/1.6 'Noto Sans KR',sans-serif;color:#6B5444">설정·목록은 구분선보다 간격으로 묶는 쪽이 정돈돼 보여요(토스증권).</p></article>
+<article style="box-sizing:border-box;border-radius:20px;background:#FBF1E3;border:1.5px solid #E3CDB0;padding:20px 22px;display:flex;flex-direction:column;gap:10px"><h3 style="margin:0;font:700 18px/1.35 'Noto Sans KR',sans-serif">마스코트</h3><p style="margin:0;font:400 15px/1.6 'Noto Sans KR',sans-serif;color:#6B5444">아루미를 늘리지 않고, 빈 피드·기념일 당일처럼 &#x27;처음&#x27;과 &#x27;특별한 날&#x27;에만 작게 말하게 하는 것이 영감이에요(닥터다이어리, 열품타).</p></article>
+<article style="box-sizing:border-box;border-radius:20px;background:#FBF1E3;border:1.5px solid #E3CDB0;padding:20px 22px;display:flex;flex-direction:column;gap:10px"><h3 style="margin:0;font:700 18px/1.35 'Noto Sans KR',sans-serif">빈 상태</h3><p style="margin:0;font:400 15px/1.6 'Noto Sans KR',sans-serif;color:#6B5444">제목 한 줄 + 설명 한 줄 + 버튼 하나를 가운데에, 또는 목록 안 한 줄로(런드리고, 오늘의 루틴).</p></article>
+<article style="box-sizing:border-box;border-radius:20px;background:#FBF1E3;border:1.5px solid #E3CDB0;padding:20px 22px;display:flex;flex-direction:column;gap:10px"><h3 style="margin:0;font:700 18px/1.35 'Noto Sans KR',sans-serif">달력</h3><p style="margin:0;font:400 15px/1.6 'Noto Sans KR',sans-serif;color:#6B5444">날짜 아래 표식 한 종류, 고른 날 아래 그날 목록(왓섭). Aroom은 구조가 이미 같아서 표식 종류만 줄여도 가까워져요.</p></article>
+<article style="box-sizing:border-box;border-radius:20px;background:#FBF1E3;border:1.5px solid #E3CDB0;padding:20px 22px;display:flex;flex-direction:column;gap:10px"><h3 style="margin:0;font:700 18px/1.35 'Noto Sans KR',sans-serif">글쓰기</h3><p style="margin:0;font:400 15px/1.6 'Noto Sans KR',sans-serif;color:#6B5444">사진과 한 줄만 필수로 보이고 나머지는 접어 두는 구성이 &#x27;가볍게 남기는&#x27; 느낌을 줘요.</p></article>
+<article style="box-sizing:border-box;border-radius:20px;background:#FBF1E3;border:1.5px solid #E3CDB0;padding:20px 22px;display:flex;flex-direction:column;gap:10px"><h3 style="margin:0;font:700 18px/1.35 'Noto Sans KR',sans-serif">위젯</h3><p style="margin:0;font:400 15px/1.6 'Noto Sans KR',sans-serif;color:#6B5444">앱 이름은 작게, 핵심 하나는 크게(하나원큐, 열품타). D+Day 위젯은 숫자 하나가 주인공이에요.</p></article>
+<article style="box-sizing:border-box;border-radius:20px;background:#FBF1E3;border:1.5px solid #E3CDB0;padding:20px 22px;display:flex;flex-direction:column;gap:10px"><h3 style="margin:0;font:700 18px/1.35 'Noto Sans KR',sans-serif">세계관</h3><p style="margin:0;font:400 15px/1.6 'Noto Sans KR',sans-serif;color:#6B5444">&#x27;두 사람의 작은 공간&#x27;은 Focustown의 아늑한 장소 일러스트와 AMOU의 편지 카드처럼 화면 전체 분위기로 전할 수 있어요.</p></article>
+</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1760,"height":2560}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
