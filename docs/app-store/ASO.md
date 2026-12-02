@@ -27,14 +27,15 @@
 
 | 언어 | 이름 | 부제 |
 |---|---|---|
-| ko | Aroom - 두 사람의 작은 공간 (19) | 커플 디데이·공유 캘린더·사진 일기 (19) |
-| en-US | Aroom - A little space for two (30) | Couple D-Day & shared calendar (30) |
-| ja | アルーム - ふたりの小さな空間 (16) | カップルDデイ・共有カレンダー・写真日記 (20) |
+| ko | Aroom - 두 사람의 작은 공간 (19) | 커플 디데이·커플 캘린더·커플 피드·커플 기록 (25) |
+| en-US | Aroom - A little space for two (30) | Couple D-Day, Calendar & Feed (29) |
+| ja | アルーム - ふたりの小さな空間 (16) | カップルDデイ・カレンダー・フィード・記録 (21) |
 
 글자 수는 ASC 기준(이름·부제 30자). ja는 같은 뜻으로 옮겼다.
 
 - 이름이 "방" 대신 "공간"을 쓰므로 방 표현은 더 필요 없다. `tools/tests/store-readiness.test.mjs`의 `STALE`(사이트에 `방을 꾸`, `make a room`, `部屋` 등 숨겨진 V1 방 꾸미기 기능 약속 금지, PR #43)은 그대로 둔다. 메타데이터에도 "방"·"room"·"部屋"를 기능으로 약속하는 말은 없다.
-- 부제는 검색어가 되는 기능 단어(커플, 디데이, 공유, 캘린더, 사진, 일기)로 채운다.
+- 부제는 App Store 검색 결과와 Google 검색 결과에서 이름 바로 아래 보이는 줄이다. 그래서 사람들이 치는 말 그대로 "커플 디데이", "커플 캘린더", "커플 피드", "커플 기록"을 보이게 둔다. "커플"을 네 번 쓰는 건 검색 순위에는 한 번과 같지만, 결과 화면에서 각 문구가 그대로 읽히게 하려는 것이다.
+- en은 같은 구성으로 "Couple D-Day, Calendar, Feed & Diary"(36자)가 30자를 넘어서 Diary를 빼고 키워드(diary, journal)로 옮겼다. ja는 "記録"까지 넣어도 21자다.
 - en-GB 현지화(아래 키워드 절)는 이번에 넣지 않는다.
 
 ### 검토했던 다른 안
@@ -53,13 +54,13 @@ A~C는 이름에 "방"을 넣어서, 방 꾸미기 기능이 숨겨져 있는 �
 
 | 언어 | 키워드 | 바이트 |
 |---|---|---|
-| ko | 아룸,애인,여친,남친,기념일,100일,위젯,데이트,연애,연인,사귄날,다이어리 | 98 |
-| en-US | dday,anniversary,love,relationship,partner,widget,countdown,boyfriend,girlfriend,photo,diary | 92 |
-| ja | 恋人,記念日,彼氏,彼女,交際日数,ウィジェット,誕生日,予定,デート,100日 | 96 |
+| ko | 아룸,애인,여친,남친,기념일,100일,위젯,데이트,일기,연애,사귄날,다이어리 | 98 |
+| en-US | dday,anniversary,love,relationship,partner,widget,countdown,boyfriend,girlfriend,photo,diary,journal | 100 |
+| ja | 恋人,記念日,彼氏,彼女,交際日数,ウィジェット,誕生日,日記,デート,100日 | 96 |
 
-- 뺀 단어: 이름·부제에 있는 커플·디데이·공유·캘린더·사진·일기(ko), couple·d-day·shared·calendar(en), カップル·Dデイ·共有·カレンダー·写真(ja). 소유자가 예로 든 "일기"는 부제에 이미 있어서 넣지 않았다.
-- 넣은 단어: 한글 이름 검색용 `아룸`(이름은 `Aroom`), 연인을 부르는 말(애인·여친·남친·연인·연애), 기념일 질의(기념일·100일·사귄날), 위젯, 데이트, 경쟁 그룹 이름인 다이어리. en은 부제에서 빠진 photo·diary를 키워드로 옮겼다.
-- 100바이트에 못 들어가 뺀 것: ko의 생일·달력·D-day·추억, en의 memories, ja의 アルバム.
+- 뺀 단어: 이름·부제에 있는 커플·디데이·캘린더·피드·기록(ko), couple·d-day·calendar·feed(en), カップル·Dデイ·カレンダー·フィード·記録(ja).
+- 넣은 단어: 한글 이름 검색용 `아룸`(이름은 `Aroom`), 연인을 부르는 말(애인·여친·남친·연애), 기념일 질의(기념일·100일·사귄날), 위젯, 데이트, 일기, 경쟁 그룹 이름인 다이어리. en은 부제에 못 넣은 diary·journal과 photo를, ja는 日記를 넣었다.
+- 100바이트에 못 들어가 뺀 것: ko의 연인·사진·생일·달력·dday·추억, en의 memories, ja의 予定·写真·アルバム.
 - **en-GB 현지화(보류)**: Apple 표에서 한국 스토어(KOR)는 Korean과 **English (U.K.)** 를 함께 검색한다(<https://developer.apple.com/help/app-store-connect/reference/app-information/app-store-localizations>). en-GB를 추가하면 키워드 칸 100바이트를 위의 빠진 한국어 검색어(생일, 달력, 남자친구, 여자친구, 날짜계산 등)에 더 쓸 수 있다. 소유자가 정하지 않아 이번에는 넣지 않았다. 미국(USA) 스토어는 Korean 현지화도 검색한다.
 - 일본(JPN)은 Japanese와 English (US)를 검색하므로 en-US 키워드가 일본 검색에도 쓰인다.
 
