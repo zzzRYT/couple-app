@@ -88,16 +88,16 @@ describe('widgetLayout', () => {
     for (const widgetFamily of ['systemSmall', ...LOCK]) {
       const root = evaluate(props, { widgetFamily, widgetRenderingMode: 'fullColor' });
       expect(collect(root).links).toEqual([]);
-      expect(hasModifier(root, 'widgetURL', 'url', 'aroom-dev://home')).toBe(true);
+      expect(hasModifier(root, 'widgetURL', 'url', 'aroom-dev://home?from=widget')).toBe(true);
     }
     expect(collect(evaluate(props, { widgetFamily: 'systemMedium', widgetRenderingMode: 'fullColor' })).links).toHaveLength(3);
     const large = evaluate(props, { widgetFamily: 'systemLarge', widgetRenderingMode: 'fullColor' });
     expect(collect(large).links).toHaveLength(5);
-    expect(collect(large).links[0]).toBe('aroom-dev://anniversary/season%3Apepero%3A2026');
-    expect(hasModifier(large, 'widgetURL', 'url', 'aroom-dev://home')).toBe(true);
+    expect(collect(large).links[0]).toBe('aroom-dev://anniversary/season%3Apepero%3A2026?from=widget');
+    expect(hasModifier(large, 'widgetURL', 'url', 'aroom-dev://home?from=widget')).toBe(true);
   });
   it('V0-F11-AC-08 a signed-out widget opens the start of the app', async () => {
-    expect(hasModifier(evaluate(await propsOf({ state: 'none' }), { widgetFamily: 'systemSmall' }), 'widgetURL', 'url', 'aroom-dev://')).toBe(true);
+    expect(hasModifier(evaluate(await propsOf({ state: 'none' }), { widgetFamily: 'systemSmall' }), 'widgetURL', 'url', 'aroom-dev://?from=widget')).toBe(true);
   });
   it('V0-F11-AC-03 tinted and clear drop the tiles and the mascot', async () => {
     const props = await propsOf(normal);
@@ -144,7 +144,7 @@ describe('ND24 the list widget', () => {
     expect(gauge.props.children ?? gauge.props.currentValueLabel).toBeUndefined();
     expect(center.type).toBe(swiftUi.VStack);
     expect(collect(root)).toMatchObject({ texts: ['D-9'], assets: ['pepero'] });
-    expect(hasModifier(root, 'widgetURL', 'url', 'aroom-dev://home')).toBe(true);
+    expect(hasModifier(root, 'widgetURL', 'url', 'aroom-dev://home?from=widget')).toBe(true);
   });
   it.each<[string, number]>([['systemMedium', 3], ['systemLarge', 6]])('%s lists %i rows with dates under the header and no D+N', async (family, count) => {
     const custom = { id: CUSTOM, title: '처음 만난 날', date: '2026-05-17', repeat: 'yearly' };

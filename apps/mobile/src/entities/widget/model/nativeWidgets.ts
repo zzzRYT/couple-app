@@ -1,10 +1,11 @@
 import { Platform } from 'react-native';
 import { requireOptionalNativeModule } from 'expo';
 import Constants from 'expo-constants';
+import * as Linking from 'expo-linking';
 import type { WidgetTimelineEntry } from 'expo-widgets';
 import type { i18n } from 'i18next';
 import type { WidgetSnapshot } from './snapshot';
-import { widgetProps, type WidgetKind, type WidgetProps } from './widgetProps';
+import { openedFromWidget, widgetProps, type WidgetKind, type WidgetProps } from './widgetProps';
 import { installWidgets, type WidgetPort } from './writer';
 
 type Timeline = { updateTimeline(entries: WidgetTimelineEntry<WidgetProps>[]): void; reload(): void };
@@ -34,4 +35,10 @@ export function installNativeWidgets(translator: i18n) {
   } catch {
     /* This runs before the first screen: a broken extension costs the widgets, never the app. */
   }
+}
+/** Calls `onOpen` for the launch and every later open that came from a widget tap; returns the unsubscribe. */
+export function watchWidgetOpens(onOpen: () => void) {
+  void Linking.getInitialURL().then((url) => { if (openedFromWidget(url)) onOpen(); }, () => undefined);
+  const subscription = Linking.addEventListener('url', ({ url }) => { if (openedFromWidget(url)) onOpen(); });
+  return () => subscription.remove();
 }

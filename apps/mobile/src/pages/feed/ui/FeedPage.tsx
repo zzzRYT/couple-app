@@ -3,7 +3,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { randomUUID } from 'expo-crypto';
 import { FeedScreen } from './FeedScreen';
 import { canLoadMore, cursorAt, feedReducer, initialFeed, PAGE_SIZE, RELOAD_MAX } from '../../../entities/post';
-import { recentPlaces, type Draft } from '../model/compose';
+import { postStats, recentPlaces, type Draft } from '../model/compose';
 import { createSender, uploadPhoto } from '../model/send';
 import { pickPhotos } from '../model/upload';
 import { renderPhoto } from './PhotoScene';
@@ -13,6 +13,7 @@ import { useApp } from '../../../shared/api/AppContext';
 import type { FeedPage as FeedPageData, FeedPost } from '../../../shared/api/client';
 import { ApiError } from '../../../shared/api/errors';
 import { serialQueue } from '../../../shared/lib/serialQueue';
+import { track } from '../../../shared/lib/analytics';
 import { FeedPageSkeleton } from './FeedSkeleton';
 import { useFirstFocus } from '../../../shared/lib/useFirstFocus';
 
@@ -114,7 +115,7 @@ function Feed({ prefetched }: { prefetched: Prefetched | null }) {
   }), [client, supabase, spaceId]);
   const post = useCallback(async (draft: Draft) => {
     // The server refuses an upload without consent whatever this screen believed, so the next try asks again.
-    try { dispatch({ type: 'added', post: await send(draft) }); }
+    try { dispatch({ type: 'added', post: await send(draft) }); track('post_created', postStats(draft)); }
     catch (error) { if (error instanceof ApiError && error.code === 'CONSENT_REQUIRED') setConsented(false); throw error; }
     void loadDated();
   }, [send, loadDated]);
@@ -123,7 +124,7 @@ function Feed({ prefetched }: { prefetched: Prefetched | null }) {
   }, [client, spaceId, loadDated]);
   const comments = useMemo(() => ({
     load: async (postId: string) => (await client.feedComments(spaceId!, postId)).comments,
-    add: (postId: string, body: string) => client.createFeedComment(spaceId!, postId, body, randomUUID()),
+    add: async (postId: string, body: string) => { const comment = await client.createFeedComment(spaceId!, postId, body, randomUUID()); track('comment_added', { target: 'post' }); return comment; },
     remove: (postId: string, commentId: string) => client.deleteFeedComment(spaceId!, postId, commentId),
   }), [client, spaceId]);
   const commentCount = useCallback((id: string, delta: number) => { dispatch({ type: 'commented', id, delta }); setDated((posts) => posts.map((p) => p.id === id ? { ...p, commentCount: Math.max(0, p.commentCount + delta) } : p)); }, []);

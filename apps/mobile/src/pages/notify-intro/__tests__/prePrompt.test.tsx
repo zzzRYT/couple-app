@@ -6,6 +6,7 @@ import { ME, PARTNER, snapshotFixture } from '../../../../test/fixtures';
 import { renderWithI18n } from '../../../../test/render';
 import { PrePromptScreen } from '../ui/PrePromptScreen';
 import { readNotifyPrefs, updateNotifyPrefs } from '../../../entities/notification/model/preferences';
+import { track } from '../../../shared/lib/analytics';
 
 let mockFile: string | null = null;
 jest.mock('expo-file-system/legacy', () => ({
@@ -27,9 +28,11 @@ const replace = router.replace as jest.Mock, dismissTo = router.dismissTo as jes
 beforeEach(() => { mockFile = null; jest.clearAllMocks(); });
 
 describe('V0-F10-AC-01 after V0-start-connected', () => {
-  it.each([['creator', ME], ['joiner', PARTNER]])('shows the pre-prompt once to the %s', async (_, userId) => {
+  it.each([['creator', ME], ['joiner', PARTNER]] as const)('shows the pre-prompt once to the %s', async (role, userId) => {
     mockIdentity.userId = userId;
     const screen = await renderWithI18n(<ConnectedRoute />);
+    // The snapshot lists the member who made the space first.
+    expect(jest.mocked(track).mock.calls).toEqual([['couple_connected', { role }]]);
     await act(async () => { fireEvent.press(screen.getByRole('button', { name: screen.t('start.connected.cta') })); });
     await waitFor(() => { expect(replace).toHaveBeenCalledWith('/notify-intro'); });
     expect(dismissTo).not.toHaveBeenCalled();

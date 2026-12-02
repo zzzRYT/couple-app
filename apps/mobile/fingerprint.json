@@ -1,7 +1,7 @@
 {
   "ios": {
     "engine": "hot-updater/interface@1",
-    "hash": "35a5db23df086b4cfc7185054a5aaed5fc4d8fc041a6c4c0f85b4dcf3b4984b6",
+    "hash": "2ca3351c48e2a4b60d94a0f3bb2a9c503a124e266b54db51c1b0d9b538e42172",
     "sources": [
       {
         "type": "contents",
@@ -38,6 +38,24 @@
           "native-dependency"
         ],
         "hash": "0dc7280c97e1e3b46b050c8d37c6e7aca91280e1edec1ea8114a7d36427a5483"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:@react-native-firebase/analytics",
+        "contents": "@react-native-firebase/analytics@27.2.0",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "5b19e9f43514ea6cd3bb8200eae6a387626b47e95eb42cfeec932773dbffe01d"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:@react-native-firebase/app",
+        "contents": "@react-native-firebase/app@27.2.0",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "31bba34b77b4b8f6122c2d042b1f86c4872854f8623fcef08079de4282bf4af3"
       },
       {
         "type": "contents",
@@ -403,7 +421,7 @@
   },
   "android": {
     "engine": "hot-updater/interface@1",
-    "hash": "6640bd20a25c0f09dc6f67b553de778c3aa04b635cbc75ed5ba3accc75c2d31e",
+    "hash": "87f8cbdfa31b7a6b350aa440e15dc80da0493bffc69acad34c007f6393444f73",
     "sources": [
       {
         "type": "contents",
@@ -440,6 +458,24 @@
           "native-dependency"
         ],
         "hash": "0dc7280c97e1e3b46b050c8d37c6e7aca91280e1edec1ea8114a7d36427a5483"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:@react-native-firebase/analytics",
+        "contents": "@react-native-firebase/analytics@27.2.0",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "5b19e9f43514ea6cd3bb8200eae6a387626b47e95eb42cfeec932773dbffe01d"
+      },
+      {
+        "type": "contents",
+        "id": "dependency:@react-native-firebase/app",
+        "contents": "@react-native-firebase/app@27.2.0",
+        "reasons": [
+          "native-dependency"
+        ],
+        "hash": "31bba34b77b4b8f6122c2d042b1f86c4872854f8623fcef08079de4282bf4af3"
       },
       {
         "type": "contents",

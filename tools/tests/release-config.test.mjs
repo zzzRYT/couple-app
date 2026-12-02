@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { EasJsonAccessor, EasJsonUtils } from '@expo/eas-json';
 
@@ -54,6 +56,15 @@ const prodSupabase = { EXPO_PUBLIC_SUPABASE_URL: 'https://mhyctlxweuwznenrdsrl.s
 // The EAS preview environment: Aroom-dev for the TestFlight binary, Aroom-prod for when the bundle is promoted.
 const previewSupabase = { ...devSupabase, EXPO_PUBLIC_SUPABASE_PROD_URL: prodSupabase.EXPO_PUBLIC_SUPABASE_URL, EXPO_PUBLIC_SUPABASE_PROD_PUBLISHABLE_KEY: 'prod' };
 const otaChannel = (config) => config.expo.plugins.find((plugin) => plugin[0] === '@hot-updater/expo')?.[1].channel;
+// GoogleService-Info.plist stand-ins: the build reads only BUNDLE_ID from them.
+const plistDir = await mkdtemp(join(tmpdir(), 'aroom-plist-'));
+const plist = async (bundleId) => {
+  const path = join(plistDir, `${bundleId ?? 'none'}.plist`);
+  await writeFile(path, `<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0">\n<dict>\n${bundleId ? `\t<key>BUNDLE_ID</key>\n\t<string>${bundleId}</string>\n` : ''}\t<key>IS_ANALYTICS_ENABLED</key>\n\t<true></true>\n</dict>\n</plist>\n`);
+  return path;
+};
+const devPlist = await plist('com.jinjinstar.aroom.dev');
+const prodPlist = await plist('com.jinjinstar.aroom');
 
 test('V0-F14-AC-03 builds carry Hot Updater on their variant channel and the fingerprint strategy', async () => {
   const preview = await loadConfig({ APP_VARIANT: 'preview' }, 'preview');
@@ -79,7 +90,7 @@ test('V0-F14-AC-03 builds carry Hot Updater on their variant channel and the fin
 test('V0-F14-AC-03 EAS builds refuse a test channel and a missing client key', async () => {
   await assert.rejects(loadConfig({ EAS_BUILD: 'true', APP_VARIANT: 'production', EXPO_PUBLIC_HOT_UPDATER_API_KEY: 'k', HOT_UPDATER_CHANNEL: 'ota-test' }, 'eas-channel'), /HOT_UPDATER_CHANNEL is for local test builds/);
   await assert.rejects(loadConfig({ EAS_BUILD: 'true', APP_VARIANT: 'preview', EXPO_PUBLIC_HOT_UPDATER_API_KEY: '' }, 'eas-no-key'), /EXPO_PUBLIC_HOT_UPDATER_API_KEY must be set/);
-  const config = await loadConfig({ EAS_BUILD: 'true', APP_VARIANT: 'production', EXPO_PUBLIC_HOT_UPDATER_API_KEY: 'k', ...prodSupabase }, 'eas-ok');
+  const config = await loadConfig({ EAS_BUILD: 'true', APP_VARIANT: 'production', EXPO_PUBLIC_HOT_UPDATER_API_KEY: 'k', ...prodSupabase, GOOGLE_SERVICE_INFO_PLIST: prodPlist }, 'eas-ok');
   assert.equal(otaChannel(config), 'production');
 });
 
@@ -88,8 +99,42 @@ test('EAS production builds refuse any Supabase project but Aroom-prod', async (
   await assert.rejects(loadConfig({ ...base, ...devSupabase }, 'eas-prod-on-dev'), /must be Aroom-prod's/);
   await assert.rejects(loadConfig({ ...base, EXPO_PUBLIC_SUPABASE_URL: '', EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: '' }, 'eas-prod-unset'), /must be Aroom-prod's/);
   // Preview builds (TestFlight included) use Aroom-dev; their binary never runs a production bundle.
-  const preview = await loadConfig({ ...base, APP_VARIANT: 'preview', ...devSupabase }, 'eas-preview-dev');
+  const preview = await loadConfig({ ...base, APP_VARIANT: 'preview', ...devSupabase, GOOGLE_SERVICE_INFO_PLIST: devPlist }, 'eas-preview-dev');
   assert.equal(otaChannel(preview), 'preview');
+});
+
+test('EAS store builds need the Firebase plist of their own variant; CI and local builds without one leave Firebase out', async () => {
+  const base = { EAS_BUILD: 'true', EXPO_PUBLIC_HOT_UPDATER_API_KEY: 'k' };
+  await assert.rejects(loadConfig({ ...base, APP_VARIANT: 'production', ...prodSupabase, GOOGLE_SERVICE_INFO_PLIST: '' }, 'ga-prod-unset'), /GOOGLE_SERVICE_INFO_PLIST must be set/);
+  await assert.rejects(loadConfig({ ...base, APP_VARIANT: 'preview', GOOGLE_SERVICE_INFO_PLIST: join(plistDir, 'missing.plist') }, 'ga-preview-missing'), /GOOGLE_SERVICE_INFO_PLIST must be set/);
+  // The plist decides which GA property receives the events: TestFlight data must never reach the App Store property, nor the reverse.
+  await assert.rejects(loadConfig({ ...base, APP_VARIANT: 'production', ...prodSupabase, GOOGLE_SERVICE_INFO_PLIST: devPlist }, 'ga-prod-on-dev'), /is for com\.jinjinstar\.aroom\.dev, but this build is com\.jinjinstar\.aroom$/);
+  await assert.rejects(loadConfig({ ...base, APP_VARIANT: 'preview', GOOGLE_SERVICE_INFO_PLIST: prodPlist }, 'ga-dev-on-prod'), /is for com\.jinjinstar\.aroom, but this build is com\.jinjinstar\.aroom\.dev$/);
+  await assert.rejects(loadConfig({ APP_VARIANT: 'preview', GOOGLE_SERVICE_INFO_PLIST: await plist(null) }, 'ga-no-bundle'), /is for no bundle/);
+  const prod = await loadConfig({ ...base, APP_VARIANT: 'production', ...prodSupabase, GOOGLE_SERVICE_INFO_PLIST: prodPlist }, 'ga-prod');
+  assert.equal(prod.expo.ios.googleServicesFile, prodPlist);
+  assert.ok(prod.expo.plugins.includes('@react-native-firebase/app'));
+  // CI has no plist, and an EAS development build may go without one; neither configures Firebase, so neither sends to GA.
+  const ci = await loadConfig({ APP_VARIANT: 'preview', GOOGLE_SERVICE_INFO_PLIST: '' }, 'ga-ci');
+  const development = await loadConfig({ ...base, APP_VARIANT: 'development', GOOGLE_SERVICE_INFO_PLIST: '' }, 'ga-eas-development');
+  for (const config of [ci, development]) {
+    assert.equal(config.expo.ios.googleServicesFile, undefined);
+    assert.ok(!config.expo.plugins.includes('@react-native-firebase/app'));
+  }
+  // With or without a plist the binary links the same native code: dynamic frameworks (RNFB 27 is SPM only) and analytics without AdSupport (no IDFA, no ATT).
+  for (const config of [prod, ci, development]) {
+    assert.deepEqual(config.expo.plugins.find((plugin) => plugin[0] === 'expo-build-properties')?.[1], { ios: { useFrameworks: 'dynamic' } });
+    assert.deepEqual(config.expo.plugins.find((plugin) => plugin[0] === '@react-native-firebase/analytics')?.[1], { ios: { withoutAdIdSupport: true } });
+  }
+  assert.match(await read('.gitignore'), /^GoogleService-Info\*\.plist$/m);
+});
+
+test('firebase.json keeps GA collection on and every ad signal, IDFV and automatic screen name off', async () => {
+  const { 'react-native': settings } = JSON.parse(await read('apps/mobile/firebase.json'));
+  assert.equal(settings.analytics_auto_collection_enabled, true);
+  for (const key of ['google_analytics_adid_collection_enabled', 'analytics_idfv_collection_enabled', 'analytics_default_allow_ad_storage', 'analytics_default_allow_ad_user_data', 'analytics_default_allow_ad_personalization_signals', 'google_analytics_registration_with_ad_network_enabled', 'google_analytics_automatic_screen_reporting_enabled']) {
+    assert.equal(settings[key], false, key);
+  }
 });
 
 test('V0-F14-AC-03 OTA bundles need the client key and their channel variant', async () => {

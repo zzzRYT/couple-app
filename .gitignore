@@ -5,6 +5,7 @@ supabase/.temp/
 *.figcraft
 *.keystore
 *.p8
+GoogleService-Info*.plist
 .expo/
 apps/mobile/ios/
 apps/mobile/android/

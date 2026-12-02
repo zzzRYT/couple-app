@@ -14,6 +14,7 @@ import { Comments, type CommentApi } from './Comments';
 import type { FeedState } from '../../../entities/post';
 import { PhotoConsent } from './PhotoConsent';
 import { PostCard } from './PostCard';
+import { track } from '../../../shared/lib/analytics';
 import { MAX_PHOTOS, validDate, type Draft, type DraftPhoto } from '../model/compose';
 import { Composer } from './Composer';
 
@@ -62,7 +63,7 @@ export function FeedScreen({ onBack, postId, onOpenPost, state, me, nameOf, time
   if (asking) return <PhotoConsent onAgree={async () => { await onConsent(); setAsking(false); void choose(); }} onClose={() => setAsking(false)} />;
   return <Screen onBack={selected ? onBack : undefined} title={t('feed.title')} trailing={{ label: t('feed.new'), onPress: start, disabled: offline }} scroll={false}>
     {offline && <OfflineBand syncedAt={syncedAt} />}
-    <View style={{ flexDirection: 'row', gap: 8 }}><Button compact variant={mode === 'list' ? 'primary' : 'secondary'} label={t('feed.tiles.list')} onPress={() => { setMode('list'); onOpenPost(null); }} /><Button compact variant={mode === 'tiles' ? 'primary' : 'secondary'} label={t('feed.tiles.title')} onPress={() => { setMode('tiles'); onDatedRefresh(); }} /></View>
+    <View style={{ flexDirection: 'row', gap: 8 }}><Button compact variant={mode === 'list' ? 'primary' : 'secondary'} label={t('feed.tiles.list')} onPress={() => { if (mode !== 'list') track('feed_view_changed', { view: 'list' }); setMode('list'); onOpenPost(null); }} /><Button compact variant={mode === 'tiles' ? 'primary' : 'secondary'} label={t('feed.tiles.title')} onPress={() => { if (mode !== 'tiles') track('feed_view_changed', { view: 'tiles' }); setMode('tiles'); onDatedRefresh(); }} /></View>
     {mode === 'tiles' && (selected && datedStatus === 'ready' ? <ScrollView style={bleed} contentContainerStyle={{ gap: 12, paddingBottom: clearance }}><View style={{ paddingHorizontal: GUTTER, alignSelf: 'flex-start' }}><Button compact variant="secondary" label={t('feed.tiles.back')} onPress={() => onOpenPost(null)} /></View>{dated.filter((post) => post.id === selected).map((item) => <View key={item.id}>{renderItem({ item })}</View>)}</ScrollView> : <DateTiles posts={dated} status={datedStatus} date={day} onDate={setDay} onPost={(post) => onOpenPost(post.id)} onRefresh={onDatedRefresh} onPhotoError={onDatedPhotoError} />)}
     {mode === 'list' && state.status === 'loading' && <PostSkeleton width={width} />}
     {mode === 'list' && state.status === 'error' && <Banner kind="danger" text={t('feed.error.title')} body={t('state.error.body')} action={{ label: t('common.retry'), onPress: onRefresh }} />}

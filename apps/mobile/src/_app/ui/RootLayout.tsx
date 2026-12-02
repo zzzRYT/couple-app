@@ -19,12 +19,12 @@ import { peekPendingInvite } from '../../entities/space';
 import { PreferencesProvider, useDisplayAppearance } from '../../shared/lib/preferences';
 import { V0Error } from '../../shared/ui/V0Error';
 import { useNotificationSync } from '../sync/useNotificationSync';
-import { installNativeWidgets } from '../../entities/widget';
+import { installNativeWidgets, watchWidgetOpens } from '../../entities/widget';
 import { UpdateNotice } from '../update/UpdateNotice';
 import { checkForOtaUpdate } from '../update/ota';
 import { BrandSplash } from '../splash/BrandSplash';
 import { useResumeSplash } from '../splash/useResumeSplash';
-import { startAnalytics } from '../../shared/lib/analytics';
+import { setUserProperty, startAnalytics, track } from '../../shared/lib/analytics';
 
 /** The native launch screen goes once the in-app splash has drawn over it, or after this long if the image never reports. */
 const NATIVE_SPLASH_FALLBACK_MS = 1500;
@@ -48,6 +48,7 @@ export function RootLayout() {
   useEffect(() => { void createI18n().then((created) => { installNativeWidgets(created); setTranslator(created); }); }, []);
   useEffect(() => { void checkForOtaUpdate(); }, []);
   useEffect(() => { startAnalytics(); }, []);
+  useEffect(() => watchWidgetOpens(() => track('widget_opened')), []);
   useEffect(() => {
     const timer = setTimeout(hideNativeSplash, NATIVE_SPLASH_FALLBACK_MS);
     return () => clearTimeout(timer);
@@ -82,6 +83,8 @@ function AppNavigator({ fontsLoaded, onBootingChange, onSchemeChange }: { fontsL
   pathnameRef.current = pathname;
   const [pending, setPending] = useState<string | null | undefined>(undefined);
   useNotificationSync();
+  const memberCount = state.snapshot?.space.memberCount;
+  useEffect(() => { if (memberCount) setUserProperty('couple_state', memberCount > 1 ? 'connected' : 'solo'); }, [memberCount]);
   useEffect(() => { void peekPendingInvite().then(setPending); }, []);
   const gate = appGate({ fontsLoaded, sessionLoaded, hasSession: !!session, sessionExpired, entry, spaceId, ended, pendingInviteLoaded: pending !== undefined, pendingInvite: pending, snapshotProfile: state.snapshot ? state.snapshot.me.displayName : undefined, passwordRecovery: recovery, passwordPrompt: shouldPrompt });
   // A link received before sign-in is stored while the auth gate is shown. Once an existing

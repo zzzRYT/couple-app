@@ -1,6 +1,6 @@
 export { clearDeviceAfterDeletion, farewell, submitDeletion, useAccountDeleted } from './model/deleteAccount';
 export type { SubmitResult } from './model/deleteAccount';
-export { PasswordProvider, usePassword } from './model/PasswordContext';
+export { isAppleAccount, PasswordProvider, usePassword } from './model/PasswordContext';
 export { passwordRules, rulesMet } from './model/passwordRules';
 export { AppleButton } from './ui/AppleButton';
 export { CheckRow, ContactButton, LoginAddress, MailResend, PasswordField, RuleList } from './ui/passwordUi';
