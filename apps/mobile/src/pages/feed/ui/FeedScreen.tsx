@@ -6,7 +6,8 @@ import type { FeedPost } from '../../../shared/api/client';
 import { todayIn } from '../../../shared/lib/calendarDate';
 import { DateWheel, fromIsoDate, toIsoDate } from '../../../shared/ui/DateWheel';
 import { tokens } from '../../../shared/theme/tokens';
-import { AppText, Banner, BottomSheet, Button, GUTTER, Screen, Skeleton, Toast, useTabBarClearance } from '../../../shared/ui/components';
+import { AppText, Banner, BottomSheet, Button, GUTTER, Screen, Toast, useTabBarClearance } from '../../../shared/ui/components';
+import { PostSkeleton } from './FeedSkeleton';
 import { OfflineBand } from '../../../shared/ui/OfflineBand';
 import { DateTiles } from './DateTiles';
 import { Comments, type CommentApi } from './Comments';
@@ -61,7 +62,7 @@ export function FeedScreen({ onBack, postId, onOpenPost, state, me, nameOf, time
     {offline && <OfflineBand syncedAt={syncedAt} />}
     <View style={{ flexDirection: 'row', gap: 8 }}><Button compact variant={mode === 'list' ? 'primary' : 'secondary'} label={t('feed.tiles.list')} onPress={() => { setMode('list'); onOpenPost(null); }} /><Button compact variant={mode === 'tiles' ? 'primary' : 'secondary'} label={t('feed.tiles.title')} onPress={() => { setMode('tiles'); onDatedRefresh(); }} /></View>
     {mode === 'tiles' && (selected && datedStatus === 'ready' ? <ScrollView style={bleed} contentContainerStyle={{ gap: 12, paddingBottom: clearance }}><View style={{ paddingHorizontal: GUTTER, alignSelf: 'flex-start' }}><Button compact variant="secondary" label={t('feed.tiles.back')} onPress={() => onOpenPost(null)} /></View>{dated.filter((post) => post.id === selected).map((item) => <View key={item.id}>{renderItem({ item })}</View>)}</ScrollView> : <DateTiles posts={dated} status={datedStatus} date={day} onDate={setDay} onPost={(post) => onOpenPost(post.id)} onRefresh={onDatedRefresh} onPhotoError={onDatedPhotoError} />)}
-    {mode === 'list' && state.status === 'loading' && <Skeleton label={t('state.loading')} height={width} />}
+    {mode === 'list' && state.status === 'loading' && <PostSkeleton width={width} />}
     {mode === 'list' && state.status === 'error' && <Banner kind="danger" text={t('feed.error.title')} body={t('state.error.body')} action={{ label: t('common.retry'), onPress: onRefresh }} />}
     {mode === 'list' && state.status !== 'loading' && state.status !== 'error' && <FlatList ref={list} data={state.posts} keyExtractor={(post) => post.id} renderItem={renderItem} style={[{ flex: 1 }, bleed]}
       // A card is about a screen tall: a short window keeps few photos decoded, and the next page is asked for two screens early.
@@ -69,7 +70,7 @@ export function FeedScreen({ onBack, postId, onOpenPost, state, me, nameOf, time
       refreshControl={<RefreshControl refreshing={state.status === 'refreshing'} onRefresh={onRefresh} />} showsVerticalScrollIndicator={false}
       contentContainerStyle={{ gap: tokens.spacing[3], paddingBottom: clearance }} ListEmptyComponent={empty}
       ListHeaderComponent={onLatest ? <View style={{ paddingHorizontal: GUTTER }}><Button compact variant="secondary" label={t('feed.latest')} onPress={onLatest} /></View> : undefined}
-      ListFooterComponent={state.status === 'loadingMore' ? <Skeleton label={t('state.loading')} /> : state.next === null && state.posts.length > 0 ? <AppText tone="text2" align="center">{t('feed.end')}</AppText> : undefined} />}
+      ListFooterComponent={state.status === 'loadingMore' ? <PostSkeleton width={width} /> : state.next === null && state.posts.length > 0 ? <AppText tone="text2" align="center">{t('feed.end')}</AppText> : undefined} />}
     {notice && <View pointerEvents="box-none" style={{ position: 'absolute', left: GUTTER, right: GUTTER, bottom: clearance + tokens.spacing[2] }}><Toast key={notice} text={t(notice)} icon="warn" onHide={hideNotice} /></View>}
     <BottomSheet visible={editing !== null} title={t('feed.tiles.date')} onClose={() => setEditing(null)}>
       <DateWheel value={fromIsoDate(date)} onChange={(value) => setDate(toIsoDate(value))} minYear={1900} maxYear={2100} />

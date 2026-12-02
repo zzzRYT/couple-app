@@ -564,6 +564,11 @@ sections: 이 화면의 문구
 | `cal.field.end.none` | 없음 | None | なし | 신규 · EN·JA 초안 |
 | `cal.field.end.clear` | 종료 시간 지우기 | Remove end time | 終了時刻を削除 | 신규 · EN·JA 초안 |
 | `cal.err.end` | 종료는 시작보다 늦어야 해요 | End must be after the start | 終了は開始より後にしてください | 신규 · EN·JA 초안 |
+| `cal.field.startDate` | 시작일 | Start date | 開始日 | 신규 · EN·JA 초안 |
+| `cal.field.endDate` | 종료일 | End date | 終了日 | 신규 · EN·JA 초안 |
+| `cal.err.endDate` | 종료일은 시작일과 같거나 늦어야 해요 | End date can't be before the start date | 終了日は開始日以降にしてください | 신규 · EN·JA 초안 |
+| `cal.nights` | {nights}박 {days}일 | {days}-day, {nights}-night | {nights}泊{days}日 | 신규 · EN·JA 초안 |
+| `cal.date.short` | {m}/{d}({w}) | {w} {m}/{d} | {m}/{d}({w}) | 신규 · EN·JA 초안 |
 | `cal.alert.none` | 없음 | None | なし | 신규 · EN·JA 초안 |
 | `cal.alert.at` | 일정 시작 시간 | At time of event | 予定の時刻 | 신규 · EN·JA 초안 |
 | `cal.alert.5m` | 5분 전 | 5 minutes before | 5分前 | 신규 · EN·JA 초안 |

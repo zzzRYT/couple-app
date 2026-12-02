@@ -13,11 +13,12 @@ import { useApp } from '../../../shared/api/AppContext';
 import { useSpace } from '../../../entities/space';
 import { profilesOf } from '../../../entities/space';
 import { ApiError } from '../../../shared/api/errors';
+import { FormSkeleton } from '../../../shared/ui/FormSkeleton';
 /** V0-set-start: the change is spelled out under the date before saving, then confirmed once more (V0-set-start-confirm). */
 export function StartDatePage() {
   const { t } = useTranslation(); const { emphasis } = useType(); const { client } = useApp(); const { state, refresh } = useSpace(); const now = useNow(); const snapshot = state.snapshot;
   const [date, setDate] = useState(() => fromIsoDate(snapshot?.space.anniversaryDate ?? todayIn(now, 'UTC'))); const [error, setError] = useState(false);
-  if (!snapshot) return null;
+  if (!snapshot) return <FormSkeleton fields={1} />;
   const { space } = snapshot; const value = toIsoDate(date); const check = dayCount(value, now, space.timeZone);
   const change = t('set.start.confirm.body', { old: space.anniversaryDate.replace(/-/g, '.'), new: value.replace(/-/g, '.'), name: profilesOf(snapshot, t).partner.name });
   const save = () => Alert.alert(t('set.start.confirm.title'), change, [

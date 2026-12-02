@@ -2,7 +2,7 @@ import { fireEvent, render } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { safeMetrics } from '../../../../test/render';
-import { Button, TextField, Banner, Chip, Toast, Skeleton, Dialog, BottomSheet, ListRow, OccupancyChip } from '../components';
+import { Button, TextField, Banner, Chip, Toast, Skeleton, SkeletonRegion, Dialog, BottomSheet, ListRow, OccupancyChip } from '../components';
 it('exposes labelled controls', async () => {
   const onPress = jest.fn();
   const screen = await render(<><Button label="Continue" onPress={onPress} /><TextField label="Email" /><Banner text="Offline" kind="offline" /></>);
@@ -31,7 +31,7 @@ it('draws the button face inside a 48pt touch area: 36 tall, 32 compact, radius 
 
 it('renders each shared primitive and names its actions', async () => {
   const noop = () => {};
-  const screen = await render(<SafeAreaProvider initialMetrics={safeMetrics}><Chip label="Status" /><OccupancyChip label="Owner" /><Toast text="Saved" /><Skeleton label="Loading" /><Dialog visible title="Confirm" onClose={noop}><Button label="OK" onPress={noop} /></Dialog><BottomSheet visible title="Details" onClose={noop}><ListRow label="Open" onPress={noop} /></BottomSheet></SafeAreaProvider>);
+  const screen = await render(<SafeAreaProvider initialMetrics={safeMetrics}><Chip label="Status" /><OccupancyChip label="Owner" /><Toast text="Saved" /><SkeletonRegion label="Loading" delay={0}><Skeleton /></SkeletonRegion><Dialog visible title="Confirm" onClose={noop}><Button label="OK" onPress={noop} /></Dialog><BottomSheet visible title="Details" onClose={noop}><ListRow label="Open" onPress={noop} /></BottomSheet></SafeAreaProvider>);
   expect(screen.getByLabelText('Status')).toBeTruthy();
   expect(screen.getByLabelText('Owner')).toBeTruthy();
   expect(screen.getByLabelText('Loading')).toBeTruthy();

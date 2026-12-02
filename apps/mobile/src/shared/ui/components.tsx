@@ -170,11 +170,7 @@ export function Toast({ text, onHide, icon = 'check', duration = 3000 }: { text:
     </Pressable>
   );
 }
-/** Placeholder block; give one `label` per loading region and leave the rest unlabelled so the state is read once. */
-export function Skeleton({ label, height = 44, width }: { label?: string; height?: number; width?: ViewStyle['width'] }) {
-  const color = useAppColor();
-  return <View accessible={!!label} accessibilityLabel={label} style={{ height, width, borderRadius: tokens.radius.input, backgroundColor: color.surface2 }} />;
-}
+export { Skeleton, SkeletonRegion } from './Skeleton';
 export function Card({ children, style, tone = 'divider' }: { children: ReactNode; style?: ViewStyle; tone?: 'divider' | 'line' }) {
   const color = useAppColor();
   return <View style={[{ backgroundColor: color.surface, borderWidth: tokens.border.outline.normal, borderColor: tone === 'line' ? color.line : color.divider, borderRadius: tokens.radius.card, padding: tokens.spacing[4], gap: tokens.spacing[2] }, style]}>{children}</View>;
