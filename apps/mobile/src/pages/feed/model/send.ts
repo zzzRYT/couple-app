@@ -1,4 +1,4 @@
-import type { FeedPost, FeedPostFields, FeedUploads } from '../../../shared/api/client';
+import type { FeedPost, FeedPostFields, FeedUpload, FeedUploads } from '../../../shared/api/client';
 import { ApiError } from '../../../shared/api/errors';
 import { aspectOf, fieldsOf, thumbWidth, type Draft, type DraftPhoto } from './compose';
 
@@ -10,10 +10,20 @@ export type SendPorts = {
   finish: (postId: string, key: string) => Promise<FeedPost>;
   makeId: () => string;
 };
+/**
+ * PUTs the JPEG to the upload's URL (R2), or hands it to `viaToken` when the server gave a Storage token instead.
+ * A refused PUT (the URL expired) is an answer like an ApiError, so the next try starts a new post; anything else is retried as is.
+ */
+export async function uploadPhoto(upload: FeedUpload, bytes: Uint8Array, viaToken: (path: string, token: string) => Promise<void>): Promise<void> {
+  if (!upload.url) return viaToken(upload.path, upload.token!);
+  const response = await fetch(upload.url, { method: 'PUT', body: bytes, headers: { 'Content-Type': 'image/jpeg' } });
+  if (response.status >= 400 && response.status < 500) throw new ApiError(response.status, 'UPLOAD_REFUSED');
+  if (!response.ok) throw new Error(`UPLOAD_FAILED_${response.status}`);
+}
 type Attempt = { draft: Draft; startKey: string; readyKey: string; bytes?: Uint8Array[]; thumb?: Uint8Array; started?: FeedUploads; uploaded: boolean[] };
 
 /**
- * Posts a draft in three calls: start (one upload token per photo), the uploads straight to Storage, then ready.
+ * Posts a draft in three calls: start (one upload URL or token per photo), the uploads straight to storage, then ready.
  * Trying the same unchanged draft again resumes where the last try stopped, with the same keys, so a lost answer never posts twice.
  * An answer from the server (an ApiError) ends the attempt: the next try starts a new post, and the old pending one is swept.
  */

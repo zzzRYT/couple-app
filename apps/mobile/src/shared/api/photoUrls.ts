@@ -8,10 +8,13 @@ const file = () => `${FileSystem.documentDirectory}feed-photo-urls.json`;
 const kept = new Map<string, Kept>();
 let loaded: Promise<void> | null = null;
 
-/** When a Storage signed URL stops working, read from its token; null when the URL carries none. */
+/** When a signed URL stops working: an R2 presigned URL's date plus its lifetime, or a Storage URL's token; null when the URL carries neither. */
 export function signedUntil(url: string): number | null {
   try {
     // React Native's URL has no searchParams.
+    const [, y, mo, d, h, mi, s] = /[?&]X-Amz-Date=(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z/.exec(url) ?? [];
+    const expires = Number(/[?&]X-Amz-Expires=(\d+)/.exec(url)?.[1]);
+    if (y && expires) return Date.UTC(+y, +mo! - 1, +d!, +h!, +mi!, +s!) + expires * 1000;
     const payload = /[?&]token=([^&#]+)/.exec(url)?.[1]?.split('.')[1];
     if (!payload) return null;
     const { exp } = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(payload.length / 4) * 4, '=')));

@@ -4,7 +4,7 @@ import { randomUUID } from 'expo-crypto';
 import { FeedScreen } from './FeedScreen';
 import { canLoadMore, cursorAt, feedReducer, initialFeed, PAGE_SIZE, RELOAD_MAX } from '../../../entities/post';
 import { recentPlaces, type Draft } from '../model/compose';
-import { createSender } from '../model/send';
+import { createSender, uploadPhoto } from '../model/send';
 import { pickPhotos } from '../model/upload';
 import { renderPhoto } from './PhotoScene';
 import { useProfiles } from '../../../entities/space';
@@ -102,14 +102,14 @@ function Feed({ prefetched }: { prefetched: Prefetched | null }) {
     try { await client.deleteFeedPost(spaceId!, post.id); } catch (error) { if (!(error instanceof ApiError && error.code === 'NOT_FOUND')) throw error; }
     dispatch({ type: 'removed', id: post.id }); setDated((posts) => posts.filter((p) => p.id !== post.id));
   }, [client, spaceId]);
-  // Photos go straight to Storage with the tokens the feed hands out; a photo already stored by a try whose answer was lost counts as uploaded.
+  // Photos go straight to storage with the URLs or tokens the feed hands out; a photo already stored by a try whose answer was lost counts as uploaded (a PUT simply replaces it).
   const send = useMemo(() => createSender({
     render: renderPhoto, makeId: randomUUID,
     start: (fields, count, key) => client.startFeedPost(spaceId!, fields, count, key),
-    upload: async (bucket, { path, token }, bytes) => {
+    upload: (bucket, upload, bytes) => uploadPhoto(upload, bytes, async (path, token) => {
       const { error } = await supabase.storage.from(bucket).uploadToSignedUrl(path, token, bytes, { contentType: 'image/jpeg' });
       if (error && !/exists|duplicate/i.test(error.message)) throw error;
-    },
+    }),
     finish: (id, key) => client.finishFeedPost(spaceId!, id, key),
   }), [client, supabase, spaceId]);
   const post = useCallback(async (draft: Draft) => {
