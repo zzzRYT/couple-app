@@ -1,5 +1,5 @@
 import type { FeedPost } from '../../../shared/api/client';
-import { canLoadMore, captionPreview, clampAspect, feedReducer, initialFeed, isDoubleTap, length, mediaHeight, mergePage, postDate, postsByDate, uploadPlan, type FeedState } from '../model/feed';
+import { canLoadMore, captionPreview, clampAspect, feedReducer, initialFeed, isDoubleTap, length, mediaHeight, mergePage, photosOf, postDate, postsByDate, type FeedState } from '../model/feed';
 
 const post = (id: string, overrides: Partial<FeedPost> = {}): FeedPost => ({ id, authorId: 'me', caption: '', photoUrl: `https://example.invalid/${id}`, width: 1080, height: 1350, createdAt: '2026-11-29T00:00:00Z', postDate: '2026-11-29', likeCount: 0, likedByMe: false, commentCount: 0, ...overrides });
 const ready = (posts: FeedPost[], next: string | null = null): FeedState => ({ status: 'ready', posts, next });
@@ -13,12 +13,11 @@ it('V0-F20-AC-05 reserves the photo height from the stored size, within 3:4 and 
   for (const [width, height] of [[0, 0], [1080, 0], [NaN, 100], [-1, 100]]) expect(mediaHeight(350, width!, height!)).toBe(350);
 });
 
-it('V0-F20-AC-09 plans the upload: crop to a supported shape, shrink to 1080px wide, never enlarge', () => {
-  expect(uploadPlan(4000, 3000)).toEqual({ resize: { width: 1080 } });
-  expect(uploadPlan(1000, 3000)).toEqual({ crop: { originX: 0, originY: 833, width: 1000, height: 1333 } });
-  expect(uploadPlan(6000, 1000)).toEqual({ crop: { originX: 2045, originY: 0, width: 1910, height: 1000 }, resize: { width: 1080 } });
-  expect(uploadPlan(800, 1000)).toEqual({});
-  expect(uploadPlan(1080, 1440)).toEqual({});
+it('V0-F20-AC-14 lists every photo of a post, or the first alone from an older server', () => {
+  expect(photosOf(post('a'))).toEqual([{ url: 'https://example.invalid/a', width: 1080, height: 1350 }]);
+  expect(photosOf(post('b', { photos: [] }))).toEqual([{ url: 'https://example.invalid/b', width: 1080, height: 1350 }]);
+  const photos = [{ url: 'u1', width: 1, height: 1 }, { url: 'u2', width: 2, height: 2 }];
+  expect(photosOf(post('c', { photos }))).toBe(photos);
 });
 
 it('V0-F20-AC-04 adds a page without repeating a post that moved onto it', () => {

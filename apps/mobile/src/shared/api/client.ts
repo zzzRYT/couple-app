@@ -25,8 +25,18 @@ export type Snapshot = {
   promptSession: PromptSession | null; catalogVersion: number | string; serverTime: string; members: { userId: string; aiConsentState: 'not_given' | 'granted' | 'revoked'; displayName: string | null; birthday: Birthday | null; hasBirthday: boolean; photo?: string | null }[]; me: { userId: string; displayName: string | null; birthday: (Birthday & { year: number | null }) | null; photo?: string | null }; anniversaries: CustomAnniversary[]; events: CalendarEvent[]; eventComments: EventComment[]; eventReactions: EventReaction[];
 };
 export type HomeCover = { status: 'none' | 'ready'; version: number; signedUrl?: string; signedUrlExpiresAt?: string; crop?: { x: number; y: number; width: number; height: number }; uploadedBy: string | null; updatedAt: string | null };
-/** `photoUrl` is a signed URL that expires within minutes; `next` is the cursor of the following page, null at the end. */
-export type FeedPost = { id: string; authorId: string | null; caption: string; photoUrl: string; width: number; height: number; createdAt: string; postDate: string; likeCount: number; likedByMe: boolean; commentCount: number };
+export type FeedWeather = 'sunny' | 'cloudy' | 'rainy' | 'snowy' | 'windy';
+export type FeedMood = 'happy' | 'love' | 'calm' | 'excited' | 'tired' | 'sad';
+export type FeedPhoto = { url: string; width: number; height: number };
+/**
+ * Photo URLs are signed and expire within minutes; `next` is the cursor of the following page, null at the end.
+ * `photoUrl`, `width` and `height` are the first photo's; `photos` and the fields after it are missing from a server older than several-photo posts.
+ */
+export type FeedPost = { id: string; authorId: string | null; caption: string; photoUrl: string; width: number; height: number; createdAt: string; postDate: string; likeCount: number; likedByMe: boolean; commentCount: number;
+  photos?: FeedPhoto[]; tags?: string[]; place?: string | null; weather?: FeedWeather | null; mood?: FeedMood | null };
+export type FeedPostFields = { caption: string; postDate: string; tags: string[]; place: string | null; weather: FeedWeather | null; mood: FeedMood | null };
+/** One single-use upload token per photo, in order, for the Storage bucket that holds them. */
+export type FeedUploads = { id: string; bucket: string; uploads: { path: string; token: string }[] };
 export type FeedPage = { posts: FeedPost[]; next: string | null };
 export type FeedComment = { id: string; authorId: string | null; body: string; createdAt: string };
 export type MySpace = { active: { spaceId: string } | null; ended: { kind: 'ended' | 'disconnect' | 'account_deleted'; by: 'me' | 'partner'; at: string } | null };
@@ -95,7 +105,9 @@ export function createClient(api: Api) {
     grantFeedConsent: () => api.json<{ granted: boolean }>(routes.feedConsent, { method: 'PUT', body: { notice: 'feed-photo-v1' } }),
     feedPosts: (spaceId: string, limit: number, before?: string | null) => api.json<FeedPage>(routes.feedPosts(spaceId, limit, before)),
     datedFeedPosts: (spaceId: string, limit: number, before?: string | null, month?: string | null) => api.json<FeedPage>(`${routes.feedPosts(spaceId, limit, before)}&order=date${month ? `&month=${encodeURIComponent(month)}` : ''}`),
-    createFeedPost: (spaceId: string, image: string, caption: string, postDate: string, idempotencyKey: string) => api.json<FeedPost>(routes.feedPosts(spaceId), { method: 'POST', body: { image, caption, postDate }, idempotencyKey, timeoutMs: 60_000 }),
+    /** Starts a post of `photoCount` photos; it stays hidden until `finishFeedPost` after the uploads. */
+    startFeedPost: (spaceId: string, fields: FeedPostFields, photoCount: number, idempotencyKey: string) => api.json<FeedUploads>(routes.feedPosts(spaceId), { method: 'POST', body: { ...fields, photoCount }, idempotencyKey }),
+    finishFeedPost: (spaceId: string, postId: string, idempotencyKey: string) => api.json<FeedPost>(routes.feedPostReady(spaceId, postId), { method: 'POST', body: {}, idempotencyKey, timeoutMs: 60_000 }),
     updateFeedPostDate: (spaceId: string, postId: string, postDate: string) => api.json<FeedPost>(routes.feedPost(spaceId, postId), { method: 'PATCH', body: { postDate } }),
     deleteFeedPost: (spaceId: string, postId: string) => api.json<void>(routes.feedPost(spaceId, postId), { method: 'DELETE' }),
     setFeedLike: (spaceId: string, postId: string, liked: boolean) => api.json<{ likeCount: number; likedByMe: boolean }>(routes.feedLike(spaceId, postId), { method: liked ? 'PUT' : 'DELETE' }),

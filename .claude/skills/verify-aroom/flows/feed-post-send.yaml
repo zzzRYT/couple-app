@@ -1,11 +1,11 @@
 appId: com.jinjinstar.aroom.dev
 ---
-# Continues from the compose sheet, where the sheet's 올리기 is the only one on screen. Posts and waits for the new post at the top of the feed.
-# The sheet takes the first tap after typing for itself, so a tap on its title goes first.
-- tapOn: "새 사진"
-# The keyboard covers the sheet's 올리기 under the date wheel.
-- hideKeyboard
-- tapOn: "올리기"
+# Continues from the write step. Shares the post and waits for it at the top of the feed, first photo of three.
+# The first tap after typing can be lost, so a tap on plain text goes first.
+- tapOn: "기분"
+- tapOn:
+    text: "공유하기"
+    index: 0
 - extendedWaitUntil:
-    visible: "검증의 사진"
-    timeout: 30000
+    visible: "검증의 사진 1/3"
+    timeout: 60000

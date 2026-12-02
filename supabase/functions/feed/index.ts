@@ -1,15 +1,21 @@
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { AppError, toResponse } from '../_shared/errors.ts';
 import { createHandler, defaultDeps, json, route, uuidParam, type Deps } from '../_shared/http.ts';
-import { reencodeFeedPhoto } from '../_shared/image.ts';
+import { stripJpegMetadata } from '../_shared/image.ts';
 import { serviceClient } from '../_shared/db.ts';
 import { HOME_COVER_BUCKET } from '../_shared/spaceStorage.ts';
 import { pageLimit, pageOf, parseCursor } from './page.ts';
 
 // shortcut: feed photos share the home-cover bucket under <spaceId>/feed/, so the existing space purge and account deletion remove them; give the feed its own bucket when its limits or lifecycle differ.
 const BUCKET = HOME_COVER_BUCKET;
-// shortcut: the photo travels as base64 in the JSON body, which fits a 1080px JPEG; switch to a signed upload URL before video or larger originals.
+// The app uploads each photo straight to Storage with a signed upload URL; the base64 body is the older app's single-photo path.
 const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
+const MAX_PHOTOS = 10;
+const TAGS_MAX = 10;
+const TAG = /^[\p{L}\p{N}_]{1,30}$/u;
+const PLACE_MAX = 40;
+const WEATHER = ['sunny', 'cloudy', 'rainy', 'snowy', 'windy'];
+const MOODS = ['happy', 'love', 'calm', 'excited', 'tired', 'sad'];
 const MAX_BODY_BYTES = Math.ceil(MAX_PHOTO_BYTES / 3) * 4 + 4096;
 const SIGNED_TTL_SECONDS = 5 * 60;
 const CAPTION_MAX = 300;
@@ -23,16 +29,26 @@ function date(value: unknown): string {
 }
 
 export type FeedStorage = {
-  upload(path: string, bytes: Uint8Array): Promise<void>;
+  upload(path: string, bytes: Uint8Array, replace?: boolean): Promise<void>;
+  download(path: string): Promise<Uint8Array>;
+  /** One single-use token per path, for an upload that skips this function. */
+  signedUploads(paths: string[]): Promise<{ path: string; token: string }[]>;
   signedUrls(paths: string[], seconds: number): Promise<string[]>;
   remove(paths: string[]): Promise<void>;
 };
-type PostRow = { id: string; createdAt: string; path: string } & Record<string, unknown>;
+type Photo = { path: string; width: number; height: number };
+type PostRow = { id: string; createdAt: string; path: string; width: number; height: number; photos?: Photo[] } & Record<string, unknown>;
 
 function storageFor(client: SupabaseClient): FeedStorage {
   const bucket = client.storage.from(BUCKET);
   return {
-    async upload(path, bytes) { const { error } = await bucket.upload(path, bytes, { contentType: 'image/jpeg', upsert: false }); if (error) throw new Error('STORAGE_ERROR'); },
+    async upload(path, bytes, replace = false) { const { error } = await bucket.upload(path, bytes, { contentType: 'image/jpeg', upsert: replace }); if (error) throw new Error('STORAGE_ERROR'); },
+    async download(path) { const { data, error } = await bucket.download(path); if (error || !data) throw new Error('STORAGE_ERROR'); return new Uint8Array(await data.arrayBuffer()); },
+    signedUploads: (paths) => Promise.all(paths.map(async (path) => {
+      const { data, error } = await bucket.createSignedUploadUrl(path);
+      if (error || !data) throw new Error('STORAGE_ERROR');
+      return { path, token: data.token };
+    })),
     async signedUrls(paths, seconds) {
       if (!paths.length) return [];
       const { data, error } = await bucket.createSignedUrls(paths, seconds);
@@ -51,24 +67,51 @@ function text(value: unknown, min: number, max: number): string {
   if (length < min || length > max) throw new AppError('INVALID_REQUEST');
   return trimmed;
 }
+/** Optional fields of a new post: tags lowercase and unique, a place name, and weather and mood from fixed sets. */
+function postFields(body: Record<string, unknown>) {
+  const tags = body.tags ?? [];
+  if (!Array.isArray(tags) || tags.length > TAGS_MAX || !tags.every((tag) => typeof tag === 'string' && TAG.test(tag) && tag === tag.toLowerCase()) || new Set(tags).size !== tags.length) throw new AppError('INVALID_REQUEST');
+  const place = body.place == null ? '' : text(body.place, 0, PLACE_MAX);
+  const choice = (value: unknown, allowed: string[]) => {
+    if (value == null) return null;
+    if (typeof value !== 'string' || !allowed.includes(value)) throw new AppError('INVALID_REQUEST');
+    return value;
+  };
+  return { p_tags: tags, p_place: place || null, p_weather: choice(body.weather, WEATHER), p_mood: choice(body.mood, MOODS) };
+}
 function photoBytes(value: unknown): Uint8Array {
   if (typeof value !== 'string' || !value) throw new AppError('COVER_INVALID_IMAGE');
   if (value.length > Math.ceil(MAX_PHOTO_BYTES / 3) * 4) throw new AppError('COVER_TOO_LARGE');
   try { return Uint8Array.from(atob(value), (char) => char.charCodeAt(0)); } catch { throw new AppError('COVER_INVALID_IMAGE'); }
 }
 
-export function feedHandler(deps: Deps, storage: FeedStorage, processImage = reencodeFeedPhoto) {
-  /** The app never sees object paths: each post leaves with a short-lived signed URL instead. */
+export function feedHandler(deps: Deps, storage: FeedStorage, processImage = stripJpegMetadata) {
+  /** The app never sees object paths: each photo leaves with a short-lived signed URL instead. `photoUrl` and the size stay the first photo's for older apps. */
   async function withUrls(rows: PostRow[]) {
-    const urls = await storage.signedUrls(rows.map((row) => row.path), SIGNED_TTL_SECONDS);
-    return rows.map(({ path: _path, ...post }, index) => ({ ...post, photoUrl: urls[index] }));
+    const all = rows.map((row) => [{ path: row.path, width: row.width, height: row.height }, ...(row.photos ?? [])]);
+    const urls = await storage.signedUrls(all.flat().map((photo) => photo.path), SIGNED_TTL_SECONDS);
+    let next = 0;
+    return rows.map(({ path: _path, photos: _photos, ...post }, index) => {
+      const photos = all[index]!.map(({ width, height }) => ({ url: urls[next++]!, width, height }));
+      return { ...post, photoUrl: photos[0]!.url, photos };
+    });
   }
-  /** Object first, then the row; a failure leaves the row queued for the lifecycle sweep. */
-  async function removePhoto(postId: string, path: string) {
+  /** Objects first, then the row; a failure leaves the row queued for the lifecycle sweep. */
+  async function removePhotos(postId: string) {
     try {
-      await storage.remove([path]);
+      await storage.remove(await deps.db.rpc<string[]>('feed_post_photo_paths', { p_id: postId }));
       await deps.db.rpc('finish_feed_photo_removal', { p_id: postId });
     } catch { /* stays queued for the sweep */ }
+  }
+  /** Size and type only, no decoding: metadata is cut out, and an object is written back only when that changed it. */
+  async function cleanPhoto(path: string) {
+    let original: Uint8Array;
+    try { original = await storage.download(path); } catch { throw new AppError('COVER_INVALID_IMAGE'); }
+    if (original.byteLength > MAX_PHOTO_BYTES) throw new AppError('COVER_TOO_LARGE');
+    let clean;
+    try { clean = processImage(original); } catch { throw new AppError('COVER_INVALID_IMAGE'); }
+    if (clean.bytes.byteLength !== original.byteLength) await storage.upload(path, clean.bytes, true);
+    return { bytes: clean.bytes.byteLength, width: clean.width, height: clean.height };
   }
   const handler = createHandler([
     // Photo consent is per user, not per space; the database refuses a post from an uploader without it.
@@ -100,10 +143,18 @@ export function feedHandler(deps: Deps, storage: FeedStorage, processImage = ree
     route('POST', '/spaces/:spaceId/posts', async ({ userId, params, body }) => {
       const target = uuidParam(params.spaceId);
       const p_caption = text(body.caption, 0, CAPTION_MAX);
+      // A post of several photos starts here and returns an upload token per photo; `ready` finishes it once they are stored.
+      if (body.image === undefined) {
+        const p_count = body.photoCount;
+        if (!Number.isInteger(p_count) || (p_count as number) < 1 || (p_count as number) > MAX_PHOTOS) throw new AppError('INVALID_REQUEST');
+        const post = await deps.db.rpc<{ id: string; paths: string[] }>('create_feed_post_photos', { actor: userId, target, p_caption, p_date: date(body.postDate), p_count, ...postFields(body) });
+        try { return json({ id: post.id, bucket: BUCKET, uploads: await storage.signedUploads(post.paths) }, 201); }
+        catch (error) { await removePhotos(post.id); throw error; }
+      }
       const p_date = body.postDate === undefined ? null : date(body.postDate);
       const original = photoBytes(body.image);
       let processed;
-      try { processed = await processImage(original); } catch { throw new AppError('COVER_INVALID_IMAGE'); }
+      try { processed = processImage(original); } catch { throw new AppError('COVER_INVALID_IMAGE'); }
       const post = p_date === null
         ? await deps.db.rpc<{ id: string; path: string }>('create_feed_post', { actor: userId, target, p_caption })
         : await deps.db.rpc<{ id: string; path: string }>('create_feed_post_dated', { actor: userId, target, p_caption, p_date });
@@ -112,9 +163,20 @@ export function feedHandler(deps: Deps, storage: FeedStorage, processImage = ree
         const row = await deps.db.rpc<PostRow>('finish_feed_post', { actor: userId, target, p_id: post.id, p_bytes: processed.bytes.byteLength, p_width: processed.width, p_height: processed.height });
         return json((await withUrls([row]))[0], 201);
       } catch (error) {
-        await removePhoto(post.id, post.path);
+        await removePhotos(post.id);
         throw error;
       }
+    }),
+    route('POST', '/spaces/:spaceId/posts/:postId/ready', async ({ userId, params }) => {
+      const target = uuidParam(params.spaceId);
+      const postId = uuidParam(params.postId);
+      const paths = await deps.db.rpc<string[]>('pending_feed_post_photos', { actor: userId, target, p_id: postId });
+      let photos;
+      // A missing, oversized or non-JPEG photo ends the post: its objects and row go, and the app starts again.
+      try { photos = await Promise.all(paths.map(cleanPhoto)); } catch (error) { await removePhotos(postId); throw error; }
+      // A failed finish leaves the post pending, hidden, for the lifecycle sweep.
+      const row = await deps.db.rpc<PostRow>('finish_feed_post_photos', { actor: userId, target, p_id: postId, p_photos: photos });
+      return (await withUrls([row]))[0];
     }),
     route('PATCH', '/spaces/:spaceId/posts/:postId', async ({ userId, params, body }) => {
       const row = await deps.db.rpc<PostRow>('update_feed_post_date', { actor: userId, target: uuidParam(params.spaceId), p_id: uuidParam(params.postId), p_date: date(body.postDate) });
@@ -122,8 +184,8 @@ export function feedHandler(deps: Deps, storage: FeedStorage, processImage = ree
     }),
     route('DELETE', '/spaces/:spaceId/posts/:postId', async ({ userId, params }) => {
       const postId = uuidParam(params.postId);
-      const path = await deps.db.rpc<string>('delete_feed_post', { actor: userId, target: uuidParam(params.spaceId), p_id: postId });
-      await removePhoto(postId, path);
+      await deps.db.rpc<string>('delete_feed_post', { actor: userId, target: uuidParam(params.spaceId), p_id: postId });
+      await removePhotos(postId);
       return new Response(null, { status: 204 });
     }),
     route('PUT', '/spaces/:spaceId/posts/:postId/like', ({ userId, params }) =>

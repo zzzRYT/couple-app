@@ -9,9 +9,10 @@ const space = '10000000-0000-4000-8000-000000000081';
 const user = '00000000-0000-4000-8000-000000000081';
 const postId = '20000000-0000-4000-8000-000000000081';
 const path = `${space}/feed/${postId}.jpg`;
-const row = (id: string, createdAt: string) => ({ id, createdAt, postDate: '2026-11-29', path: `${space}/feed/${id}.jpg`, caption: '', likeCount: 0 });
+const extra = (n: number) => `${space}/feed/${postId}-${n}.jpg`;
+const row = (id: string, createdAt: string, photos: { path: string; width: number; height: number }[] = []) => ({ id, createdAt, postDate: '2026-11-29', path: `${space}/feed/${id}.jpg`, width: 1080, height: 1350, photos, caption: '', likeCount: 0 });
 
-function setup(fail: { upload?: boolean; finish?: boolean; remove?: boolean; consent?: boolean } = {}, rows = [row(postId, '2026-11-29T00:00:00+00:00')]) {
+function setup(fail: { upload?: boolean; finish?: boolean; remove?: boolean; consent?: boolean; pending?: boolean } = {}, rows = [row(postId, '2026-11-29T00:00:00+00:00')], objects = new Map<string, Uint8Array | null>(), process = (bytes: Uint8Array) => ({ bytes, width: 1080, height: 1350 })) {
   const calls: { name: string; args: Record<string, unknown> }[] = [];
   const stored = new Map<string, unknown>();
   const idempotency: IdempotencyStore = { async get(key) { return stored.get(key); }, async put(key, value) { stored.set(key, value); } };
@@ -22,6 +23,10 @@ function setup(fail: { upload?: boolean; finish?: boolean; remove?: boolean; con
       // The database trigger raises this for an uploader without consent.
       if ((name === 'create_feed_post_dated' || name === 'create_feed_post') && fail.consent) throw new AppError('CONSENT_REQUIRED');
       if (name === 'create_feed_post_dated' || name === 'create_feed_post') return { id: postId, path } as T;
+      if (name === 'create_feed_post_photos') return { id: postId, paths: [path, ...Array.from({ length: Number(args.p_count) - 1 }, (_, index) => extra(index + 1))] } as T;
+      if (name === 'pending_feed_post_photos') { if (fail.pending) throw new AppError('NOT_FOUND'); return [...objects.keys()] as T; }
+      if (name === 'feed_post_photo_paths') return (objects.size ? [...objects.keys()] : [path]) as T;
+      if (name === 'finish_feed_post_photos') return rows[0] as T;
       if (name === 'finish_feed_post') { if (fail.finish) throw new Error('DB_ERROR'); return rows[0] as T; }
       if (name === 'list_feed_posts' || name === 'list_feed_posts_dated') return rows as T;
       if (name === 'delete_feed_post') return path as T;
@@ -35,12 +40,14 @@ function setup(fail: { upload?: boolean; finish?: boolean; remove?: boolean; con
   const uploads: string[] = [];
   const removals: string[][] = [];
   const storage = {
-    async upload(target: string) { if (fail.upload) throw new Error('STORAGE_ERROR'); uploads.push(target); },
+    async upload(target: string, bytes: Uint8Array) { if (fail.upload) throw new Error('STORAGE_ERROR'); uploads.push(target); objects.set(target, bytes); },
+    async download(target: string) { const bytes = objects.get(target); if (!bytes) throw new Error('STORAGE_ERROR'); return bytes; },
+    async signedUploads(paths: string[]) { return paths.map((item) => ({ path: item, token: `token-${item.slice(-6)}` })); },
     async signedUrls(paths: string[]) { return paths.map((item) => `https://storage.example/${item}?token=short`); },
     async remove(paths: string[]) { if (fail.remove) throw new Error('STORAGE_ERROR'); removals.push(paths); },
   };
-  const handler = feedHandler(deps, storage, async (bytes) => ({ bytes, width: 1080, height: 1350 }));
-  return { handler, calls, uploads, removals, names: () => calls.map((call) => call.name) };
+  const handler = feedHandler(deps, storage, process);
+  return { handler, calls, uploads, removals, objects, names: () => calls.map((call) => call.name) };
 }
 function request(suffix: string, method = 'GET', body?: unknown) {
   return new Request(`https://app.example/spaces/${space}/posts${suffix}`, { method, headers: { Authorization: 'Bearer token', 'Idempotency-Key': crypto.randomUUID() }, ...(body ? { body: JSON.stringify(body) } : {}) });
@@ -53,6 +60,7 @@ Deno.test('V0-F20-AC-02 a post creates its row, stores the re-encoded photo, the
   assertEquals(response.status, 201);
   const post = await response.json();
   assertEquals(post.photoUrl, `https://storage.example/${path}?token=short`);
+  assertEquals(post.photos, [{ url: post.photoUrl, width: 1080, height: 1350 }]);
   assertEquals('path' in post, false);
   assertEquals(names(), ['create_feed_post_dated', 'finish_feed_post']);
   assertEquals(calls[0]!.args.p_caption, '바다');
@@ -63,11 +71,11 @@ Deno.test('V0-F20-AC-02 a post creates its row, stores the re-encoded photo, the
 Deno.test('V0-F20-AC-08 a failed upload or a failed finish removes the object and the pending row, so no object is left without a row', async () => {
   const upload = setup({ upload: true });
   assertEquals((await upload.handler(request('', 'POST', { caption: '', image, postDate: '2026-11-29' }))).status, 503);
-  assertEquals(upload.names(), ['create_feed_post_dated', 'finish_feed_photo_removal']);
+  assertEquals(upload.names(), ['create_feed_post_dated', 'feed_post_photo_paths', 'finish_feed_photo_removal']);
   const finish = setup({ finish: true });
   assertEquals((await finish.handler(request('', 'POST', { caption: '', image, postDate: '2026-11-29' }))).status, 503);
   assertEquals(finish.removals, [[path]]);
-  assertEquals(finish.names(), ['create_feed_post_dated', 'finish_feed_post', 'finish_feed_photo_removal']);
+  assertEquals(finish.names(), ['create_feed_post_dated', 'finish_feed_post', 'feed_post_photo_paths', 'finish_feed_photo_removal']);
 });
 
 Deno.test('V0-F20-AC-09 a bad photo or caption is refused before any row or object exists', async () => {
@@ -86,10 +94,10 @@ Deno.test('V0-F20-AC-08 deleting a post hides it first, then removes the object,
   const ok = setup();
   assertEquals((await ok.handler(request(`/${postId}`, 'DELETE'))).status, 204);
   assertEquals(ok.removals, [[path]]);
-  assertEquals(ok.names(), ['delete_feed_post', 'finish_feed_photo_removal']);
+  assertEquals(ok.names(), ['delete_feed_post', 'feed_post_photo_paths', 'finish_feed_photo_removal']);
   const failing = setup({ remove: true });
   assertEquals((await failing.handler(request(`/${postId}`, 'DELETE'))).status, 204);
-  assertEquals(failing.names(), ['delete_feed_post']);
+  assertEquals(failing.names(), ['delete_feed_post', 'feed_post_photo_paths']);
 });
 
 Deno.test('V0-F20-AC-04 the feed asks for one more row than the page and returns a cursor only when more exist', async () => {
@@ -160,4 +168,75 @@ Deno.test('V0-F20-AC-13 photo consent is read and recorded per user, and an uplo
   assertEquals(agreed.calls.at(-1), { name: 'grant_feed_photo_consent', args: { actor: user, notice: 'feed-photo-v1' } });
   assertEquals((await agreed.handler(consent('PUT', {}))).status, 400);
   assertEquals(await (await agreed.handler(consent())).json(), { granted: true });
+});
+
+const jpeg = (size = 10) => new Uint8Array(size).fill(7);
+Deno.test('V0-F20-AC-14 a post of several photos returns an upload token per photo in order, then ready cleans each stored photo and finishes with every size in order', async () => {
+  const objects = new Map<string, Uint8Array>();
+  const { handler, calls, names } = setup({}, [row(postId, '2026-11-29T00:00:00+00:00', [{ path: extra(1), width: 1080, height: 1080 }, { path: extra(2), width: 1080, height: 1350 }])], objects);
+  const started = await handler(request('', 'POST', { caption: ' 여행 #바다 ', postDate: '2026-11-29', photoCount: 3, tags: ['바다', 'trip_2026'], place: ' 제주 ', weather: 'sunny', mood: 'love' }));
+  assertEquals(started.status, 201);
+  assertEquals(await started.json(), { id: postId, bucket: 'home-cover', uploads: [path, extra(1), extra(2)].map((item) => ({ path: item, token: `token-${item.slice(-6)}` })) });
+  assertEquals(calls[0]!.args, { actor: user, target: space, p_caption: '여행 #바다', p_date: '2026-11-29', p_count: 3, p_tags: ['바다', 'trip_2026'], p_place: '제주', p_weather: 'sunny', p_mood: 'love' });
+  // The app's uploads land in Storage without passing through this function.
+  for (const [index, item] of [path, extra(1), extra(2)].entries()) objects.set(item, jpeg(10 + index));
+  const ready = await handler(request(`/${postId}/ready`, 'POST', {}));
+  assertEquals(ready.status, 200);
+  const post = await ready.json();
+  assertEquals(post.photos.map((photo: { url: string }) => photo.url), [path, extra(1), extra(2)].map((item) => `https://storage.example/${item}?token=short`));
+  assertEquals(post.photoUrl, post.photos[0].url);
+  assertEquals(names(), ['create_feed_post_photos', 'pending_feed_post_photos', 'finish_feed_post_photos']);
+  assertEquals(calls[2]!.args.p_photos, [10, 11, 12].map((bytes) => ({ bytes, width: 1080, height: 1350 })));
+});
+
+Deno.test('V0-F20-AC-09 ready writes a photo back only when stripping its metadata changed it', async () => {
+  const objects = new Map([[path, jpeg(20)], [extra(1), jpeg(10)]]);
+  const strip = (bytes: Uint8Array) => ({ bytes: bytes.subarray(0, 10), width: 1080, height: 1350 });
+  const { handler, uploads } = setup({}, undefined, objects, strip);
+  assertEquals((await handler(request(`/${postId}/ready`, 'POST', {}))).status, 200);
+  assertEquals([uploads, objects.get(path)?.byteLength], [[path], 10]);
+});
+
+Deno.test('V0-F20-AC-14 a missing, oversized or broken photo ends the post: every object and the row go, and nothing is finished', async () => {
+  const cases: [Map<string, Uint8Array | null>, string, ((bytes: Uint8Array) => { bytes: Uint8Array; width: number; height: number })?][] = [
+    [new Map([[path, jpeg()], [extra(1), null]]), 'COVER_INVALID_IMAGE'],
+    [new Map([[path, jpeg()], [extra(1), jpeg(2 * 1024 * 1024 + 1)]]), 'COVER_TOO_LARGE'],
+    [new Map([[path, jpeg()], [extra(1), jpeg()]]), 'COVER_INVALID_IMAGE', () => { throw new Error('PHOTO_INVALID_IMAGE'); }],
+  ];
+  for (const [objects, code, process] of cases) {
+    const { handler, names, removals } = setup({}, undefined, objects, process);
+    assertEquals((await (await handler(request(`/${postId}/ready`, 'POST', {}))).json()).error.code, code);
+    assertEquals(names(), ['pending_feed_post_photos', 'feed_post_photo_paths', 'finish_feed_photo_removal']);
+    assertEquals(removals, [[path, extra(1)]]);
+  }
+});
+
+Deno.test('V0-F20-AC-14 ready on a post that is not the caller\'s pending one is refused and removes nothing', async () => {
+  const { handler, names, removals } = setup({ pending: true });
+  assertEquals((await handler(request(`/${postId}/ready`, 'POST', {}))).status, 404);
+  assertEquals([names(), removals], [['pending_feed_post_photos'], []]);
+});
+
+Deno.test('V0-F20-AC-15 tags, place, weather and mood are optional and checked before any row exists', async () => {
+  const { handler, calls } = setup();
+  const start = (fields: Record<string, unknown>) => handler(request('', 'POST', { caption: '', postDate: '2026-11-29', photoCount: 1, ...fields }));
+  assertEquals((await start({})).status, 201);
+  assertEquals(calls[0]!.args, { actor: user, target: space, p_caption: '', p_date: '2026-11-29', p_count: 1, p_tags: [], p_place: null, p_weather: null, p_mood: null });
+  calls.length = 0;
+  for (const bad of [{ photoCount: 0 }, { photoCount: 11 }, { photoCount: 1.5 }, { postDate: undefined }, { tags: ['Upper'] }, { tags: ['a b'] }, { tags: ['#a'] }, { tags: ['a', 'a'] }, { tags: Array.from({ length: 11 }, (_, index) => `t${index}`) }, { tags: 'a' },
+    { place: 'x'.repeat(41) }, { place: 3 }, { weather: 'foggy' }, { mood: 'angry' }]) {
+    assertEquals((await start(bad)).status, 400, JSON.stringify(bad));
+  }
+  assertEquals(calls, []);
+});
+
+Deno.test('V0-F20-AC-14 the feed signs every photo of every post and keeps the first one as photoUrl for older apps', async () => {
+  const rows = [row(postId, '2026-11-29T00:00:00+00:00', [{ path: extra(1), width: 800, height: 1000 }]), row('20000000-0000-4000-8000-000000000082', '2026-11-28T00:00:00+00:00')];
+  const { handler } = setup({}, rows);
+  const page = await (await handler(request('?limit=10'))).json();
+  assertEquals(page.posts.map((post: { photoUrl: string; photos: unknown[] }) => [post.photoUrl, post.photos]), [
+    [`https://storage.example/${path}?token=short`, [{ url: `https://storage.example/${path}?token=short`, width: 1080, height: 1350 }, { url: `https://storage.example/${extra(1)}?token=short`, width: 800, height: 1000 }]],
+    [`https://storage.example/${space}/feed/20000000-0000-4000-8000-000000000082.jpg?token=short`, [{ url: `https://storage.example/${space}/feed/20000000-0000-4000-8000-000000000082.jpg?token=short`, width: 1080, height: 1350 }]],
+  ]);
+  assertEquals('photos' in page.posts[0].photos[1], false);
 });

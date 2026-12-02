@@ -1,6 +1,6 @@
 appId: com.jinjinstar.aroom.dev
 ---
-# Starts on the feed. Picks the first library photo and stops on the compose sheet with a caption typed.
+# Starts on the feed. Picks the first three library photos in the system picker, in that order, and stops on the composer's photo step.
 - tapOn:
     text: "올리기"
     index: 0
@@ -10,8 +10,13 @@ appId: com.jinjinstar.aroom.dev
 - tapOn:
     text: "사진, .*"
     index: 0
+- tapOn:
+    text: "사진, .*"
+    index: 1
+- tapOn:
+    text: "사진, .*"
+    index: 2
+- tapOn: "완료"
 - extendedWaitUntil:
-    visible: "새 사진"
-    timeout: 20000
-- tapOn: "글 쓰기.*"
-- inputText: "우리 첫 사진"
+    visible: "새 게시물"
+    timeout: 30000

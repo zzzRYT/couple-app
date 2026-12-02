@@ -70,17 +70,27 @@ export async function reencodeProfilePhoto(input: Uint8Array): Promise<Uint8Arra
   }
 }
 
-const FEED_PHOTO_MAX_WIDTH = 1080;
-/** Bounds a feed JPEG to 1080px wide and encodes it fresh; like the cover, re-encoding drops EXIF/GPS from the upload. */
-export async function reencodeFeedPhoto(input: Uint8Array): Promise<ProcessedImage> {
+const ICC_PROFILE = 'ICC_PROFILE\0';
+/** Drops every APPn segment but JFIF and the ICC color profile, and every comment, without decoding pixels: EXIF, GPS, XMP and IPTC leave a feed JPEG while its image data stays byte for byte. */
+export function stripJpegMetadata(input: Uint8Array): ProcessedImage {
   const header = inspectCoverHeader(input);
   if (header?.format !== 'image/jpeg' || header.width < 1 || header.height < 1 || header.width * header.height > MAX_PIXELS) throw new Error('PHOTO_INVALID_IMAGE');
-  try {
-    const image = await Image.decode(input);
-    if (image.width !== header.width || image.height !== header.height) throw new Error('PHOTO_INVALID_IMAGE');
-    if (image.width > FEED_PHOTO_MAX_WIDTH) image.resize(FEED_PHOTO_MAX_WIDTH, Image.RESIZE_AUTO);
-    return { bytes: await image.encodeJPEG(85), width: image.width, height: image.height };
-  } catch {
-    throw new Error('PHOTO_INVALID_IMAGE');
+  const kept: Uint8Array[] = [input.subarray(0, 2)];
+  let offset = 2;
+  for (;;) {
+    const start = offset;
+    while (input[offset] === 0xff) offset++;
+    const marker = input[offset++]!;
+    // Start of scan: the entropy-coded data and everything after it are kept as they are.
+    if (marker === 0xda) { kept.push(input.subarray(start)); break; }
+    if (input[start] !== 0xff || marker === 0xd9 || offset + 2 > input.length) throw new Error('PHOTO_INVALID_IMAGE');
+    const end = offset + (input[offset]! << 8) + input[offset + 1]!;
+    const icc = marker === 0xe2 && String.fromCharCode(...input.subarray(offset + 2, offset + 2 + ICC_PROFILE.length)) === ICC_PROFILE;
+    if (!((marker >= 0xe1 && marker <= 0xef && !icc) || marker === 0xfe)) kept.push(input.subarray(start, end));
+    if (end <= offset || end >= input.length) throw new Error('PHOTO_INVALID_IMAGE');
+    offset = end;
   }
+  const bytes = new Uint8Array(kept.reduce((sum, part) => sum + part.byteLength, 0));
+  kept.reduce((at, part) => { bytes.set(part, at); return at + part.byteLength; }, 0);
+  return { bytes, width: header.width, height: header.height };
 }
