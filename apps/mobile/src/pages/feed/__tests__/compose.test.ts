@@ -1,5 +1,5 @@
 import type { FeedPost } from '../../../shared/api/client';
-import { aspectOf, canSend, cropRect, draftReducer, fieldsOf, newDraft, outputSize, overlayAt, thumbWidth, recentPlaces, tagsOf, validDate, MAX_PHOTOS, type Draft, type DraftPhoto, type Overlay } from '../model/compose';
+import { aspectOf, canSend, cropRect, draftReducer, fieldsOf, postStats, newDraft, outputSize, overlayAt, thumbWidth, recentPlaces, tagsOf, validDate, MAX_PHOTOS, type Draft, type DraftPhoto, type Overlay } from '../model/compose';
 
 const photo = (id: string, overrides: Partial<DraftPhoto> = {}): DraftPhoto => ({ id, uri: `file:///${id}.jpg`, width: 1440, height: 1920, takenDate: null, offset: { x: 0.5, y: 0.5 }, overlays: [], ...overrides });
 const withPhotos = (...photos: DraftPhoto[]) => draftReducer(newDraft('2026-12-01'), { type: 'added', photos });
@@ -91,6 +91,14 @@ it('V0-F20-AC-15 recent places are the newest first, each once, and the fields s
   const draft: Draft = { ...withPhotos(photo('a')), caption: '  바다 #여행 ', tagText: '', place: '   ', weather: 'sunny', mood: null };
   expect(fieldsOf(draft)).toEqual({ caption: '바다 #여행', postDate: '2026-12-01', tags: ['여행'], place: null, weather: 'sunny', mood: null });
   expect(fieldsOf({ ...draft, place: ' 제주 ' }).place).toBe('제주');
+});
+
+it('post_created counts photos and says whether a caption or decoration was added, never what', () => {
+  const draft: Draft = { ...withPhotos(photo('a'), photo('b')), caption: '  ', tagText: '', place: '', weather: null, mood: null };
+  expect(postStats(draft)).toEqual({ photo_count: 2, has_caption: 'no', decorated: 'no' });
+  expect(postStats({ ...draft, caption: '바다 #여행' })).toEqual({ photo_count: 2, has_caption: 'yes', decorated: 'yes' });
+  expect(postStats({ ...draft, place: ' 제주 ' }).decorated).toBe('yes');
+  expect(postStats({ ...draft, mood: 'happy' }).decorated).toBe('yes');
 });
 
 it('V0-F20-AC-14 sharing needs a photo, a caption and place within bounds, and a real date', () => {

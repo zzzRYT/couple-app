@@ -36,12 +36,16 @@ function leftOf(daysLeft: number, strings: Record<string, string>) {
   if (daysLeft === 0) return strings['dday.today']!;
   return daysLeft === 1 ? strings['dday.left.one']! : fill(strings['dday.left']!, { n: daysLeft });
 }
-/** The app's routes as URLs of its own scheme. A key holds `:`, so it travels encoded and the route decodes it. */
+/**
+ * The app's routes as URLs of its own scheme. A key holds `:`, so it travels encoded and the route decodes it.
+ * Each carries `from=widget`, the only way the app can tell a widget tap (widget_opened) from another link to the same route.
+ */
 export const widgetLinks = (scheme: string) => ({
-  home: `${scheme}://home`,
-  start: `${scheme}://`,
-  anniversary: (key: string) => `${scheme}://anniversary/${encodeURIComponent(key)}`,
+  home: `${scheme}://home?from=widget`,
+  start: `${scheme}://?from=widget`,
+  anniversary: (key: string) => `${scheme}://anniversary/${encodeURIComponent(key)}?from=widget`,
 });
+export const openedFromWidget = (url: string | null) => !!url && /[?&]from=widget(?:[&#]|$)/.test(url);
 function spaceProps(snapshot: WidgetSnapshot, entry: WidgetEntry, scheme: string, kind: WidgetKind): WidgetProps {
   const { strings, locale } = snapshot;
   const links = widgetLinks(scheme);

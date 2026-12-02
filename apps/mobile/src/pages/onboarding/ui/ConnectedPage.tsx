@@ -19,8 +19,11 @@ import { useNow } from '../../../shared/lib/useNow';
 import { track } from '../../../shared/lib/analytics';
 export function ConnectedPage() {
   const { t } = useTranslation(); const { userId } = useApp(); const { spaceId, state } = useSpace(); const now = useNow(); const color = useAppColor(); const { emphasis } = useType();
-  useEffect(() => { if (spaceId && userId) { void SecureStore.setItemAsync(`v0.connected.seen.${spaceId}.${userId}`, 'true'); track('couple_connected'); } }, [spaceId, userId]);
   const snapshot = state.snapshot;
+  // The snapshot lists members by join time, so the first one made the space.
+  const creator = snapshot?.members[0]?.userId;
+  useEffect(() => { if (spaceId && userId) void SecureStore.setItemAsync(`v0.connected.seen.${spaceId}.${userId}`, 'true'); }, [spaceId, userId]);
+  useEffect(() => { if (spaceId && userId && creator) track('couple_connected', { role: creator === userId ? 'creator' : 'joiner' }); }, [spaceId, userId, creator]);
   if (!snapshot) return null;
   const { me, partner: { name: partner } } = profilesOf(snapshot, t);
   const count = dayCount(snapshot.space.anniversaryDate, now, snapshot.space.timeZone);

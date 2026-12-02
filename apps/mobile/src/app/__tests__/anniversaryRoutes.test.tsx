@@ -125,7 +125,7 @@ describe('anniversary edit route', () => {
     mockStack = ['(tabs)', 'anniversaries', 'anniversary/[key]', 'anniversary-edit'];
   });
   it.each([
-    ['counts a new anniversary', {}, 'createAnniversary', [['anniversary_added']]],
+    ['counts a new anniversary', {}, 'createAnniversary', [['anniversary_added', { kind: 'custom' }]]],
     ['does not count an edit', { id: 'x' }, 'updateAnniversaryItem', []],
   ] as const)('%s', async (_, params, call, tracked) => {
     withSnapshot(2, (snapshot) => { snapshot.anniversaries = [trip]; });

@@ -2,7 +2,7 @@ import { i18nFor } from '../../../../test/render';
 import type { Locale } from '../../../shared/i18n';
 import { buildWidgetSnapshot, type WidgetData } from '../model/snapshot';
 import { appScheme, timelineOf, widgetPort } from '../model/nativeWidgets';
-import { widgetLinks, widgetProps, type WidgetKind, type WidgetProps } from '../model/widgetProps';
+import { openedFromWidget, widgetLinks, widgetProps, type WidgetKind, type WidgetProps } from '../model/widgetProps';
 
 const SPACE = '11111111-1111-4111-8111-111111111111';
 const CUSTOM = '22222222-2222-4222-8222-222222222222';
@@ -38,7 +38,7 @@ describe('widgetProps', () => {
     const props = await first(normal, 'ko-KR', '2026-11-11T03:00:00.000Z');
     expect(props.today).toMatchObject({ title: '빼빼로데이', line: '오늘은 빼빼로데이', prefix: '오늘은 ', icon: 'pepero', tile: '#AACBE2' });
     expect(props.a11y).toBe('함께한 지 501일째. 다음 기념일 빼빼로데이, 오늘');
-    expect(props.url).toBe('aroom-dev://home');
+    expect(props.url).toBe('aroom-dev://home?from=widget');
   });
   it('V0-F11-AC-06 names the missing partner with the placeholder', async () => {
     const props = await first(pending);
@@ -48,7 +48,7 @@ describe('widgetProps', () => {
     const snapshot = await snapshotOf({ state });
     const props = widgetProps(snapshot, snapshot.entries[0]!, 'aroom-dev', 'list');
     expect(Object.keys(props).sort()).toEqual(['a11y', 'body', 'ja', 'state', 'title', 'url']);
-    expect(props).toMatchObject({ state, url: 'aroom-dev://' });
+    expect(props).toMatchObject({ state, url: 'aroom-dev://?from=widget' });
   });
   it('ND24 tells the list widget which one it is, with the next word', async () => {
     expect(await first(normal, 'ko-KR', NOW, 'list')).toMatchObject({ kind: 'list', nextWord: '다음' });
@@ -74,16 +74,24 @@ describe('widgetProps', () => {
 describe('V0-F11-AC-08 deep links', () => {
   it('builds routes from the configured scheme', () => {
     const links = widgetLinks('aroom-dev');
-    expect(links.home).toBe('aroom-dev://home');
-    expect(links.start).toBe('aroom-dev://');
-    expect(links.anniversary('season:pepero:2026')).toBe('aroom-dev://anniversary/season%3Apepero%3A2026');
+    expect(links.home).toBe('aroom-dev://home?from=widget');
+    expect(links.start).toBe('aroom-dev://?from=widget');
+    expect(links.anniversary('season:pepero:2026')).toBe('aroom-dev://anniversary/season%3Apepero%3A2026?from=widget');
+  });
+  it('tells a widget tap from another link to the same route (widget_opened)', () => {
+    expect(openedFromWidget(widgetLinks('aroom').home)).toBe(true);
+    expect(openedFromWidget(widgetLinks('aroom').start)).toBe(true);
+    expect(openedFromWidget(widgetLinks('aroom').anniversary('season:pepero:2026'))).toBe(true);
+    expect(openedFromWidget('aroom://home')).toBe(false);
+    expect(openedFromWidget('aroom://home?from=widgets')).toBe(false);
+    expect(openedFromWidget(null)).toBe(false);
   });
   it('takes the first scheme of a variant that has several', () => {
     expect(appScheme(['aroom-dev', 'aroom'])).toBe('aroom-dev');
     expect(appScheme('aroom')).toBe('aroom');
   });
   it('links each row to its own anniversary', async () => {
-    expect((await first(normal)).rows[0]!.url).toBe('aroom-dev://anniversary/season%3Apepero%3A2026');
+    expect((await first(normal)).rows[0]!.url).toBe('aroom-dev://anniversary/season%3Apepero%3A2026?from=widget');
   });
 });
 

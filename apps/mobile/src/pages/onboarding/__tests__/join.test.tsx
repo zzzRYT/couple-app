@@ -2,6 +2,7 @@ import { act, fireEvent } from '@testing-library/react-native';
 import { renderWithI18n } from '../../../../test/render';
 import { JoinScreen, maskInviteInput } from '../ui/JoinScreen';
 import { ApiError } from '../../../shared/api/errors';
+import { track } from '../../../shared/lib/analytics';
 async function setup(previewInvitation: jest.Mock, acceptInvitation = jest.fn().mockResolvedValue({ spaceId: 's1', memberCount: 2 }), myName: string | null = null) {
   const onJoined = jest.fn(); const onOpenSpace = jest.fn();
   const screen = await renderWithI18n(<JoinScreen previewInvitation={previewInvitation} acceptInvitation={acceptInvitation} onJoined={onJoined} onOpenSpace={onOpenSpace} myName={myName} />);
@@ -82,6 +83,31 @@ it('pastes and formats a code from the clipboard', async () => {
   expect(screen.getByLabelText(screen.t('join.title')).props.value).toBe('K7M4-Q9XP');
   await fireEvent.press(screen.getByRole('button', { name: screen.t('join.check') }));
   expect(preview).toHaveBeenCalledWith('K7M4Q9XP');
+});
+
+describe('invite_accepted', () => {
+  beforeEach(() => jest.mocked(track).mockClear());
+  it('counts a typed code once the server has joined the space', async () => {
+    const { screen, input, check, onJoined } = await setup(jest.fn().mockResolvedValue({ anniversaryDate: '2025-06-29' }));
+    await fireEvent.changeText(input(), 'k7m4q9xp');
+    await check();
+    await fireEvent.press(await screen.findByRole('button', { name: screen.t('join.accept') }));
+    expect(onJoined).toHaveBeenCalledWith('s1');
+    expect(jest.mocked(track).mock.calls).toEqual([['invite_accepted', { entry: 'code' }]]);
+  });
+  it('counts a code an invite link brought in as a link', async () => {
+    const accept = jest.fn().mockResolvedValue({ spaceId: 's1', memberCount: 2 });
+    const screen = await renderWithI18n(<JoinScreen previewInvitation={jest.fn().mockResolvedValue({ anniversaryDate: '2025-06-29' })} acceptInvitation={accept} onJoined={jest.fn()} onOpenSpace={jest.fn()} initialCode="AB12CD34" />);
+    await fireEvent.press(await screen.findByRole('button', { name: screen.t('join.accept') }));
+    expect(jest.mocked(track).mock.calls).toEqual([['invite_accepted', { entry: 'link' }]]);
+  });
+  it('counts nothing when the server refuses', async () => {
+    const { screen, input, check } = await setup(jest.fn().mockResolvedValue({ anniversaryDate: '2025-06-29' }), jest.fn().mockRejectedValue(new ApiError(410, 'INVITE_EXPIRED', {})));
+    await fireEvent.changeText(input(), 'k7m4q9xp');
+    await check();
+    await fireEvent.press(await screen.findByRole('button', { name: screen.t('join.accept') }));
+    expect(track).not.toHaveBeenCalled();
+  });
 });
 
 it('checks a linked code automatically and shows confirmation', async () => {

@@ -24,7 +24,7 @@ export function AnniversaryEditPage() {
   const { partner: profile } = profilesOf(snapshot, t); const partner = profile.userId ? profile.name : null;
   const spaceId = snapshot.space.spaceId;
   return <AnniversaryEdit initial={initial.current} customs={snapshot.anniversaries} today={todayIn(now, snapshot.space.timeZone)} partner={partner} offline={state.offline} initialNotify={notify} notifyDefault={notifyDefaultLabel(prefs, i18n.language, t)} onClose={() => router.back()} onGone={() => { toList(); void refresh(); }} onSaved={(toast) => toList({ toast, at: String(Date.now()) })}
-    save={async (fields, version, key, choice) => { const editing = !!(id && version); const item = editing ? await client.updateAnniversaryItem(spaceId, id, fields, version, key) : await client.createAnniversary(spaceId, fields, key); if (!editing) track('anniversary_added'); await setAnniversaryNotify(snapshot.me.userId, item.id, choice); await refresh(); }}
+    save={async (fields, version, key, choice) => { const editing = !!(id && version); const item = editing ? await client.updateAnniversaryItem(spaceId, id, fields, version, key) : await client.createAnniversary(spaceId, fields, key); if (!editing) track('anniversary_added', { kind: fields.presetId ? 'preset' : 'custom' }); await setAnniversaryNotify(snapshot.me.userId, item.id, choice); await refresh(); }}
     remove={async (version, key) => { if (id) { await client.deleteAnniversaryItem(spaceId, id, version, key); await refresh(); } }}
     reload={async () => { const latest = await client.snapshot(spaceId); await refresh(); return latest.anniversaries.find((item) => item.id === id); }} />;
 }

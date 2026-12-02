@@ -1,4 +1,5 @@
 import type { FeedMood, FeedPost, FeedPostFields, FeedWeather } from '../../../shared/api/client';
+import type { AnalyticsEvents } from '../../../shared/lib/analytics';
 import { clampAspect, length, CAPTION_MAX, UPLOAD_WIDTH } from '../../../entities/post';
 
 export const MAX_PHOTOS = 10;
@@ -146,4 +147,9 @@ export function canSend(draft: Draft): boolean {
 }
 export function fieldsOf(draft: Draft): FeedPostFields {
   return { caption: draft.caption.trim(), postDate: draft.date, tags: tagsOf(draft.caption, draft.tagText), place: draft.place.trim() || null, weather: draft.weather, mood: draft.mood };
+}
+/** post_created: how a post was made, never what it says. */
+export function postStats(draft: Draft): AnalyticsEvents['post_created'] {
+  const { caption, tags, place, weather, mood } = fieldsOf(draft);
+  return { photo_count: draft.photos.length, has_caption: caption ? 'yes' : 'no', decorated: tags.length || place || weather || mood ? 'yes' : 'no' };
 }
