@@ -9,20 +9,33 @@
 | | ko | en | ja |
 |---|---|---|---|
 | 중심 문구 (title·OG·히어로·푸터) | Aroom - 두 사람의 작은 공간 | Aroom - A little space for two | アルーム - ふたりの小さな空間 |
-| 부제 (title 뒤, 히어로 알약) | 커플 디데이·공유 캘린더·사진 일기 | Couple D-Day & shared calendar (알약은 Couple D-Day · Shared calendar · Photo diary) | カップルD-Day・共有カレンダー・写真日記 |
+| 부제 (title 뒤, 히어로 알약) | 커플 디데이·커플 캘린더·커플 피드·커플 기록 | Couple D-Day, Calendar, Feed & Diary (알약은 Couple D-Day · Calendar · Feed · Diary) | カップルD-Day・カップルカレンダー・カップルフィード・カップル記録 |
 | 히어로 제목 | 두 사람의 작은 공간, 아룸 | A little space for two | ふたりの小さな空間 |
 
 "방" 대신 "공간"을 써서, 숨긴 V1 방 기능을 약속하지 않도록 막는 `tools/tests/store-readiness.test.mjs` 규칙을 그대로 지켜요. 일본어도 "部屋" 없이 "空間"을 써요. 일본어 이름과 부제는 ko·en을 옮긴 안이고, App Store 일본어 메타데이터가 정해지면 같이 맞춰요.
 
 OG 이미지(`site/og-aroom.png`, 세 언어 공용)는 `Our Room ↓ Aroom` 아래에 "두 사람의 작은 공간 · A little space for two"를 적었어요.
 
+## 검색 노출 (SEO)
+
+부제는 App Store 검색 결과와 Google 검색 결과에서 이름 아래에 보이는 줄이라, 사람들이 찾는 말인 커플 디데이 · 커플 캘린더 · 커플 피드 · 커플 기록을 그대로 담았어요. 웹 페이지는 이 말을 억지로 반복하지 않고 아래 자리에 한 번씩 넣었어요.
+
+- `<title>`, `og:title`, `twitter:title`: `Aroom - 두 사람의 작은 공간 | 커플 디데이·커플 캘린더·커플 피드·커플 기록` (en `Aroom - A little space for two | Couple D-Day, Calendar, Feed & Diary`, ja `アルーム - ふたりの小さな空間 | カップルD-Day・カップルカレンダー・カップルフィード・カップル記録`)
+- `meta description`, `og:description`, `twitter:description`: 네 말을 모두 담은 한두 문장 소개
+- 제목: 히어로 알약, 기능 구역 h2(커플 기록), 기능 h3(커플 디데이 · 커플 캘린더 · 커플 피드)
+- 이미지 alt: 홈 · 달력 · 피드 화면 설명 앞에 커플 디데이 · 커플 캘린더 · 커플 피드
+- 구조화 데이터: 한 `ld+json`에 `MobileApplication`(이름, 무료 Offer, App Store 링크, iOS)과 기존 `FAQPage`를 함께 둬요
+- 세 언어 페이지 모두 `canonical`과 ko · en · ja · x-default `hreflang`이 있어요
+
+App Store 부제(ko `커플 디데이·커플 캘린더·커플 피드·커플 기록`, 25자)와 키워드는 `docs/app-store/metadata`를 맡은 App Store 작업에서 정해요. 이 페이지 문구는 그 안에 맞췄어요.
+
 ## 구조
 
 | 순서 | 구역 | 내용 |
 |---|---|---|
 | 1 | 헤더 | 워드마크(ko는 아룸, en·ja는 Aroom), 기능 · 시작하기 · 자주 묻는 질문, "앱 받기" 버튼. 스크롤해도 위에 붙어 있어요 |
-| 2 | 히어로 | 알약 라벨(부제: 커플 디데이 · 공유 캘린더 · 사진 일기), 제목 "두 사람의 작은 공간, 아룸", `Our Room → 아룸` 칩, 이름 설명, App Store 버튼. 오른쪽에 홈 화면 폰, D+655 말풍선, 손 흔드는 아루미 |
-| 3 | 기능 5개 | 화면과 글이 좌우로 번갈아 놓여요. 각 행은 라벨, 제목, 한 줄 설명, 체크 목록. 앞의 세 라벨은 부제 단어(커플 디데이 · 공유 캘린더 · 사진 일기)를 그대로 써요 |
+| 2 | 히어로 | 알약 라벨(부제: 커플 디데이 · 커플 캘린더 · 커플 피드 · 커플 기록), 제목 "두 사람의 작은 공간, 아룸", `Our Room → 아룸` 칩, 이름 설명, App Store 버튼. 오른쪽에 홈 화면 폰, D+655 말풍선, 손 흔드는 아루미 |
+| 3 | 기능 5개 | 화면과 글이 좌우로 번갈아 놓여요. 각 행은 라벨, 제목, 한 줄 설명, 체크 목록. 구역 제목은 "둘의 커플 기록을 한곳에 모았어요", 앞의 세 기능 제목에 커플 디데이 · 커플 캘린더 · 커플 피드가 들어가요 |
 | 4 | 시작하기 | Apple 로그인 → 초대 코드 만들기 → 코드 넣고 연결, 3단계 카드 |
 | 5 | 자주 묻는 질문 | 펼침 목록 5개(새 질문: "왜 이름이 아룸인가요?"), FAQPage 구조화 데이터 |
 | 6 | 마지막 CTA | 하트 아루미, "오늘부터 둘의 날을 세어 볼까요?", 무료 안내, App Store 버튼 |
@@ -34,9 +47,9 @@ OG 이미지(`site/og-aroom.png`, 세 언어 공용)는 `Our Room ↓ Aroom` 아
 
 | 파일 | 라벨 | 제목 (ko / en / ja) | 보여 주는 것 |
 |---|---|---|---|
-| `home.webp` | 커플 디데이 | 사귄 날부터 오늘이 며칠째인지 / From day one to today / 付き合った日から、今日は何日目？ | 같은 D+Day가 두 사람 폰에 보이고, 사귄 날은 둘 중 누가 고쳐도 같이 바뀜, 100일·1주년 축하 카드 |
-| `calendar.webp` | 공유 캘린더 | 둘이 같이 쓰는 달력 / One calendar for both of you / ふたりで使うカレンダー | 쓴 사람 표시, 여러 날 일정은 이어진 막대, 이모지 반응과 댓글, 기념일도 달력에, 일정 알림 |
-| `feed.webp` | 사진 일기 | 둘만 보는 사진 피드 / A photo feed only you two see / ふたりだけの写真フィード | 한 게시물에 사진 10장까지, 스티커·글자 꾸미기, 태그·장소·날씨·기분, 날짜별 격자 보기 |
+| `home.webp` | D+Day | 커플 디데이, 사귄 날부터 오늘까지 / Couple D-Day, from day one to today / カップルD-Day、付き合った日から今日まで | 같은 D+Day가 두 사람 폰에 보이고, 사귄 날은 둘 중 누가 고쳐도 같이 바뀜, 100일·1주년 축하 카드 |
+| `calendar.webp` | 공유 캘린더 | 둘이 같이 쓰는 커플 캘린더 / One couple calendar for both of you / ふたりで使うカップルカレンダー | 쓴 사람 표시, 여러 날 일정은 이어진 막대, 이모지 반응과 댓글, 기념일도 달력에, 일정 알림 |
+| `feed.webp` | 사진 일기 | 둘만 보는 커플 피드 / A couple feed only you two see / ふたりだけのカップルフィード | 한 게시물에 사진 10장까지, 스티커·글자 꾸미기, 태그·장소·날씨·기분, 날짜별 격자 보기 |
 | `anniversaries.webp` | 기념일 | 기념일은 알아서 챙겨요 / Anniversaries, worked out for you / 記念日は自動でおまかせ | 50~300일과 주년 자동 계산, 생일·시즌 기념일, 둘만의 기념일, 당일·하루 전·3일 전·일주일 전 알림 |
 | `widget.webp` | 위젯 | 앱을 열지 않아도 / No need to open the app / アプリを開かなくても | 홈 화면·잠금 화면 위젯의 D+Day와 다가오는 기념일, 세 언어와 다크 모드 |
 
