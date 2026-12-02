@@ -1,6 +1,6 @@
 # App Store 제출 자료 (V0)
 
-App Store Connect(ASC)에 넣을 초안이다. 이 저장소는 아무것도 제출하지 않는다. 제출, 약관 동의, 법적 확인은 소유자가 한다. 기준일 2026-11-06, Apple 원문으로 확인했다.
+App Store Connect(ASC)에 넣을 초안이다. 이름·부제·키워드·제품 페이지 개선안과 근거는 [`ASO.md`](ASO.md)에 있다. 이 저장소는 아무것도 제출하지 않는다. 제출, 약관 동의, 법적 확인은 소유자가 한다. 기준일 2026-11-06, Apple 원문으로 확인했다.
 
 ## 메타데이터
 
@@ -79,7 +79,7 @@ iPhone 전용(`TARGETED_DEVICE_FAMILY = 1`)이라 iPad는 필요 없다.
 | iPhone Dynamic Island (medium) | 1206 x 2622 | iPhone 17 |
 | Dynamic Island (large), 없으면 Face ID (large) 필수 | 1320 x 2868 | iPhone 17 Pro Max |
 
-PNG는 알파 채널이 없어야 한다. iPhone Duo 크기는 iOS 27.1 SDK 이상으로 빌드하는 앱에 2027년 4월부터 필요하다.
+PNG는 알파 채널이 없어야 한다. 캡션을 얹은 제품 페이지 세트(ko·en, 6.9"·6.5")와 생성기는 [`ASO.md`](ASO.md)의 "스크린샷" 절, 파일은 `screenshots/`에 있다. iPhone Duo 크기는 iOS 27.1 SDK 이상으로 빌드하는 앱에 2027년 4월부터 필요하다.
 
 ## 심사 경로
 

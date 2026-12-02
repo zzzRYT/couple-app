@@ -41,6 +41,19 @@ test('every metadata language has the same fields', async () => {
   for (const files of rest) assert.deepEqual(files, first);
 });
 
+test('each captioned screenshot exists at its App Store size as an RGB PNG without alpha', async () => {
+  const { SIZES } = await import('../app-store/screenshots.mjs');
+  const { screens } = JSON.parse(await read('docs/app-store/screenshots/captions.json'));
+  for (const screen of screens) for (const language of ['ko', 'en']) {
+    assert.ok(screen[language].headline && screen[language].caption, `${language}/${screen.id}`);
+    for (const [size, [width, height]] of Object.entries(SIZES)) {
+      const png = await readFile(new URL(`docs/app-store/screenshots/${language}/${size}/${screen.id}.png`, root));
+      // IHDR: width and height at bytes 16-23, colour type 2 (RGB) at byte 25.
+      assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20), png[25]], [width, height, 2], `${language}/${size}/${screen.id}`);
+    }
+  }
+});
+
 test('review notes fit, name the demo placeholders and quote the app sign-in button', async () => {
   const notes = await read('docs/app-store/review-notes.txt');
   assert.ok(bytes(notes) <= 4000);
