@@ -19,7 +19,7 @@ exports[`renders each shared primitive and names its actions 1`] = `
       {
         "alignItems": "center",
         "alignSelf": "flex-start",
-        "backgroundColor": "#FFF8EC",
+        "backgroundColor": "#FFF9F1",
         "borderColor": "#8A6B55",
         "borderRadius": 999,
         "borderWidth": 2,
@@ -41,7 +41,7 @@ exports[`renders each shared primitive and names its actions 1`] = `
             "lineHeight": 20,
           },
           {
-            "color": "#6B5444",
+            "color": "#6E5646",
             "flexShrink": 1,
           },
         ]
@@ -57,7 +57,7 @@ exports[`renders each shared primitive and names its actions 1`] = `
       {
         "alignItems": "center",
         "alignSelf": "flex-start",
-        "backgroundColor": "#FFF8EC",
+        "backgroundColor": "#FFF9F1",
         "borderColor": "#8A6B55",
         "borderRadius": 999,
         "borderWidth": 2,
@@ -100,7 +100,7 @@ exports[`renders each shared primitive and names its actions 1`] = `
           }
         >
           <View
-            color="#6B5444"
+            color="#6E5646"
             path="M12 3.5 A8.5 8.5 0 1 1 11.99 3.5 Z M12 7.5 L12 12 L15 14"
             strokeCap="round"
             strokeJoin="round"
@@ -121,7 +121,7 @@ exports[`renders each shared primitive and names its actions 1`] = `
             "lineHeight": 20,
           },
           {
-            "color": "#6B5444",
+            "color": "#6E5646",
             "flexShrink": 1,
           },
         ]
@@ -166,7 +166,7 @@ exports[`renders each shared primitive and names its actions 1`] = `
       {
         "alignItems": "center",
         "alignSelf": "stretch",
-        "backgroundColor": "#3F2D22",
+        "backgroundColor": "#3B2A20",
         "borderRadius": 18,
         "flexDirection": "row",
         "gap": 10,
@@ -213,7 +213,7 @@ exports[`renders each shared primitive and names its actions 1`] = `
           }
         >
           <View
-            color="#FFF8EC"
+            color="#FFF9F1"
             path="M5 12.5 L10 17.5 L19 6.5"
             strokeCap="round"
             strokeJoin="round"
@@ -234,7 +234,7 @@ exports[`renders each shared primitive and names its actions 1`] = `
             "lineHeight": 23,
           },
           {
-            "color": "#FFF8EC",
+            "color": "#FFF9F1",
             "flexShrink": 1,
           },
         ]
@@ -271,7 +271,7 @@ exports[`renders each shared primitive and names its actions 1`] = `
         style={
           [
             {
-              "backgroundColor": "#F3E0C4",
+              "backgroundColor": "#F6E7D2",
               "borderRadius": 16,
               "height": 16,
               "width": undefined,
@@ -307,7 +307,7 @@ exports[`renders each shared primitive and names its actions 1`] = `
         accessibilityViewIsModal={true}
         contentContainerStyle={
           {
-            "backgroundColor": "#FFF8EC",
+            "backgroundColor": "#FFF9F1",
             "borderColor": "#4A3426",
             "borderRadius": 28,
             "borderWidth": 2,
@@ -333,7 +333,7 @@ exports[`renders each shared primitive and names its actions 1`] = `
                   "lineHeight": 29,
                 },
                 {
-                  "color": "#3F2D22",
+                  "color": "#3B2A20",
                 },
               ]
             }
@@ -393,7 +393,7 @@ exports[`renders each shared primitive and names its actions 1`] = `
                     "alignItems": "center",
                     "backgroundColor": "#B24A24",
                     "borderColor": "#4A3426",
-                    "borderRadius": 8,
+                    "borderRadius": 18,
                     "borderStyle": "solid",
                     "borderWidth": 2,
                     "flexDirection": "row",
@@ -539,7 +539,7 @@ exports[`renders each shared primitive and names its actions 1`] = `
           accessibilityViewIsModal={true}
           style={
             {
-              "backgroundColor": "#FFF8EC",
+              "backgroundColor": "#FFF9F1",
               "borderBottomWidth": 0,
               "borderColor": "#4A3426",
               "borderTopLeftRadius": 28,
@@ -579,11 +579,11 @@ exports[`renders each shared primitive and names its actions 1`] = `
                   [
                     {
                       "fontFamily": "GaeguBold",
-                      "fontSize": 20,
-                      "lineHeight": 25,
+                      "fontSize": 22,
+                      "lineHeight": 28,
                     },
                     {
-                      "color": "#3F2D22",
+                      "color": "#3B2A20",
                     },
                   ]
                 }
@@ -626,7 +626,7 @@ exports[`renders each shared primitive and names its actions 1`] = `
                   {
                     "alignItems": "center",
                     "borderBottomWidth": 0,
-                    "borderColor": "#E3CDB0",
+                    "borderColor": "#DDBF9C",
                     "flexDirection": "row",
                     "gap": 12,
                     "minHeight": 56,
@@ -645,7 +645,7 @@ exports[`renders each shared primitive and names its actions 1`] = `
                         "lineHeight": 24,
                       },
                       {
-                        "color": "#3F2D22",
+                        "color": "#3B2A20",
                         "flex": 1,
                       },
                     ]
@@ -684,7 +684,7 @@ exports[`renders each shared primitive and names its actions 1`] = `
                       }
                     >
                       <View
-                        color="#6B5444"
+                        color="#6E5646"
                         path="M9 5 L16 12 L9 19"
                         strokeCap="round"
                         strokeJoin="round"

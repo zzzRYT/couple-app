@@ -114,10 +114,10 @@ export function EventEdit({ initial, date, me, meName, partner, partnerId, timeZ
   return <View style={{ flex: 1, backgroundColor: color.bg, paddingTop: insets.top }}>
     <View style={{ minHeight: 48, paddingHorizontal: 20 }}>{large ? <><View style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>{cancel}{saveButton}</View><AppText style={[emphasis(17), { paddingBottom: 8 }]}>{heading}</AppText></> : <View style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>{cancel}<AppText accessibilityRole="header" style={emphasis(17)}>{heading}</AppText>{saveButton}</View>}</View>
     <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 40, gap: 14 }}>
-      {initial && author && <View accessible style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14, backgroundColor: color.surface, borderWidth: tokens.border.outline.normal, borderColor: color[OWNER_COLOR[author]], borderRadius: tokens.radius.card }}>
+      {initial && author && <View accessible style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14, backgroundColor: color.surface, borderWidth: tokens.border.outline.normal, borderColor: color.divider, borderRadius: tokens.radius.card }}>
         <Avatar owner={author} name={author === 'me' ? meName : name} size={40} />
         <View style={{ flex: 1, gap: 2 }}>
-          <AppText style={[emphasis(15), { color: color[OWNER_COLOR[author]] }]}>{author === 'me' ? t('cal.detail.added.me', { date: monthDay(initial.createdAt) }) : t('cal.detail.added', { name, date: monthDay(initial.createdAt) })}</AppText>
+          <AppText style={[emphasis(15), { color: color.text }]}>{author === 'me' ? t('cal.detail.added.me', { date: monthDay(initial.createdAt) }) : t('cal.detail.added', { name, date: monthDay(initial.createdAt) })}</AppText>
           {editor && <AppText tone="text2" style={{ fontSize: 13, lineHeight: 19 }}>{editor === 'me' ? t('cal.detail.edited.me', { date: monthDay(initial.updatedAt) }) : t('cal.detail.edited', { name, date: monthDay(initial.updatedAt) })}</AppText>}
         </View>
       </View>}
@@ -127,9 +127,9 @@ export function EventEdit({ initial, date, me, meName, partner, partnerId, timeZ
         <AppText style={emphasis(14)}>{t('cal.owner')}</AppText>
         <View accessibilityRole="radiogroup" accessibilityLabel={t('cal.owner')} style={{ flexDirection: 'row', gap: 4, padding: 4, borderRadius: tokens.radius.input, backgroundColor: color.surface2 }}>
           {OWNERS.filter((each) => each !== 'partner' || partnerId !== null).map((each) => <Pressable key={each} accessibilityRole="radio" accessibilityLabel={owners[each].label} accessibilityState={{ selected: owner === each }} onPress={() => setForm({ ...form, ownerId: owners[each].id })}
-            style={{ flex: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 8, borderRadius: tokens.radius.input - 4, borderWidth: tokens.border.outline.normal, borderColor: owner === each ? color[OWNER_COLOR[each]] : 'transparent', backgroundColor: owner === each ? color.surface : 'transparent' }}>
+            style={{ flex: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 8, borderRadius: tokens.radius.input - 4, borderWidth: tokens.border.outline.normal, borderColor: owner === each ? color.border : 'transparent', backgroundColor: owner === each ? color[OWNER_COLOR[each]] : 'transparent' }}>
             <Avatar owner={each} name={owners[each].name} size={20} />
-            <AppText numberOfLines={1} style={owner === each ? emphasis(14) : { fontSize: 14, lineHeight: 20 }}>{owners[each].label}</AppText>
+            <AppText numberOfLines={1} style={owner === each ? [emphasis(14), { color: each === 'together' ? color.onTogether : color.onOwner }] : { fontSize: 14, lineHeight: 20 }}>{owners[each].label}</AppText>
           </Pressable>)}
         </View>
       </View>
@@ -173,7 +173,7 @@ export function EventEdit({ initial, date, me, meName, partner, partnerId, timeZ
             <View accessible accessibilityLabel={t('cal.comment.a11y', { name: who, time: at, body: comment.body })} style={{ flex: 1, flexDirection: 'row', gap: 10, paddingVertical: 4 }}>
               <Avatar owner={person} name={who} size={28} />
               <View style={{ flex: 1, gap: 2 }}>
-                <AppText tone="text2" style={{ fontSize: 13, lineHeight: 19 }}><AppText style={[emphasis(13), { color: color[OWNER_COLOR[person]] }]}>{who}</AppText>{` · ${at}`}</AppText>
+                <AppText tone="text2" style={{ fontSize: 13, lineHeight: 19 }}><AppText style={[emphasis(13), { color: color.text }]}>{who}</AppText>{` · ${at}`}</AppText>
                 <AppText>{comment.body}</AppText>
               </View>
             </View>
