@@ -16,7 +16,7 @@ export type SendPorts = {
  */
 export async function uploadPhoto(upload: FeedUpload, bytes: Uint8Array, viaToken: (path: string, token: string) => Promise<void>): Promise<void> {
   if (!upload.url) return viaToken(upload.path, upload.token!);
-  const response = await fetch(upload.url, { method: 'PUT', body: bytes, headers: { 'Content-Type': 'image/jpeg' } });
+  const response = await fetch(upload.url, { method: 'PUT', body: bytes as Uint8Array<ArrayBuffer>, headers: { 'Content-Type': 'image/jpeg' } });
   if (response.status >= 400 && response.status < 500) throw new ApiError(response.status, 'UPLOAD_REFUSED');
   if (!response.ok) throw new Error(`UPLOAD_FAILED_${response.status}`);
 }
