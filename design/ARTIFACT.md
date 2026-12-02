@@ -2,7 +2,7 @@
 
 정본: https://claude.ai/artifact/M2WFQCFnVzoWbHNhJPCz5X
 
-버전: 1796180970-1e3f
+버전: 1796181086-cfd5
 
 동기화 날짜: 2026-12-02
 
