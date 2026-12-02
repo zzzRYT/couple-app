@@ -1,0 +1,89 @@
+{
+  "$comment": "App Store screenshot captions in story order. `raw` is the simulator capture under raw/<locale>/, `mascot` a pose from design/mascot/harmonized/. Regenerate with node tools/app-store/screenshots.mjs.",
+  "screens": [
+    {
+      "id": "01-home",
+      "mascot": "mascot_heart",
+      "ko": {
+        "headline": "우리들의 방, 아룸",
+        "caption": "아루미와 함께 사귄 날부터 하루하루 세어요"
+      },
+      "en": {
+        "headline": "Aroom, our room",
+        "caption": "Count every day together, with Aroomi by your side"
+      }
+    },
+    {
+      "id": "02-calendar",
+      "mascot": "mascot_walk",
+      "ko": {
+        "headline": "2박 3일 여행도 한눈에",
+        "caption": "며칠에 걸친 일정을 이어진 막대로 보여 줘요"
+      },
+      "en": {
+        "headline": "Trips at a glance",
+        "caption": "Plans that span days show as one connected bar"
+      }
+    },
+    {
+      "id": "03-event",
+      "mascot": "mascot_phone",
+      "ko": {
+        "headline": "일정마다 댓글과 하트",
+        "caption": "약속에 이야기와 이모지 반응을 남겨요"
+      },
+      "en": {
+        "headline": "Comment on any plan",
+        "caption": "Leave notes and emoji reactions on each event"
+      }
+    },
+    {
+      "id": "04-feed",
+      "mascot": "mascot_star_sit",
+      "ko": {
+        "headline": "둘만 보는 사진 피드",
+        "caption": "한 게시물에 사진을 여러 장 모아 올려요"
+      },
+      "en": {
+        "headline": "A photo feed for two",
+        "caption": "Share several photos in one post, just for you two"
+      }
+    },
+    {
+      "id": "05-decorate",
+      "mascot": "mascot_cheer",
+      "ko": {
+        "headline": "스티커로 꾸미기",
+        "caption": "올리기 전에 사진 위에 스티커와 글씨를 얹어요"
+      },
+      "en": {
+        "headline": "Decorate your photos",
+        "caption": "Add stickers and text before you post"
+      }
+    },
+    {
+      "id": "06-dates",
+      "mascot": "mascot_lookup",
+      "ko": {
+        "headline": "날짜별로 모아 보기",
+        "caption": "그날의 사진이 격자로 쌓여 추억을 찾기 쉬워요"
+      },
+      "en": {
+        "headline": "Memories by date",
+        "caption": "Photos line up in a grid by day, easy to look back on"
+      }
+    },
+    {
+      "id": "07-anniversaries",
+      "mascot": "mascot_box",
+      "ko": {
+        "headline": "기념일은 아룸이 챙겨요",
+        "caption": "100일, 1주년, 생일까지 세고 미리 알려 줘요"
+      },
+      "en": {
+        "headline": "Never miss a day",
+        "caption": "100 days, anniversaries and birthdays, with reminders"
+      }
+    }
+  ]
+}

@@ -1,14 +1,20 @@
-Aroom is a D+Day app for two people counting their days together.
-Enter the day you got together, invite your partner, and both phones show the same D+Day and anniversaries.
+Aroom is how you say "Our Room" with a smile.
+Like a room only the two of you can enter, it counts your days together and keeps your plans and photos side by side.
 
-D+Day
-Counts from your start date as Day 1, so you always know what day you are on.
+D+Day home
+Home shows what day you are on, with our mascot Aroomi. Your start date counts as Day 1.
+
+Shared calendar
+See both of your plans on one calendar. Trips that span days, like a weekend away, show as one connected bar. Mark whose plan it is and get a reminder before it starts.
+
+Comments and reactions on plans
+Leave a comment on any plan and react with an emoji such as a heart, so the details and the excitement stay with the plan.
+
+A photo feed for two
+Share several photos in one post and decorate them with stickers and text before you post. Add tags, a place, the weather and your mood. Reply with likes and comments. The date view lines photos up in a grid by day, so memories are easy to find.
 
 Anniversaries
-Works out 50, 100, 150, 200 and 300 days and every yearly anniversary for you. Your birthdays and seasonal days such as Christmas sit in the same list.
-
-Your own days
-Add a day that is just yours with a title, date and memo. Repeat it every year if you like. Your partner sees it too.
+Works out 50, 100, 200 and 300 days and every yearly anniversary for you. Your birthdays, seasonal days such as Christmas, and days you add yourselves sit in the same list.
 
 Reminders
 Get a reminder on the day and an early reminder one day, three days or a week before. You choose the time.
@@ -19,4 +25,5 @@ See your D+Day and what is coming up on your Home Screen and Lock Screen without
 Getting started
 Aroom is made for two. Sign in with Apple, then one of you creates an 8-character invite code and the other enters it to connect.
 
+Only the two of you can see your photos and posts. No ads.
 Available in Korean, English and Japanese, with dark mode.
