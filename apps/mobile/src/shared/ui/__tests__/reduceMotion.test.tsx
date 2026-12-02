@@ -1,7 +1,7 @@
 import { StyleSheet, Text } from 'react-native';
 import { act, fireEvent } from '@testing-library/react-native';
 import { renderWithI18n, resetI18nCache } from '../../../../test/render';
-import { Dialog, Skeleton } from '../components';
+import { Dialog, Skeleton, SkeletonRegion } from '../components';
 import { AnniversaryDateField } from '../../../pages/anniversaries/ui/AnniversaryDateField';
 import { CelebrationSparkle } from '../../../entities/milestone/ui/CelebrationSparkle';
 import { CelebrationCard } from '../../../pages/home/ui/CelebrationCard';
@@ -38,7 +38,7 @@ describe('V0-NF-01 Reduce Motion', () => {
     expect(JSON.stringify(sparkle.toJSON())).toContain('"scale":1}');
   });
   it('shows the loading placeholder as a still shape', async () => {
-    const screen = await renderWithI18n(<Skeleton label="loading" height={40} />);
+    const screen = await renderWithI18n(<SkeletonRegion label="loading" delay={0}><Skeleton height={40} /></SkeletonRegion>);
     expect(JSON.stringify(screen.toJSON())).not.toContain('opacity');
   });
 });

@@ -3,7 +3,8 @@ import { Alert, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { FeedComment } from '../../../shared/api/client';
 import { useType } from '../../../shared/theme/typography';
-import { AppText, Banner, BottomSheet, IconButton, Skeleton, TextField } from '../../../shared/ui/components';
+import { AppText, Banner, BottomSheet, IconButton, TextField } from '../../../shared/ui/components';
+import { CommentsSkeleton } from './FeedSkeleton';
 import { Avatar } from '../../../entities/space';
 import { COMMENT_MAX, length } from '../../../entities/post';
 
@@ -32,7 +33,7 @@ export function Comments({ postId, me, nameOf, offline, api, onCount, onClose }:
     void api.remove(postId, commentId).then(() => { setComments((current) => Array.isArray(current) ? current.filter((comment) => comment.id !== commentId) : current); onCount(postId, -1); }, () => setFailed(true));
   } }]);
   return <BottomSheet visible title={t('feed.comments.title')} onClose={onClose}>
-    {comments === 'loading' && <Skeleton label={t('state.loading')} />}
+    {comments === 'loading' && <CommentsSkeleton />}
     {comments === 'error' && <Banner kind="danger" text={t('feed.error.title')} action={{ label: t('common.retry'), onPress: () => setAttempt((n) => n + 1) }} />}
     {Array.isArray(comments) && list.length === 0 && <AppText tone="text2">{t('feed.comments.empty')}</AppText>}
     {list.map((comment) => {

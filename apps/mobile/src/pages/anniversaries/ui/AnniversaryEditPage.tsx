@@ -12,13 +12,15 @@ import { useApp } from '../../../shared/api/AppContext';
 import { todayIn } from '../../../shared/lib/calendarDate';
 import { useNow } from '../../../shared/lib/useNow';
 import { track } from '../../../shared/lib/analytics';
+import { FormSkeleton } from '../../../shared/ui/FormSkeleton';
 export function AnniversaryEditPage() {
   const { id } = useLocalSearchParams<{ id?: string }>(); const { t, i18n } = useTranslation(); const { state, refresh } = useSpace(); const { client, userId } = useApp(); const now = useNow(); const prefs = useNotifyPrefs(userId); const toList = useReturnToList();
   const snapshot = state.snapshot; const initial = useRef(snapshot?.anniversaries.find((item) => item.id === id));
   const [notify, setNotify] = useState<'default' | 'off' | null>(id ? null : 'default');
   useEffect(() => { if (snapshot && id) void getAnniversaryNotify(snapshot.me.userId, id).then(setNotify).catch(() => setNotify('default')); }, [snapshot?.me.userId, id]);
   useEffect(() => { if (snapshot && id && !initial.current) router.back(); }, [snapshot, id]);
-  if (!snapshot || !notify || (id && !initial.current)) return null;
+  if (!snapshot || !notify) return <FormSkeleton />;
+  if (id && !initial.current) return null;
   const { partner: profile } = profilesOf(snapshot, t); const partner = profile.userId ? profile.name : null;
   const spaceId = snapshot.space.spaceId;
   return <AnniversaryEdit initial={initial.current} customs={snapshot.anniversaries} today={todayIn(now, snapshot.space.timeZone)} partner={partner} offline={state.offline} initialNotify={notify} notifyDefault={notifyDefaultLabel(prefs, i18n.language, t)} onClose={() => router.back()} onGone={() => { toList(); void refresh(); }} onSaved={(toast) => toList({ toast, at: String(Date.now()) })}
