@@ -7,6 +7,7 @@ export type AnalyticsEvents = {
   signup_completed: { path: 'created_space' | 'joined_space' };
   invite_shared: { surface: 'invite_screen' | 'home_card'; method: 'share' | 'copy' };
   invite_opened: Record<string, never>;
+  invite_accepted: { path: 'link' | 'code' };
   couple_connected: Record<string, never>;
   anniversary_added: Record<string, never>;
 };
