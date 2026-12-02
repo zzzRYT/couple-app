@@ -1,6 +1,6 @@
 import { rpcDb, serviceClient, type Db } from '../_shared/db.ts';
 import { safeLogFields } from '../_shared/logging.ts';
-import { bucketStorage, type SpaceStorage } from '../_shared/spaceStorage.ts';
+import { bucketStorage, feedThumbPath, type SpaceStorage } from '../_shared/spaceStorage.ts';
 
 export { bucketStorage, HOME_COVER_BUCKET, type SpaceStorage } from '../_shared/spaceStorage.ts';
 
@@ -26,14 +26,14 @@ export async function sweepHomeCoverDeletes(db: Db, storage: SpaceStorage, at: D
   return deleted;
 }
 
-/** Removes every photo of each deleted post, and of each upload that never finished, before its row goes; feed photos share the cover bucket. */
+/** Removes every photo of each deleted post, and of each upload that never finished, before its row goes; feed photos share the cover bucket. Only the first photo has a small copy, but removing one that is missing does nothing. */
 export async function sweepFeedPhotos(db: Db, storage: SpaceStorage, at: Date): Promise<number> {
   const due = await db.rpc<{ post_id: string; object_path: string }[]>('due_feed_photo_removals', { at: at.toISOString(), max_count: 100 });
   const byPost = Map.groupBy(due, (item) => item.post_id);
   let deleted = 0;
   for (const [postId, items] of byPost) {
     try {
-      await storage.removeObjects(items.map((item) => item.object_path));
+      await storage.removeObjects(items.flatMap((item) => [item.object_path, feedThumbPath(item.object_path)]));
       await db.rpc('finish_feed_photo_removal', { p_id: postId });
       deleted++;
     } catch { /* stays queued for the next run */ }

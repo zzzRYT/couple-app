@@ -44,6 +44,8 @@ export type FeedAction =
   | { type: 'commented'; id: string; delta: number };
 export const initialFeed: FeedState = { status: 'loading', posts: [], next: null };
 
+/** The small copy for tiles and rows; posts from before thumbnails have only the full photo. */
+export const thumbOf = (post: FeedPost): string => post.thumbUrl ?? post.photoUrl;
 /** A post already shown is not added again when a new post has pushed it onto the next page. */
 export function mergePage(posts: FeedPost[], page: FeedPost[]): FeedPost[] {
   const shown = new Set(posts.map((post) => post.id));

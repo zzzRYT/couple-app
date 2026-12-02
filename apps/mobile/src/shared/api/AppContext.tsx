@@ -34,7 +34,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const { data } = value.supabase.auth.onAuthStateChange((event, next) => { setSession(next); if (event === 'SIGNED_IN') setSessionExpired(false); });
     return () => data.subscription.unsubscribe();
   }, [value]);
-  return <AppContext.Provider value={{ ...value, session, sessionLoaded, sessionExpired, clearSessionExpired: () => setSessionExpired(false), userId: session?.user.id ?? null }}>{children}</AppContext.Provider>;
+  // Most screens read this context, so its value changes only when one of its parts does.
+  const shared = useMemo(() => ({ ...value, session, sessionLoaded, sessionExpired, clearSessionExpired: () => setSessionExpired(false), userId: session?.user.id ?? null }), [value, session, sessionLoaded, sessionExpired]);
+  return <AppContext.Provider value={shared}>{children}</AppContext.Provider>;
 }
 export function useApp(): AppValue {
   const value = useContext(AppContext);

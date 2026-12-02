@@ -1,5 +1,5 @@
 import type { FeedPost } from '../../../shared/api/client';
-import { canLoadMore, captionPreview, clampAspect, feedReducer, initialFeed, isDoubleTap, length, mediaHeight, mergePage, photosOf, postDate, postsByDate, type FeedState } from '../model/feed';
+import { canLoadMore, captionPreview, clampAspect, feedReducer, initialFeed, isDoubleTap, length, mediaHeight, mergePage, photosOf, postDate, postsByDate, thumbOf, type FeedState } from '../model/feed';
 
 const post = (id: string, overrides: Partial<FeedPost> = {}): FeedPost => ({ id, authorId: 'me', caption: '', photoUrl: `https://example.invalid/${id}`, width: 1080, height: 1350, createdAt: '2026-11-29T00:00:00Z', postDate: '2026-11-29', likeCount: 0, likedByMe: false, commentCount: 0, ...overrides });
 const ready = (posts: FeedPost[], next: string | null = null): FeedState => ({ status: 'ready', posts, next });
@@ -92,4 +92,9 @@ it('V0-F20-AC-12 groups a month\'s posts by their day in the space time zone', (
   expect(postDate(posts[0]!)).toBe('2026-12-01');
   expect([...postsByDate(posts, '2026-11').keys()]).toEqual(['2026-11-29', '2026-11-01']);
   expect(postsByDate([], '2026-11').size).toBe(0);
+});
+
+it('tiles and rows use the small copy, and the full photo when a post has none', () => {
+  expect(thumbOf(post('p', { thumbUrl: 'small' }))).toBe('small');
+  expect(thumbOf(post('p'))).toBe('https://example.invalid/p');
 });

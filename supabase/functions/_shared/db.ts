@@ -55,13 +55,28 @@ export function tableIdempotencyStore(client: SupabaseClient): IdempotencyStore 
     },
   };
 }
+/** The `sub` a JWT claims, unverified: only a hint for work that waits for the verified id before it counts. */
+export function claimedSubject(token: string): string | null {
+  try {
+    const payload = token.split('.')[1];
+    if (!payload) return null;
+    const { sub } = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(payload.length / 4) * 4, '=')));
+    return typeof sub === 'string' ? sub : null;
+  } catch { return null; }
+}
+type Blocked = { data: unknown; error: unknown };
 export function clientVerifier(client: SupabaseClient): UserVerifier {
+  const accountBlocked = (actor: string): Promise<Blocked> =>
+    Promise.resolve(client.rpc('account_blocked', { actor })).then((result) => result, (error) => ({ data: null, error }));
   return {
     async getUser(token) {
+      // A JWT issued before an account deletion stays valid until it expires, so the account state is checked on every request.
+      // That check runs alongside the token check, on the id the token claims; its answer is used only for the id the token proves.
+      const claimed = claimedSubject(token);
+      const early = claimed ? accountBlocked(claimed) : null;
       const { data, error } = await client.auth.getUser(token);
       if (error || !data.user) return { user: null, error };
-      // A JWT issued before an account deletion stays valid until it expires, so the account state is checked on every request.
-      const blocked = await client.rpc('account_blocked', { actor: data.user.id });
+      const blocked = early && claimed === data.user.id ? await early : await accountBlocked(data.user.id);
       if (blocked.error || blocked.data !== false) return { user: null, error: blocked.error ?? 'ACCOUNT_DELETING' };
       return { user: data.user, error: null };
     },

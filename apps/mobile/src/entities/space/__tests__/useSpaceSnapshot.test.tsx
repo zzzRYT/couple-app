@@ -51,7 +51,10 @@ it('catches up once when the shared channel rejoins and ignores older snapshots'
   const snapshot = jest.fn().mockResolvedValueOnce({ ...snapshotFixture(), versionNumber: 4 }).mockResolvedValueOnce({ ...snapshotFixture(), versionNumber: 3 });
   const hook = await renderHook(() => useSpaceSnapshot({ client: { mySpace: async () => ({ active: { spaceId: 'space-1' }, ended: null }), snapshot }, realtime, userId: 'me' }));
   await waitFor(() => expect(hook.result.current.state.snapshot?.versionNumber).toBe(4));
+  // The first join is covered by the open fetch; only a rejoin after a dropped channel asks again.
   await act(async () => { realtime.status('space-1', 'SUBSCRIBED'); });
+  expect(snapshot).toHaveBeenCalledTimes(1);
+  await act(async () => { realtime.status('space-1', 'CLOSED'); realtime.status('space-1', 'SUBSCRIBED'); });
   await waitFor(() => expect(snapshot).toHaveBeenCalledTimes(2));
   expect(hook.result.current.state.snapshot?.versionNumber).toBe(4);
 });

@@ -10,14 +10,33 @@ import { renderPhoto } from './PhotoScene';
 import { useProfiles } from '../../../entities/space';
 import { useSpace } from '../../../entities/space';
 import { useApp } from '../../../shared/api/AppContext';
-import type { FeedPost } from '../../../shared/api/client';
+import type { FeedPage as FeedPageData, FeedPost } from '../../../shared/api/client';
 import { ApiError } from '../../../shared/api/errors';
 import { serialQueue } from '../../../shared/lib/serialQueue';
 import { FeedPageSkeleton } from './FeedSkeleton';
+import { useFirstFocus } from '../../../shared/lib/useFirstFocus';
 
 /** Signed photo URLs last five minutes; a photo that fails after this long is taken as expired, not broken. */
 const URL_REFRESH_MS = 4 * 60 * 1000;
+/** The feed's first page (posts only, no photos) is fetched this long after the app opens, once the home screen has had its turn. */
+const PREFETCH_AFTER_MS = 2_000;
+/** A first page fetched in the background shows at once on the first visit; older than this, it is asked for again behind it. */
+const PREFETCH_FRESH_MS = 60_000;
+type Prefetched = { page: FeedPageData; at: number };
+/** A tab: nothing is drawn until it is first opened, but its first page is read quietly once the app has settled. */
 export function FeedPage() {
+  const opened = useFirstFocus();
+  const { client } = useApp(); const { spaceId } = useSpace();
+  const [prefetched, setPrefetched] = useState<Prefetched | null>(null);
+  useEffect(() => {
+    if (!spaceId || opened) return;
+    let active = true;
+    const timer = setTimeout(() => { client.feedPosts(spaceId, PAGE_SIZE, null).then((page) => { if (active) setPrefetched({ page, at: Date.now() }); }, () => undefined); }, PREFETCH_AFTER_MS);
+    return () => { active = false; clearTimeout(timer); };
+  }, [client, spaceId, opened]);
+  return opened ? <Feed prefetched={prefetched} /> : null;
+}
+function Feed({ prefetched }: { prefetched: Prefetched | null }) {
   const { client, supabase } = useApp(); const { state: space, spaceId } = useSpace(); const profiles = useProfiles();
   const [feed, dispatch] = useReducer(feedReducer, initialFeed);
   // The calendar opens the feed on one post by passing that post's time, and a new `visit` per tap so the same post opens again from the top; without them the feed starts at the newest. `postId` is the opened post, kept in the route so the tab layout can hide the tab bar for it.
@@ -50,7 +69,16 @@ export function FeedPage() {
       loadedAt.current = Date.now(); dispatch({ type: 'loaded', page, append: false });
     } catch { if (mine === run.current) dispatch({ type: 'failed' }); }
   }, [client, spaceId, at]);
-  useEffect(() => { void load(false); }, [load, visit]);
+  const firstLoad = useRef(true);
+  useEffect(() => {
+    const first = firstLoad.current; firstLoad.current = false;
+    if (first && prefetched && !at) {
+      loadedAt.current = prefetched.at; dispatch({ type: 'loaded', page: prefetched.page, append: false });
+      if (Date.now() - prefetched.at < PREFETCH_FRESH_MS) return;
+    }
+    void load(false);
+  // `prefetched` never changes once the tab is open: the background read stops at the first visit.
+  }, [load, visit, prefetched]);
   const more = useCallback(async () => {
     if (!spaceId || moreBusy.current || !canLoadMore(latest.current)) return;
     const mine = run.current; moreBusy.current = true; dispatch({ type: 'more' });

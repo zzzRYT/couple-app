@@ -60,3 +60,19 @@ it('V0-F20-AC-14 an answer from the server, or a changed draft, starts a new pos
   await changed({ ...draft, caption: '다른 글' });
   expect(start.mock.calls.map((call) => call[2])).toEqual(['key1', 'key3']);
 });
+
+it('V0-F20-AC-14 draws the first photo again 440px on its short side and stores it as the small copy, and a failed copy never fails the post', async () => {
+  const thumb = { path: 'space/feed/a.thumb.jpg', token: 't-thumb' };
+  const withThumb = (base: SendPorts['start']): SendPorts['start'] => async (...args) => ({ ...(await base(...args)), thumb });
+  const { calls, ports: send } = ports();
+  await expect(createSender({ ...send, start: withThumb(send.start) })(draft)).resolves.toBe(posted);
+  expect(calls).toContain('render a 0.8');
+  expect(jest.mocked(send.render).mock.calls.at(-1)!.slice(0, 3)).toEqual([draft.photos[0], 0.8, 440]);
+  expect(calls).toContain('upload home-cover space/feed/a.thumb.jpg 97');
+  for (const broken of [{ render: jest.fn(async (_photo: DraftPhoto, _aspect: number, maxWidth?: number) => { if (maxWidth) throw new Error('skia'); return new Uint8Array([1]); }) },
+    { upload: jest.fn(async (_bucket: string, upload: { path: string }) => { if (upload.path.includes('thumb')) throw new TypeError('Network request failed'); }) }]) {
+    const failing = ports(broken).ports;
+    await expect(createSender({ ...failing, start: withThumb(failing.start) })(draft)).resolves.toBe(posted);
+    expect(failing.finish).toHaveBeenCalledTimes(1);
+  }
+});
