@@ -1,6 +1,7 @@
 import { View, useWindowDimensions } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { tokens } from '../../../shared/theme/tokens';
+import { TILE_GAP, tileGrid } from '../model/tileGrid';
 import { GUTTER, Screen, Skeleton, SkeletonRegion } from '../../../shared/ui/components';
 
 /** `PostCard`'s shapes at the photo's reserved size: photo, actions, author and date, caption, comment prompt. */
@@ -20,11 +21,12 @@ export function PostSkeleton({ width }: { width: number }) {
   const { t } = useTranslation();
   return <SkeletonRegion label={t('state.loading')}><PostShapes width={width} /></SkeletonRegion>;
 }
-/** The date tiles while they load: piles of photos with their date and count, as in `DateTiles`. */
+/** The date tiles while they load: a full-width grid of square tiles at the size `DateTiles` draws. */
 export function TilesSkeleton() {
   const { t } = useTranslation();
-  return <SkeletonRegion label={t('state.loading')} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 20, padding: 8 }}>
-    {Array.from({ length: 6 }, (_, index) => <View key={index} style={{ alignItems: 'center', gap: 4 }}><Skeleton width={88} height={88} radius={6} style={{ marginTop: 6 }} /><Skeleton width={70} height={14} /><Skeleton width={40} height={14} /></View>)}
+  const { size } = tileGrid(useWindowDimensions().width);
+  return <SkeletonRegion label={t('state.loading')} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: TILE_GAP }}>
+    {Array.from({ length: 9 }, (_, index) => <Skeleton key={index} width={size} height={size} radius={0} />)}
   </SkeletonRegion>;
 }
 /** The comment sheet's list while comments load: avatar, name and a line of text per comment. */
