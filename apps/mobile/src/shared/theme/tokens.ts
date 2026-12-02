@@ -1,13 +1,13 @@
 // Generated from design/tokens.json by tools/tokens/build-tokens.mjs.
 export const tokens = {
-  "$comment": "Direction A (warm hand-drawn). Generated from the design source; values mirror the canvas. Hex colors are sRGB.",
-  "version": "2.0.0",
-  "direction": "A",
+  "$comment": "Cozy little room (F00–F05); brand values are sRGB.",
+  "version": "3.0.0",
+  "direction": "cozy-little-room",
   "color": {
     "room": {
       "day": {
-        "wall": "#FBF1E3",
-        "floor": "#F3E0C4",
+        "wall": "#F6E7D2",
+        "floor": "#EBD3B4",
         "line": "#4A3426",
         "frame": "#C99A6B",
         "sky": "#E6F0F7",
@@ -16,8 +16,8 @@ export const tokens = {
         "glass": "#FFF8EC"
       },
       "night": {
-        "wall": "#2B2320",
-        "floor": "#352A25",
+        "wall": "#2B221D",
+        "floor": "#3A2E26",
         "line": "#E8D3BC",
         "frame": "#7A5C48",
         "sky": "#2F3050",
@@ -29,16 +29,16 @@ export const tokens = {
     "app": {
       "light": {
         "normal": {
-          "bg": "#FBF1E3",
-          "surface": "#FFF8EC",
-          "surface2": "#F3E0C4",
-          "text": "#3F2D22",
-          "text2": "#6B5444",
+          "bg": "#FBF3E8",
+          "surface": "#FFF9F1",
+          "surface2": "#F6E7D2",
+          "text": "#3B2A20",
+          "text2": "#6E5646",
           "primary": "#B24A24",
           "onPrimary": "#FFFFFF",
           "line": "#4A3426",
           "border": "#8A6B55",
-          "divider": "#E3CDB0",
+          "divider": "#DDBF9C",
           "danger": "#A3341C",
           "dangerBg": "#FBE3DC",
           "onDanger": "#FFFFFF",
@@ -48,10 +48,17 @@ export const tokens = {
           "warnBg": "#FFEFC4",
           "info": "#2D5E86",
           "infoBg": "#E1EDF5",
-          "together": "#C41C8C",
+          "together": "#A8445F",
           "focus": "#2D5E86",
           "bw": 2,
-          "scrim": "#2B232080"
+          "scrim": "#2B232080",
+          "me": "#E9A27F",
+          "partner": "#8DB6D2",
+          "onOwner": "#3B2A20",
+          "onTogether": "#FFFFFF",
+          "togetherBg": "#F9E6EB",
+          "butter": "#F2CF78",
+          "glow": "#FFE9B8"
         },
         "highContrast": {
           "bg": "#FFFAF2",
@@ -76,21 +83,28 @@ export const tokens = {
           "together": "#9C1670",
           "focus": "#1D4A6E",
           "bw": 3,
-          "scrim": "#1F140D99"
+          "scrim": "#1F140D99",
+          "me": "#E9A27F",
+          "partner": "#8DB6D2",
+          "onOwner": "#3B2A20",
+          "onTogether": "#FFFFFF",
+          "togetherBg": "#F9E6EB",
+          "butter": "#F2CF78",
+          "glow": "#FFE9B8"
         }
       },
       "dark": {
         "normal": {
-          "bg": "#2B2320",
-          "surface": "#352B26",
-          "surface2": "#40342E",
-          "text": "#F7EBDD",
-          "text2": "#CDB8A5",
-          "primary": "#F0A67F",
-          "onPrimary": "#2B1A12",
+          "bg": "#221B17",
+          "surface": "#2F2520",
+          "surface2": "#3A2E26",
+          "text": "#F5E8DA",
+          "text2": "#CDB9A6",
+          "primary": "#E58A5F",
+          "onPrimary": "#2A1A12",
           "line": "#E8D3BC",
           "border": "#A58E7B",
-          "divider": "#4A3D36",
+          "divider": "#5A4636",
           "danger": "#FF9A82",
           "dangerBg": "#4A2219",
           "onDanger": "#2A0A06",
@@ -100,10 +114,17 @@ export const tokens = {
           "warnBg": "#40361A",
           "info": "#9CC6E4",
           "infoBg": "#25364A",
-          "together": "#E967BE",
+          "together": "#E58BA6",
           "focus": "#9CC6E4",
           "bw": 2,
-          "scrim": "#000000B3"
+          "scrim": "#000000B3",
+          "me": "#E9A27F",
+          "partner": "#8DB6D2",
+          "onOwner": "#3B2A20",
+          "onTogether": "#221B17",
+          "togetherBg": "#4A2A34",
+          "butter": "#E7C46A",
+          "glow": "#6B4E22"
         },
         "highContrast": {
           "bg": "#1A1411",
@@ -128,7 +149,14 @@ export const tokens = {
           "together": "#EE8BCD",
           "focus": "#B9DBF2",
           "bw": 3,
-          "scrim": "#000000CC"
+          "scrim": "#000000CC",
+          "me": "#E9A27F",
+          "partner": "#8DB6D2",
+          "onOwner": "#3B2A20",
+          "onTogether": "#221B17",
+          "togetherBg": "#4A2A34",
+          "butter": "#E7C46A",
+          "glow": "#6B4E22"
         }
       }
     },
@@ -532,12 +560,12 @@ export const tokens = {
         "face": "display"
       },
       "title": {
-        "size": 28,
+        "size": 32,
         "weight": 700,
         "face": "display"
       },
       "heading": {
-        "size": 20,
+        "size": 22,
         "weight": 700,
         "face": "display"
       },
@@ -690,10 +718,13 @@ export const tokens = {
   ],
   "radius": {
     "input": 16,
-    "card": 20,
+    "card": 24,
     "sheet": 28,
     "pill": 999,
-    "cornerJitter": "each corner radius varies by about +-12% (hand-drawn), not applied to system components"
+    "cornerJitter": "each corner radius varies by about +-12% (hand-drawn), not applied to system components",
+    "button": 18,
+    "photo": 10,
+    "polaroid": 6
   },
   "border": {
     "outline": {
@@ -752,5 +783,38 @@ export const tokens = {
     "matrix": "room(day|night) x app(light|dark) x (normal|high contrast)",
     "minText": 4.5,
     "minNonText": 3
+  },
+  "brandPicks": {
+    "together": {
+      "light": "#A8445F",
+      "dark": "#E58BA6"
+    },
+    "identityLine": "두 사람의 작은 공간",
+    "slogan": "Our little world, together.",
+    "homeRoomHeight": 262,
+    "appearance": "system-warm-dark",
+    "owners": {
+      "me": "#E9A27F",
+      "partner": "#8DB6D2"
+    },
+    "worldNames": "감자별 / 별조각"
+  },
+  "shadow": {
+    "light": {
+      "color": "#4A3426",
+      "opacity": 0.1,
+      "radius": 18,
+      "offsetY": 6
+    },
+    "dark": {
+      "color": "#000000",
+      "opacity": 0.35,
+      "radius": 18,
+      "offsetY": 6
+    }
+  },
+  "texture": {
+    "paperOpacity": 0.05,
+    "tileSize": 256
   }
 } as const;

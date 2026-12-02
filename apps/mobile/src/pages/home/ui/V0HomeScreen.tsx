@@ -1,3 +1,4 @@
+import { PaperTexture } from '../../../shared/ui/PaperTexture';
 import { Fragment, useCallback, useState } from 'react';
 import { Image, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -21,11 +22,11 @@ import { KindTile } from '../../../entities/anniversary';
 import { formattedDate, formattedYearMonthDay } from '../../../shared/lib/dateFormat';
 import { occurrenceTitle, relativeDate } from '../../../entities/anniversary';
 import { splitBigDay, useLargeText } from '../../../shared/ui/textScale';
-import { Wordmark } from '../../../shared/ui/Wordmark';
+import { useDisplayAppearance } from '../../../shared/lib/preferences';
 
 export function V0HomeScreen({ state, now, onAnniversaries, onRefresh, onOpenInvite, onHaveCode, celebration, closedMilestoneKey = null, onSeen, partnerEdited, onHidePartnerEdited, seenKeys = [], seenReady = true, onLocalSeen, onOccurrence }: { state: SpaceState; now: string; onAnniversaries: () => void; onRefresh: () => void; onOpenInvite: (reissue: boolean) => void; onHaveCode?: () => void; celebration: MilestoneCelebration | null; closedMilestoneKey?: string | null; onSeen: () => void; partnerEdited?: string | null; onHidePartnerEdited?: () => void; seenKeys?: string[]; seenReady?: boolean; onLocalSeen?: (key: string) => void; onOccurrence?: (item: Occurrence) => void }) {
   const { t, i18n } = useTranslation(); const { emphasis } = useType();
-  const color = useAppColor(); const insets = useSafeAreaInsets(); const clearance = useTabBarClearance(); const large = useLargeText();
+  const color = useAppColor(); const { scheme } = useDisplayAppearance(); const room = tokens.color.room[scheme === 'dark' ? 'night' : 'day']; const insets = useSafeAreaInsets(); const clearance = useTabBarClearance(); const large = useLargeText();
   const [copied, setCopied] = useState<boolean | null>(null);
   const hideCopied = useCallback(() => setCopied(null), []);
   const snapshot = state.snapshot;
@@ -52,7 +53,7 @@ export function V0HomeScreen({ state, now, onAnniversaries, onRefresh, onOpenInv
     const left = relativeDate(item.date, view.today, t);
     const dday = <AppText variant="title" tone="primary" style={{ fontSize: 30, lineHeight: 38 }}>{left}</AppText>;
     return <Pressable accessibilityRole="button" accessibilityLabel={`${t('home.next.label')}, ${t('anniv.row.a11y', { title: title(item), date: formattedDate(item.date, lang, true), left })}`} onPress={() => open(item)} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
-      <Card tone="line" style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14 }}>
+      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14 }}>
         <KindTile item={item} size={48} />
         <View style={{ flex: 1 }}><AppText tone="text2" variant="bodySm" style={{ fontSize: 13 }}>{t('home.next.label')}</AppText><AppText style={emphasis(19)}>{title(item)}</AppText><AppText tone="text2" variant="bodySm">{formattedDate(item.date, lang, false)}</AppText>{large && dday}</View>
         {!large && dday}
@@ -66,23 +67,30 @@ export function V0HomeScreen({ state, now, onAnniversaries, onRefresh, onOpenInv
   const notice: { text: string; icon: IconName; onHide?: () => void; duration?: number } | null = copied !== null ? { text: t(copied ? 'invite.copied' : 'invite.err.title'), icon: copied ? 'check' : 'info', onHide: hideCopied }
     : partnerEdited ? { text: partnerEdited, icon: 'info', onHide: onHidePartnerEdited, duration: 4500 } : null;
   return <View style={{ flex: 1, backgroundColor: color.bg }}>
+    <PaperTexture />
     <ScrollView style={{ flex: 1 }} refreshControl={<RefreshControl refreshing={false} onRefresh={onRefresh} />} contentContainerStyle={{ paddingTop: insets.top, paddingHorizontal: 20, paddingBottom: clearance + 16, gap: 14 }}>
-      <View style={{ minHeight: 48, justifyContent: 'center' }}><Wordmark /></View>
       {state.offline && <OfflineBand syncedAt={state.lastSyncedAt} />}
-      <View style={{ alignItems: 'center', gap: 4 }}>
-        {mascot && <Image accessibilityLabel={t('mascot.alt.wave')} source={mascotPoses.wave_main} resizeMode="contain" style={{ width: 96, height: 96 }} />}
-        <View accessible accessibilityRole="text" accessibilityLabel={t('home.names.a11y', { me: name, partner })} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-          <AppText style={emphasis(16)}>{name}</AppText>
-          <Icon name="heart" size={16} color={color.primary} fill={color.primary} />
-          {pending ? <View style={{ borderWidth: 1.5, borderStyle: 'dashed', borderColor: color.border, borderRadius: tokens.radius.pill, paddingHorizontal: 10 }}><AppText tone="text2" style={emphasis(16)}>{partner}</AppText></View> : <AppText style={emphasis(16)}>{partner}</AppText>}
+      <View style={{ minHeight: tokens.brandPicks.homeRoomHeight, marginHorizontal: -20, marginTop: -insets.top, paddingTop: insets.top, backgroundColor: room.wall, overflow: 'hidden' }}>
+        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 64, backgroundColor: room.floor, borderTopWidth: 2, borderColor: room.line }} />
+        <View style={{ marginLeft: 20, minHeight: 48, justifyContent: 'center' }}><AppText variant="heading" accessibilityRole="header">{t('app.name')}</AppText></View>
+        <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', top: insets.top + 54, left: 24, width: 86, height: 96, borderWidth: 2, borderColor: room.line, borderRadius: 10, backgroundColor: scheme === 'dark' ? room.floor : room.sky, overflow: 'hidden' }}>
+          <View style={{ position: 'absolute', top: 12, right: 10, width: 20, height: 20, borderRadius: 10, backgroundColor: color.butter }} />
+          {scheme === 'dark' && <View style={{ position: 'absolute', top: 8, right: 6, width: 18, height: 18, borderRadius: 9, backgroundColor: room.floor }} />}
+          <View style={{ position: 'absolute', left: 40, top: 0, bottom: 0, borderLeftWidth: 2, borderColor: room.line }} />
+          <View style={{ position: 'absolute', top: 44, left: 0, right: 0, borderTopWidth: 2, borderColor: room.line }} />
         </View>
-        <View accessible accessibilityLabel={t('dday.a11y', { n: view.dayCount, date: since })} style={{ alignItems: 'center', gap: 4 }}>
-          <AppText tone="text2">{t('dday.together')}</AppText>
-          <AppText variant="display" style={mascot ? { fontSize: 60, lineHeight: 75 } : undefined}>{large ? splitBigDay(big, view.dayCount) : big}</AppText>
-          <AppText tone="text2">{t('dday.since', { date: since })}</AppText>
+        {mascot && <Image accessibilityLabel={t(scheme === 'dark' ? 'asset.alt.mascot_sleep' : 'mascot.alt.wave')} source={scheme === 'dark' ? mascotPoses.sleep : mascotPoses.wave_main} resizeMode="contain" style={{ position: 'absolute', left: 112, bottom: 22, width: 104, height: 104 }} />}
+        <View style={{ alignSelf: 'flex-end', marginRight: 20, width: large ? '55%' : 164, padding: 10, gap: 4, alignItems: 'center', backgroundColor: color.surface, borderWidth: 2, borderColor: room.line, borderRadius: 14 }}>
+          <View accessible accessibilityRole="text" accessibilityLabel={t('home.names.a11y', { me: name, partner })} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+            <AppText style={emphasis(12)}>{name}</AppText><Icon name="heart" size={12} color={color.together} fill={color.together} /><AppText style={emphasis(12)}>{partner}</AppText>
+          </View>
+          <View accessible accessibilityLabel={t('dday.a11y', { n: view.dayCount, date: since })} style={{ alignItems: 'center' }}>
+            <AppText variant="display" style={{ fontSize: 46, lineHeight: 54 }}>{large ? splitBigDay(big, view.dayCount) : big}</AppText>
+            <AppText tone="text2" variant="caption" align="center">{t('dday.since', { date: since })}</AppText>
+          </View>
+          {pending && <Chip kind="warn" icon="clock" label={t('home.pending.chip')} />}
+          {showCelebration && showCelebration.daysAgo === 0 && <Chip kind="primary" icon="sparkle" label={t('home.today.chip', { title: showCelebration.kind === 'day' ? t('anniv.days', { n: showCelebration.days }) : t('anniv.years', { n: showCelebration.anniversaryN }) })} />}
         </View>
-        {pending && <View style={{ marginTop: 8 }}><Chip kind="warn" icon="clock" label={t('home.pending.chip')} /></View>}
-        {showCelebration && showCelebration.daysAgo === 0 && <View style={{ marginTop: 8 }}><Chip kind="primary" icon="sparkle" label={t('home.today.chip', { title: showCelebration.kind === 'day' ? t('anniv.days', { n: showCelebration.days }) : t('anniv.years', { n: showCelebration.anniversaryN }) })} /></View>}
       </View>
       {pending && <InvitePendingCard spaceId={space.spaceId} expiresAt={space.invitation?.expiresAt ?? null} now={now} offline={state.offline} onOpenInvite={onOpenInvite} onHaveCode={onHaveCode} onCopied={setCopied} />}
       {todayCard}
