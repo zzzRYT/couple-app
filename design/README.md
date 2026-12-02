@@ -25,7 +25,7 @@
 | [`assets-sketch/`](assets-sketch/) | 일반 오브젝트 **자리표시 스케치** SVG 19개(최종 그림이 아니에요) | 일러스트레이터 |
 | [`canvas/`](canvas/README.md) | Claude Design 캔버스 원본 파일(`project/*.dc.html`, `canvas.json`). 보드 S00~S28(S11·S17·S25 없음) | 디자인 |
 | [`exports/`](exports/) | 주요 화면 PNG 87장(화면 @2x + 보드)(움직임은 정지 프레임) | 모두 |
-| [`design-calibration-2026-12.md`](design-calibration-2026-12.md) | **레퍼런스 · 감도 방향(참고용)**: 유아이볼에서 모은 흐름별 레퍼런스, 현재 Aroom 화면의 차이와 배울 점, 감도 방향 세 갈래(D01 또렷한 손그림 추천 · D02 포근한 작은 방 · D03 조용한 편지). 캔버스 R01·R02·D00~D03과 짝이에요. 앱에는 소유자가 고른 뒤 별도 작업으로 옮겨요 | 디자인·기획 |
+| [`design-calibration-2026-12.md`](design-calibration-2026-12.md) | **레퍼런스 · 감도 방향(참고용)**: 유아이볼에서 모은 흐름별 레퍼런스, 현재 Aroom 화면의 차이와 배울 점, 감도 방향 세 갈래(D01~D03)와 캡틴이 고른 **D02 포근한 작은 방의 2차 다듬기**(F00~F05). 앱 적용은 별도 작업이에요 | 디자인·기획 |
 | [`later/history/`](later/history/README.md) | **V1 이후 · 기록 포함 버전(1차에서는 쓰지 않아요)**: 보류했지만 채택하면 바로 쓸 수 있게 준비한 기록 설계(화면·문구·4탭 바·적용 시 되돌릴 목록). V1 수치에 들어가지 않아요 | 디자인·기획 |
 | [`tools/aroomi-shape/`](tools/aroomi-shape/README.md) | 생성 장식 형식(`aroomi-shape-v1`)의 의존성 없는 검증기·결정적 SVG 렌더러·스타일 적합도 검사와 테스트(`node --test`), 서버·앱 검증기의 참고 구현 | 구현 |
 | [`tools/contrast-check.mjs`](tools/contrast-check.mjs) | 토큰의 핵심 대비 쌍을 다시 확인하는 의존성 없는 스크립트 | 구현 |

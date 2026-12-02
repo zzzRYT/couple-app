@@ -904,6 +904,60 @@
    "w": 1760,
    "x": 5520,
    "y": 3470
+  },
+  "F00-room-overview.dc.html": {
+   "expand": "fill",
+   "h": 1760,
+   "page": "room-v2",
+   "title": "F00 포근한 작은 방 2차 · 개요 · 절제 규칙 · 열린 질문",
+   "w": 1840,
+   "x": 0,
+   "y": 0
+  },
+  "F01-tokens.dc.html": {
+   "expand": "fill",
+   "h": 2100,
+   "page": "room-v2",
+   "title": "F01 토큰 · 규칙 · 최소 에셋",
+   "w": 1840,
+   "x": 1920,
+   "y": 0
+  },
+  "F02-home-anniv-widget.dc.html": {
+   "expand": "fill",
+   "h": 2220,
+   "page": "room-v2",
+   "title": "F02 홈 · 기념일 · 위젯",
+   "w": 1840,
+   "x": 3840,
+   "y": 0
+  },
+  "F03-calendar.dc.html": {
+   "expand": "fill",
+   "h": 1190,
+   "page": "room-v2",
+   "title": "F03 달력",
+   "w": 1840,
+   "x": 0,
+   "y": 2340
+  },
+  "F04-feed.dc.html": {
+   "expand": "fill",
+   "h": 2120,
+   "page": "room-v2",
+   "title": "F04 피드",
+   "w": 1840,
+   "x": 1920,
+   "y": 2340
+  },
+  "F05-before-after.dc.html": {
+   "expand": "fill",
+   "h": 4900,
+   "page": "room-v2",
+   "title": "F05 지금 vs 2차",
+   "w": 1840,
+   "x": 3840,
+   "y": 2340
   }
  },
  "createdOnFiles": {
@@ -1104,6 +1158,15 @@
    "w": 240,
    "x": 0,
    "y": 3170
+  },
+  "title-room-v2": {
+   "kind": "title1",
+   "maxW": 5680,
+   "page": "room-v2",
+   "text": "포근한 작은 방 · 2차 다듬기 (캡틴 선택 D02, 앱 미적용)",
+   "w": 240,
+   "x": 0,
+   "y": -300
   }
  },
  "order": [
@@ -1206,7 +1269,13 @@
   "D00-directions.dc.html",
   "D01-crisp-ink.dc.html",
   "D02-cozy-room.dc.html",
-  "D03-quiet-letter.dc.html"
+  "D03-quiet-letter.dc.html",
+  "F00-room-overview.dc.html",
+  "F01-tokens.dc.html",
+  "F02-home-anniv-widget.dc.html",
+  "F03-calendar.dc.html",
+  "F04-feed.dc.html",
+  "F05-before-after.dc.html"
  ],
  "pages": [
   {
@@ -1284,6 +1353,10 @@
   {
    "id": "references",
    "name": "레퍼런스 · 감도 방향"
+  },
+  {
+   "id": "room-v2",
+   "name": "포근한 작은 방 · 2차"
   }
  ],
  "title": "커플 앱 시각 설계 · 최종 방향 A"
