@@ -1,8 +1,8 @@
-# 레퍼런스 · 디자인 감도 (2026-12-02)
+# 레퍼런스 · 감도 방향 (2026-12-02)
 
 > 참고용 기록이에요. 화면을 따라 그리지 않고, 앱에 그대로 쓰지도 않아요(소유자 결정, 2026-12-02). 앱 코드·토큰은 바꾸지 않았어요.
 
-정본은 [Claude Design 아티팩트](https://claude.ai/artifact/M2WFQCFnVzoWbHNhJPCz5X)의 **레퍼런스 · 디자인 감도** 페이지예요: [R01 레퍼런스 라이브러리](https://claude.ai/artifact/M2WFQCFnVzoWbHNhJPCz5X#artboard-R01-references) · [R02 현재 Aroom 비교 · 배울 점](https://claude.ai/artifact/M2WFQCFnVzoWbHNhJPCz5X#artboard-R02-aroom-audit). 보드 원본은 [`canvas/project/`](canvas/project/)에 있어요.
+정본은 [Claude Design 아티팩트](https://claude.ai/artifact/M2WFQCFnVzoWbHNhJPCz5X)의 **레퍼런스 · 감도 방향** 페이지예요: [R01 레퍼런스 라이브러리](https://claude.ai/artifact/M2WFQCFnVzoWbHNhJPCz5X#artboard-R01-references) · [R02 현재 Aroom 비교 · 배울 점](https://claude.ai/artifact/M2WFQCFnVzoWbHNhJPCz5X#artboard-R02-aroom-audit) · [D00 감도 방향 개요](https://claude.ai/artifact/M2WFQCFnVzoWbHNhJPCz5X#artboard-D00-directions) · [D01](https://claude.ai/artifact/M2WFQCFnVzoWbHNhJPCz5X#artboard-D01-crisp-ink) · [D02](https://claude.ai/artifact/M2WFQCFnVzoWbHNhJPCz5X#artboard-D02-cozy-room) · [D03](https://claude.ai/artifact/M2WFQCFnVzoWbHNhJPCz5X#artboard-D03-quiet-letter). 보드 원본은 [`canvas/project/`](canvas/project/)에 있어요.
 
 ## 출처와 한계
 
@@ -98,3 +98,47 @@
 - **글쓰기**: 사진과 한 줄만 필수로 보이고 나머지는 접어 두는 구성이 '가볍게 남기는' 느낌을 줘요.
 - **위젯**: 앱 이름은 작게, 핵심 하나는 크게(하나원큐, 열품타). D+Day 위젯은 숫자 하나가 주인공이에요.
 - **세계관**: '두 사람의 작은 공간'은 Focustown의 아늑한 장소 일러스트와 AMOU의 편지 카드처럼 화면 전체 분위기로 전할 수 있어요.
+
+## 감도 방향 세 갈래 (소유자 선택 대기)
+
+셋 다 아루미, 손그림 따뜻함, '두 사람의 작은 공간'을 지켜요. 각 보드에 무드, 색·글자·모양 샘플, 홈·달력·피드 다시 그리기가 있어요. 아래 토큰 값은 **제안**이고 앱 토큰(`apps/mobile/src/shared/theme`)은 바꾸지 않았어요.
+
+### D01 또렷한 손그림 (Crisp ink) · 추천
+
+지금의 방향 A를 그대로 두고 정리하는 길이에요. 짙은 잉크 윤곽 2px를 카드·칩·입력·버튼 모두에 같게 쓰고, 오른쪽 아래로 어긋난 파스텔 그림자로 손맛을 남겨요. 손글씨(Gaegu)는 D+숫자와 기념일 이름에만, 화면 제목은 한 가지 형식이에요.
+
+- 무드: 종이 위 잉크, 또렷함, 장난기, 한 두께 윤곽, 강조색 하나
+- 레퍼런스: R01, R02, R03, R10, R17
+- 색: bg `#FBF1E3` (바탕 (지금과 같음)), surface `#FFF8EC` (카드), line `#4A3426` (윤곽 2px, 모든 컴포넌트), accent `#B24A24` (강조 · 함께), me `#F4B79B` (나 (복숭아)), partner `#AACBE2` (상대 (하늘)), offset `#F3E0C4` (어긋난 그림자)
+- 글자: Gaegu 700 48 / 숫자 · 기념일 이름만, Noto Sans KR 700 22 / 모든 화면 제목, 왼쪽, Gowun Dodum 15 / 본문 · 설명
+- 모양·간격: 모서리 카드 16 · 버튼 14 · 칩 999, 선 2px #4A3426, 예외 없음, 그림자 3px 3px 0 #F3E0C4 (흐림 0), 간격 8 · 16 · 24 · 32, 화면 여백 20
+- 바뀌는 것: 테두리 체계를 하나로: 옅은 1px 카드도 2px 잉크 윤곽으로; 달력 표식을 '나 · 상대 · 함께' 세 색으로 줄이고 사진 원·자물쇠 배지는 뺌; 글쓰기 날씨·기분 이모지를 같은 선 아이콘으로; 빈 피드에 아루미 작은 그림 하나와 가운데 정렬
+- 위험·비용: 새 감도라기보다 정리예요. 화면마다 윤곽이 많아져 무거워 보일 수 있어, 목록 안 행에는 선을 쓰지 않는 규칙이 필요해요.
+
+### D02 포근한 작은 방 (Cozy little room)
+
+'두 사람의 작은 공간'을 화면 전체의 장면으로 만드는 길이에요. 홈 위쪽이 벽과 바닥선이 있는 작은 방이 되고, 아루미가 그 안에 있어요. 달력은 테이프 붙은 종이 플래너, 피드는 폴라로이드예요. 윤곽은 옅은 나무색, 그림자는 부드럽게.
+
+- 무드: 아늑함, 벽과 바닥, 스티커 · 폴라로이드, 부드러운 그림자, 함께 사는 장소
+- 레퍼런스: R11, R09, R05, R03
+- 색: bg `#F6E7D2` (더 따뜻한 바탕), surface `#FFF6EA` (종이), line `#C99A6B` (나무색 윤곽 1.5px), accent `#B24A24` (주 버튼만), wall `#FBF1E3` (방 벽), floor `#F3E0C4` (방 바닥), together `#C25B7A` (함께 (장미))
+- 글자: Gaegu 700 30 / 화면 제목 · 숫자 · 손글씨 캡션, Gowun Dodum 15 / 본문, Noto Sans KR 700 13 / 작은 라벨
+- 모양·간격: 모서리 카드 24 · 버튼 18 · 스티커 999, 선 1.5px #C99A6B (짙은 잉크는 그림에만), 그림자 0 6 18 rgba(74,52,38,.12), 간격 12 · 20 · 28, 화면 여백 20
+- 바뀌는 것: 홈 위쪽을 방 장면(벽 · 창 · 바닥선 · 아루미)으로; 달력을 종이 플래너 카드로, 표식은 작은 스티커; 피드 사진을 폴라로이드 카드와 손글씨 캡션으로; 그림자 토큰 추가(지금은 그림자 없음)
+- 위험·비용: 그림 제작량이 가장 많아요(방 장면, 스티커, 낮·밤). 정보 밀도가 낮아지고, 방 꾸미기(V1 이후)와 경계가 흐려질 수 있어요.
+
+### D03 조용한 편지 (Quiet letter)
+
+장식을 덜고 글과 숫자로 따뜻함을 전하는 길이에요. 거의 흰 종이 바탕, 상자 대신 가는 구분선과 간격, 크기보다 굵기로 위계. 손글씨는 D+숫자 하나에만, 아루미는 편지 끝 서명처럼 작게. 사진은 화면 폭 가득.
+
+- 무드: 편지지, 여백, 글이 주인공, 가는 선, 아루미는 서명처럼
+- 레퍼런스: R06, R07, R08, R12, R15
+- 색: bg `#FFFCF7` (편지지), surface `#FFFFFF` (사진 · 시트), hairline `#EADFD3` (구분선 1px), text `#2A211C` (본문), accent `#B24A24` (화면당 한 번), me `#D98B6A` (나 (점)), partner `#6F9CBF` (상대 (점))
+- 글자: Gaegu 700 56 / D+숫자 하나만, Noto Sans KR 700 28 / 화면 제목 · 인사, Gowun Batang (제안) 16 / 사진 캡션 · 편지 느낌
+- 모양·간격: 모서리 12 · 사진은 0 (화면 폭), 선 1px #EADFD3 구분선, 윤곽 없음, 그림자 없음, 간격 8 · 16 · 32 · 48, 화면 여백 24
+- 바뀌는 것: 카드 상자를 걷어내고 구분선 · 간격으로 묶기; 제목을 굵은 고딕 하나로, Gaegu는 D+숫자만; 새 글꼴 Gowun Batang(OFL) 추가 제안: 캡션 · 편지; 달력 표식은 점 하나, 여러 날 일정은 가는 막대
+- 위험·비용: 방향 A(손그림)에서 가장 멀어요. 앱이 '깔끔한 일반 앱'처럼 보일 수 있고, 아루미 존재감이 약해져요.
+
+### 추천: D01 또렷한 손그림
+
+소유자가 고른 방향 A를 버리지 않고 R02에서 본 차이(테두리 두 체계, 탭마다 다른 제목, 많은 강조색, 세 가지 아이콘 언어, 빈 피드)를 가장 직접 풀어요. 지금 토큰과 거리가 가장 가까워 옮기는 비용이 작고, 아루미와 Gaegu의 역할이 또렷해져요. D02의 방 장면은 홈 한 곳의 특별한 순간으로, D03의 구분선 리듬은 설정·목록에만 빌려 올 수 있어요.

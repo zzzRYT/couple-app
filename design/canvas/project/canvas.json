@@ -868,6 +868,42 @@
    "w": 1760,
    "x": 1840,
    "y": 0
+  },
+  "D00-directions.dc.html": {
+   "expand": "fill",
+   "h": 1480,
+   "page": "references",
+   "title": "D00 감도 방향 개요 · 세 갈래 · 추천",
+   "w": 1760,
+   "x": 0,
+   "y": 3470
+  },
+  "D01-crisp-ink.dc.html": {
+   "expand": "fill",
+   "h": 1960,
+   "page": "references",
+   "title": "D01 또렷한 손그림 (추천)",
+   "w": 1760,
+   "x": 1840,
+   "y": 3470
+  },
+  "D02-cozy-room.dc.html": {
+   "expand": "fill",
+   "h": 1960,
+   "page": "references",
+   "title": "D02 포근한 작은 방",
+   "w": 1760,
+   "x": 3680,
+   "y": 3470
+  },
+  "D03-quiet-letter.dc.html": {
+   "expand": "fill",
+   "h": 1960,
+   "page": "references",
+   "title": "D03 조용한 편지",
+   "w": 1760,
+   "x": 5520,
+   "y": 3470
   }
  },
  "createdOnFiles": {
@@ -1059,6 +1095,15 @@
    "w": 240,
    "x": 0,
    "y": -300
+  },
+  "title-directions": {
+   "kind": "title1",
+   "maxW": 7120,
+   "page": "references",
+   "text": "감도 방향 · 세 갈래 (참고용, 앱 미적용)",
+   "w": 240,
+   "x": 0,
+   "y": 3170
   }
  },
  "order": [
@@ -1157,7 +1202,11 @@
   "copy-v0-security.dc.html",
   "C08-wordmark.dc.html",
   "R01-references.dc.html",
-  "R02-aroom-audit.dc.html"
+  "R02-aroom-audit.dc.html",
+  "D00-directions.dc.html",
+  "D01-crisp-ink.dc.html",
+  "D02-cozy-room.dc.html",
+  "D03-quiet-letter.dc.html"
  ],
  "pages": [
   {
@@ -1234,7 +1283,7 @@
   },
   {
    "id": "references",
-   "name": "레퍼런스 · 디자인 감도"
+   "name": "레퍼런스 · 감도 방향"
   }
  ],
  "title": "커플 앱 시각 설계 · 최종 방향 A"
