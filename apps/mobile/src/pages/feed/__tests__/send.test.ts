@@ -1,7 +1,7 @@
 import type { FeedPost } from '../../../shared/api/client';
 import { ApiError } from '../../../shared/api/errors';
 import { draftReducer, newDraft, type DraftPhoto } from '../model/compose';
-import { createSender, type SendPorts } from '../model/send';
+import { createSender, uploadPhoto, type SendPorts } from '../model/send';
 
 const photo = (id: string): DraftPhoto => ({ id, uri: `file:///${id}.jpg`, width: 1440, height: 1800, takenDate: null, offset: { x: 0.5, y: 0.5 }, overlays: [] });
 const draft = draftReducer({ ...newDraft('2026-11-30'), caption: ' 바다 #여행 ', place: '제주', mood: 'love' }, { type: 'added', photos: [photo('a'), photo('b'), photo('c')] });
@@ -75,4 +75,20 @@ it('V0-F20-AC-14 draws the first photo again 440px on its short side and stores 
     await expect(createSender({ ...failing, start: withThumb(failing.start) })(draft)).resolves.toBe(posted);
     expect(failing.finish).toHaveBeenCalledTimes(1);
   }
+});
+
+it('V0-F20-AC-16 a photo goes to its R2 URL with a PUT, or through the Storage token when the server gave one; a refused PUT ends the attempt and a server error is retried', async () => {
+  const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: true, status: 200 } as Response);
+  const viaToken = jest.fn().mockResolvedValue(undefined);
+  const bytes = new Uint8Array([1]);
+  await uploadPhoto({ path: 'space/feed/a.jpg', url: 'https://r2.example/a.jpg?X-Amz-Signature=s' }, bytes, viaToken);
+  expect(fetchMock).toHaveBeenCalledWith('https://r2.example/a.jpg?X-Amz-Signature=s', { method: 'PUT', body: bytes, headers: { 'Content-Type': 'image/jpeg' } });
+  expect(viaToken).not.toHaveBeenCalled();
+  await uploadPhoto({ path: 'space/feed/a.jpg', token: 't' }, bytes, viaToken);
+  expect(viaToken).toHaveBeenCalledWith('space/feed/a.jpg', 't');
+  fetchMock.mockResolvedValue({ ok: false, status: 403 } as Response);
+  await expect(uploadPhoto({ path: 'space/feed/a.jpg', url: 'https://r2.example/a.jpg' }, bytes, viaToken)).rejects.toEqual(new ApiError(403, 'UPLOAD_REFUSED'));
+  fetchMock.mockResolvedValue({ ok: false, status: 503 } as Response);
+  await expect(uploadPhoto({ path: 'space/feed/a.jpg', url: 'https://r2.example/a.jpg' }, bytes, viaToken)).rejects.toThrow('UPLOAD_FAILED_503');
+  fetchMock.mockRestore();
 });

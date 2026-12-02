@@ -15,6 +15,11 @@ it('reads when a signed URL expires from its token, and nothing from a URL witho
   expect(photoUrls.signedUntil('https://example.com/a.jpg?token=garbage')).toBeNull();
 });
 
+it('V0-F20-AC-16 reads when an R2 presigned URL expires from its signing time and lifetime', () => {
+  const r2 = 'https://acct.r2.cloudflarestorage.com/aroom-feed/s/feed/a.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Date=20261202T100000Z&X-Amz-Expires=25200&X-Amz-Signature=abc';
+  expect(photoUrls.signedUntil(r2)).toBe(Date.UTC(2026, 11, 2, 17, 0, 0));
+});
+
 it('a post keeps its first URLs while they are valid, so the image cache hits; expired ones are replaced', async () => {
   (FileSystem.readAsStringAsync as jest.Mock).mockRejectedValue(new Error('no file'));
   const first = await photoUrls.reusePhotoUrls([post('p1', 6 * HOUR, 'first')], 0);

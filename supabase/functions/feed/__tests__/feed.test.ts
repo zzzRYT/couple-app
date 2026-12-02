@@ -2,7 +2,8 @@ import { assertEquals, assertThrows } from 'jsr:@std/assert@1.0.14';
 import { AppError } from '../../_shared/errors.ts';
 import type { Deps } from '../../_shared/http.ts';
 import type { IdempotencyStore } from '../../_shared/idempotency.ts';
-import { feedHandler } from '../index.ts';
+import type { R2Bucket } from '../../_shared/r2.ts';
+import { feedHandler, feedR2Storage } from '../index.ts';
 import { pageLimit, pageOf, parseCursor } from '../page.ts';
 
 const space = '10000000-0000-4000-8000-000000000081';
@@ -51,7 +52,7 @@ function setup(fail: { upload?: boolean; finish?: boolean; remove?: boolean; con
     async remove(paths: string[]) { if (fail.remove) throw new Error('STORAGE_ERROR'); removals.push(paths); },
   };
   const handler = feedHandler(deps, storage, process);
-  return { handler, calls, uploads, removals, objects, names: () => calls.map((call) => call.name) };
+  return { handler, deps, calls, uploads, removals, objects, names: () => calls.map((call) => call.name) };
 }
 function request(suffix: string, method = 'GET', body?: unknown) {
   return new Request(`https://app.example/spaces/${space}/posts${suffix}`, { method, headers: { Authorization: 'Bearer token', 'Idempotency-Key': crypto.randomUUID() }, ...(body ? { body: JSON.stringify(body) } : {}) });
@@ -260,4 +261,80 @@ Deno.test('V0-F20-AC-14 the feed signs every photo of every post and keeps the f
     [`https://storage.example/${space}/feed/20000000-0000-4000-8000-000000000082.jpg?token=short`, [{ url: `https://storage.example/${space}/feed/20000000-0000-4000-8000-000000000082.jpg?token=short`, width: 1080, height: 1350 }]],
   ]);
   assertEquals('photos' in page.posts[0].photos[1], false);
+});
+
+/** An in-memory R2 bucket: presigned URLs carry the key, and the GET one its window start, so tests can read them back. */
+function fakeR2(objects = new Map<string, Uint8Array>()): R2Bucket & { objects: Map<string, Uint8Array>; removed: string[] } {
+  const removed: string[] = [];
+  return {
+    objects, removed,
+    async put(key, bytes) { objects.set(key, bytes); },
+    async get(key) { return objects.get(key) ?? null; },
+    async head(key) { const bytes = objects.get(key); return bytes ? { size: bytes.byteLength, etag: 'md5' } : null; },
+    async remove(keys) { for (const key of keys) { objects.delete(key); removed.push(key); } },
+    async removePrefix(prefix) { for (const key of [...objects.keys()]) if (key.startsWith(prefix)) objects.delete(key); },
+    async list(prefix) { return [...objects.keys()].filter((key) => key.startsWith(prefix)); },
+    async presignPut(key) { return `https://r2.example/${key}?put`; },
+    async presignGet(key, _seconds, now = new Date()) { return `https://r2.example/${key}?at=${Math.floor(now.getTime() / 3_600_000)}`; },
+  };
+}
+/** The Supabase bucket behind R2: it signs only the objects it holds, like createSignedUrls. */
+function legacyBucket(objects = new Map<string, Uint8Array>()) {
+  const removed: string[][] = [];
+  const storage = {
+    async upload(target: string, bytes: Uint8Array) { objects.set(target, bytes); },
+    async download(target: string) { const bytes = objects.get(target); if (!bytes) throw new Error('STORAGE_ERROR'); return bytes; },
+    async signedUploads(paths: string[]) { return paths.map((item) => ({ path: item, token: `token-${item.slice(-6)}` })); },
+    async signedUrls(paths: string[]) { return paths.map((item) => objects.has(item) ? `https://storage.example/${item}?token=short` : null); },
+    async remove(paths: string[]) { removed.push(paths); for (const item of paths) objects.delete(item); },
+  };
+  return { storage, objects, removed };
+}
+
+Deno.test('V0-F20-AC-16 with R2 on, an app that asks gets presigned PUT URLs and an older app keeps its Storage tokens', async () => {
+  const storage = feedR2Storage(legacyBucket().storage, fakeR2());
+  assertEquals(await storage.signedUploads([path, thumb(path)], true), [{ path, url: `https://r2.example/${path}?put` }, { path: thumb(path), url: `https://r2.example/${thumb(path)}?put` }]);
+  assertEquals(await storage.signedUploads([path]), [{ path, token: `token-${path.slice(-6)}` }]);
+});
+
+Deno.test('V0-F20-AC-16 ready reads a photo an older app put in Storage, moves it to R2 and removes the Storage copy', async () => {
+  const legacy = legacyBucket(new Map([[path, jpeg(10)]]));
+  const r2 = fakeR2();
+  const storage = feedR2Storage(legacy.storage, r2);
+  assertEquals(await storage.download(path), jpeg(10));
+  assertEquals([r2.objects.get(path), legacy.objects.has(path)], [jpeg(10), false]);
+  // Missing in both places is a missing photo.
+  let failed = false;
+  try { await storage.download(extra(1)); } catch { failed = true; }
+  assertEquals(failed, true);
+});
+
+Deno.test('V0-F20-AC-16 a photo the Storage bucket still holds is served from there; every other one gets an R2 URL that stays the same within the hour', async () => {
+  const oldPost = `${space}/feed/20000000-0000-4000-8000-000000000082.jpg`;
+  const legacy = legacyBucket(new Map([[oldPost, jpeg()]]));
+  let now = new Date('2026-12-02T10:05:00Z');
+  const storage = feedR2Storage(legacy.storage, fakeR2(), () => now);
+  const urls = await storage.signedUrls([path, oldPost, thumb(path), thumb(oldPost)], 6 * 3600);
+  // The old post never had a small copy, so none is made up; the R2 post always has one.
+  assertEquals(urls, [`https://r2.example/${path}?at=498946`, `https://storage.example/${oldPost}?token=short`, `https://r2.example/${thumb(path)}?at=498946`, null]);
+  now = new Date('2026-12-02T10:55:00Z');
+  assertEquals((await storage.signedUrls([path], 6 * 3600))[0], urls[0]);
+});
+
+Deno.test('V0-F20-AC-16 with R2 on, every post keeps a small copy: the photo itself when the app sent none, and the older single-photo upload too', async () => {
+  const keep = (bytes: Uint8Array) => ({ bytes, width: 1080, height: 1350 });
+  const r2 = fakeR2(new Map([[path, jpeg(12)]]));
+  const { deps } = setup({}, undefined, new Map([[path, jpeg(12)]]));
+  assertEquals((await feedHandler(deps, feedR2Storage(legacyBucket().storage, r2), keep)(request(`/${postId}/ready`, 'POST', {}))).status, 200);
+  assertEquals(r2.objects.get(thumb(path)), jpeg(12));
+  const single = fakeR2();
+  assertEquals((await feedHandler(deps, feedR2Storage(legacyBucket().storage, single), keep)(request('', 'POST', { caption: '', image, postDate: '2026-11-29' }))).status, 201);
+  assertEquals([...single.objects.keys()], [path, thumb(path)]);
+});
+
+Deno.test('V0-F20-AC-16 deleting a post removes its objects from R2 and from Storage', async () => {
+  const legacy = legacyBucket(new Map([[path, jpeg()]]));
+  const r2 = fakeR2(new Map([[path, jpeg()], [thumb(path), jpeg()]]));
+  assertEquals((await feedHandler(setup().deps, feedR2Storage(legacy.storage, r2))(request(`/${postId}`, 'DELETE'))).status, 204);
+  assertEquals([[...r2.objects.keys()], [...legacy.objects.keys()], legacy.removed], [[], [], [withThumbs([path])]]);
 });
