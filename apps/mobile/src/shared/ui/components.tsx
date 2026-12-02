@@ -11,11 +11,12 @@ import { useReducedMotion } from './motion';
 import { useLargeText } from './textScale';
 import { FlowBackAction } from './FlowBack';
 import { SheetModal } from './SheetModal';
+import { PaperTexture } from './PaperTexture';
 import { useDisplayAppearance } from '../lib/preferences';
 
 type AppColor = ReturnType<typeof useAppColor>;
 type Tone = 'text' | 'text2' | 'primary' | 'danger' | 'success' | 'onPrimary';
-/** components.md §2-6, Direction A: brown outline (2px), flat surfaces, no shadows; Button dimensions come from theme/sharedDimensions. */
+/** Shared screen gutter and control dimensions. */
 export const GUTTER = tokens.spacing[4];
 /** tokens.typography.wordBreak ko = keep-all: wrap Korean at word boundaries (iOS). */
 export const WORD_BREAK = { lineBreakStrategyIOS: 'hangul-word' } as const;
@@ -171,9 +172,10 @@ export function Toast({ text, onHide, icon = 'check', duration = 3000 }: { text:
   );
 }
 export { Skeleton, SkeletonRegion } from './Skeleton';
-export function Card({ children, style, tone = 'divider' }: { children: ReactNode; style?: ViewStyle; tone?: 'divider' | 'line' }) {
+export function Card({ children, style, tone = 'divider', group = false }: { children: ReactNode; style?: ViewStyle; tone?: 'divider' | 'line'; group?: boolean }) {
   const color = useAppColor();
-  return <View style={[{ backgroundColor: color.surface, borderWidth: tokens.border.outline.normal, borderColor: tone === 'line' ? color.line : color.divider, borderRadius: tokens.radius.card, padding: tokens.spacing[4], gap: tokens.spacing[2] }, style]}>{children}</View>;
+  const shadow = tokens.shadow[useDisplayAppearance().scheme];
+  return <View style={[{ backgroundColor: color.surface, borderWidth: 1.5, borderColor: tone === 'line' ? color.line : color.divider, borderRadius: tokens.radius.card, padding: group ? 0 : tokens.spacing[4], gap: group ? 0 : tokens.spacing[2], overflow: group ? 'hidden' : 'visible', ...(group ? {} : { shadowColor: shadow.color, shadowOpacity: shadow.opacity, shadowRadius: shadow.radius, shadowOffset: { width: 0, height: shadow.offsetY } }) }, style]}>{children}</View>;
 }
 export function SectionLabel({ text }: { text: string }) {
   const color = useAppColor();
@@ -349,6 +351,7 @@ export function Screen({ children, footer, onBack, onClose, title, trailing, scr
   const body = { flexGrow: 1, paddingHorizontal: GUTTER, paddingTop: bar ? tokens.spacing[1] : tokens.spacing[3], paddingBottom: tokens.spacing[5], gap: tokens.spacing[3], justifyContent: center ? 'center' as const : 'flex-start' as const };
   return (
     <KeyboardAvoidingView testID={testID} behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: color.bg, paddingTop: insets.top }}>
+      <PaperTexture />
       <FlowBackAction onBack={onBack} />
       {bar}
       {scroll
