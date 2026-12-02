@@ -850,6 +850,24 @@
    "w": 1760,
    "x": 1840,
    "y": 0
+  },
+  "R01-references.dc.html": {
+   "expand": "fill",
+   "h": 3050,
+   "page": "references",
+   "title": "R01 레퍼런스 라이브러리 · 흐름별 (UIBowl)",
+   "w": 1760,
+   "x": 0,
+   "y": 0
+  },
+  "R02-aroom-audit.dc.html": {
+   "expand": "fill",
+   "h": 2560,
+   "page": "references",
+   "title": "R02 현재 Aroom 비교 · 배울 점",
+   "w": 1760,
+   "x": 1840,
+   "y": 0
   }
  },
  "createdOnFiles": {
@@ -1032,6 +1050,15 @@
    "w": 240,
    "x": 0,
    "y": -300
+  },
+  "title-references": {
+   "kind": "title1",
+   "maxW": 3600,
+   "page": "references",
+   "text": "레퍼런스 · 디자인 감도 (참고용 기록)",
+   "w": 240,
+   "x": 0,
+   "y": -300
   }
  },
  "order": [
@@ -1128,7 +1155,9 @@
   "V0-12-splash.dc.html",
   "V0-09-security.dc.html",
   "copy-v0-security.dc.html",
-  "C08-wordmark.dc.html"
+  "C08-wordmark.dc.html",
+  "R01-references.dc.html",
+  "R02-aroom-audit.dc.html"
  ],
  "pages": [
   {
@@ -1202,6 +1231,10 @@
   {
    "id": "later",
    "name": "Later · V1 이후 (기록)"
+  },
+  {
+   "id": "references",
+   "name": "레퍼런스 · 디자인 감도"
   }
  ],
  "title": "커플 앱 시각 설계 · 최종 방향 A"
