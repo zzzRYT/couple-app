@@ -10,6 +10,7 @@ import { ApiError, errorBodyKey, errorKey } from '../../../shared/api/errors';
 import { dayCount, formatAnniversary } from '../../../entities/anniversary';
 import { parseInvite } from '../../../entities/space';
 import { mascotPoses } from '../../../shared/catalog/catalog';
+import { track } from '../../../shared/lib/analytics';
 
 const JOIN_ERRORS = ['INVITE_EXPIRED', 'INVITE_USED', 'INVITE_INVALID', 'SPACE_FULL', 'ALREADY_IN_SPACE'];
 export function maskInviteInput(value: string): string {
@@ -60,7 +61,11 @@ export function JoinScreen({ previewInvitation, acceptInvitation, onJoined, onOp
   }
   async function accept() {
     setStep('accepting');
-    try { onJoined((await acceptInvitation(code)).spaceId); } catch (error) { fail(error); }
+    let spaceId: string;
+    try { spaceId = (await acceptInvitation(code)).spaceId; } catch (error) { fail(error); return; }
+    // `link` when the code that was accepted is the one an invite link prefilled, `code` when the joiner typed or pasted it.
+    track('invite_accepted', { path: initialCode && parseInvite(initialCode) === code ? 'link' : 'code' });
+    onJoined(spaceId);
   }
   async function move() {
     if (!moveFromSpace) return;

@@ -1,0 +1,10 @@
+appId: com.jinjinstar.aroom.dev
+---
+# Starts on home of a space with no partner yet (after home-dday); opens the code entry screen from the waiting card.
+- extendedWaitUntil:
+    visible: "상대에게 코드를 받았어요"
+    timeout: 20000
+- tapOn: "상대에게 코드를 받았어요"
+- extendedWaitUntil:
+    visible: "받은 코드를 입력해 주세요"
+    timeout: 20000

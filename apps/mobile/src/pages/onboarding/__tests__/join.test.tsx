@@ -2,6 +2,9 @@ import { act, fireEvent } from '@testing-library/react-native';
 import { renderWithI18n } from '../../../../test/render';
 import { JoinScreen, maskInviteInput } from '../ui/JoinScreen';
 import { ApiError } from '../../../shared/api/errors';
+import { track } from '../../../shared/lib/analytics';
+
+jest.mock('../../../shared/lib/analytics', () => ({ track: jest.fn() }));
 async function setup(previewInvitation: jest.Mock, acceptInvitation = jest.fn().mockResolvedValue({ spaceId: 's1', memberCount: 2 }), myName: string | null = null) {
   const onJoined = jest.fn(); const onOpenSpace = jest.fn();
   const screen = await renderWithI18n(<JoinScreen previewInvitation={previewInvitation} acceptInvitation={acceptInvitation} onJoined={onJoined} onOpenSpace={onOpenSpace} myName={myName} />);
@@ -185,4 +188,33 @@ describe('V0-F02-AC-12 entering a code while holding a space alone (V0-10)', () 
     expect(await screen.findByText(screen.t('connect.move.title'))).toBeTruthy();
     expect(preview).toHaveBeenCalledWith('K7M4Q9XP');
   });
+});
+
+const found = { anniversaryDate: '2025-06-29', memberCount: 1, displayName: '하루', timeZone: 'Asia/Seoul' };
+async function enterAndConfirm(acceptInvitation: jest.Mock) {
+  (track as jest.Mock).mockClear();
+  const { screen, input, check } = await setup(jest.fn().mockResolvedValue(found), acceptInvitation);
+  await fireEvent.changeText(input(), 'k7m4q9xp');
+  await check();
+  await screen.findByText(screen.t('join.found.who', { name: '하루' }));
+  await fireEvent.press(screen.getByRole('button', { name: screen.t('join.accept') }));
+}
+
+it('tracks invite_accepted with path code when the joiner typed the code', async () => {
+  await enterAndConfirm(jest.fn().mockResolvedValue({ spaceId: 's1' }));
+  expect(track).toHaveBeenCalledWith('invite_accepted', { path: 'code' });
+});
+
+it('does not track invite_accepted when the join fails', async () => {
+  await enterAndConfirm(jest.fn().mockRejectedValue(new ApiError(409, 'SPACE_FULL')));
+  expect(track).not.toHaveBeenCalled();
+});
+
+it('tracks invite_accepted with path link when an invite link prefilled the code', async () => {
+  (track as jest.Mock).mockClear();
+  const accept = jest.fn().mockResolvedValue({ spaceId: 's1' });
+  const screen = await renderWithI18n(<JoinScreen previewInvitation={jest.fn().mockResolvedValue({ anniversaryDate: '2025-06-29', displayName: '하루', timeZone: 'Asia/Seoul' })} acceptInvitation={accept} onJoined={jest.fn()} onOpenSpace={jest.fn()} initialCode="K7M4Q9XP" />);
+  await screen.findByText(screen.t('join.found.who', { name: '하루' }));
+  await fireEvent.press(screen.getByRole('button', { name: screen.t('join.accept') }));
+  expect(track).toHaveBeenCalledWith('invite_accepted', { path: 'link' });
 });
