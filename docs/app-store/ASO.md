@@ -1,12 +1,12 @@
 # App Store 제품 페이지 · ASO (2026-12-02)
 
-`metadata/`에는 아래 **추천안(A)** 이 들어 있다. App Store Connect(ASC)에는 아직 아무것도 적용하지 않았다. 이름·부제·스크린샷은 소유자가 고른 뒤 다음 버전 제출 때 넣고, 프로모션 텍스트는 버전 없이 바로 바꿀 수 있다.
+`metadata/`에는 소유자가 고른 이름·부제(아래 "결정")와 그에 맞춘 키워드·프로모션 텍스트·설명이 들어 있다. App Store Connect(ASC)에는 아직 아무것도 적용하지 않았다. 이름·부제·키워드·스크린샷은 다음 버전 제출 때 넣고, 프로모션 텍스트는 버전 없이 바로 바꿀 수 있다.
 
 ## 이름 아이디어
 
-**Aroom = Our Room.** "아룸"은 Our Room을 귀엽게 발음한 이름이다. 스토어에서는 "우리들의 방"(ko), "Our Room"(en), "ふたりの部屋"(ja)로 풀어 쓰고, 마스코트 아루미(Aroomi)를 첫 스크린샷에 둔다. 여기서 "방"은 연결된 두 사람만 들어오는 앱 전체를 가리키는 **비유**다(아래 "방 표현 규칙").
+**Aroom = Our Room.** "아룸"은 Our Room을 귀엽게 발음한 이름이다. 스토어 이름에서는 이 풀이를 "두 사람의 작은 공간"(ko), "A little space for two"(en), "ふたりの小さな空間"(ja)으로 쓰고(공개 사이트 `site/`의 제목과 같다), "Our Room" 풀이는 프로모션 텍스트와 설명 첫 줄에 둔다. 마스코트 아루미(Aroomi)는 첫 스크린샷에 둔다.
 
-- 경쟁 앱 이름·부제에 "방"은 없다. 비슷한 자리는 "둘만의 공간", "아지트", "놀이터"이고, 캐릭터가 방에 사는 위젯 앱(뭐해?)이 하나 있다. "우리들의 방"은 아직 비어 있는 표현이다.
+- 경쟁 앱 이름·부제에서 비슷한 자리는 "둘만의 공간", "아지트", "놀이터"다. "두 사람의 작은 공간"은 같은 결이지만 다른 문구이고, 앞에 브랜드 `Aroom`을 둬서 구별한다.
 - 캘린더 앱은 마스코트가 없고 캐릭터 앱은 캘린더·피드가 없다. 아룸은 둘 다 있으므로 부제와 스크린샷은 캘린더·사진·기념일을 앞세운다.
 - 이름 `Aroom` 단독은 이미 다른 앱이 써서 en-US는 현재 `Aroom - Couple D+Day`다.
 
@@ -23,52 +23,51 @@
 - 지난 30일(11/1~11/30) App Analytics: 노출 311, 제품 페이지 조회 40, 최초 다운로드 12, 재다운로드 3, 업데이트 5, 전환율 6.76%(일 평균). 유입은 **App Store 검색**만 잡혔고(일 평균 조회 1), 탐색·웹·앱 추천은 데이터 없음.
 - 읽을 점: 노출의 대부분이 검색에서 오므로 **이름·부제·키워드**가 가장 큰 레버다. 조회→다운로드 전환은 표본이 작아 판단을 미룬다. 현재 스크린샷은 캡션이 없고 피드·캘린더 같은 새 기능을 보여 주지 않는다.
 
-## 방 표현 규칙 (결정 필요)
+## 결정 (2026-12-02, 소유자)
 
-`tools/tests/store-readiness.test.mjs`의 `STALE`은 공개 사이트(`site/`)에 `방을 꾸`, `make a room`, `部屋`, 프롬프트·AI·생성 장식·커버 사진 같은 말이 나오면 실패한다. PR #43(App Store 심사 준비, 2026-11-06)에서 들어왔고 주석은 "숨겨진 V1 기능을 V0 페이지가 약속하지 않는다"이다. 방 꾸미기(방 탭, 프롬프트, AI)는 지금도 앱에서 숨겨져 있어서(`src/app/(tabs)/room.tsx`는 탭에 없음) **이유는 아직 유효하다**. 가이드라인 2.3.1(설명·스크린샷은 앱에 실제로 있는 것만)과 같은 취지다. 검사는 사이트만 보고 `metadata/`는 보지 않는다.
+| 언어 | 이름 | 부제 |
+|---|---|---|
+| ko | Aroom - 두 사람의 작은 공간 (19) | 커플 디데이·공유 캘린더·사진 일기 (19) |
+| en-US | Aroom - A little space for two (30) | Couple D-Day & shared calendar (30) |
+| ja | アルーム - ふたりの小さな空間 (16) | カップルDデイ・共有カレンダー・写真日記 (20) |
 
-이 PR의 문구는 그래서 "방"을 기능이 아닌 비유로만 쓴다. 이름의 "우리들의 방"·"Our Room"·"ふたりの部屋"와 "둘만 들어오는 우리들의 방처럼" 같은 문장은 있지만, "방을 꾸민다", "아루미가 사는 방" 같은 방 화면·꾸미기 약속은 없다(처음 초안에 있던 "아루미가 사는 방"은 홈에 방 장면이 없어서 뺐다).
+글자 수는 ASC 기준(이름·부제 30자). ja는 같은 뜻으로 옮겼다.
 
-선택지:
-1. **(추천) 비유로만 쓴다.** 지금 PR 그대로. 심사 위험은 낮다. 사이트에 같은 문구를 쓰면 ja의 `部屋`가 `STALE`에 걸리므로 사이트에는 ja 이름을 `アルーム`로만 쓰거나 규칙을 `部屋を飾`처럼 좁힌다.
-2. **이름에서 방을 뺀다.** 안 B/C처럼 브랜드 풀이를 부제·프로모션 텍스트로만 옮긴다. 가장 안전하지만 캡틴의 이름 아이디어가 약해진다.
-3. **방 기능 출시 뒤로 미룬다.** 방 탭이 V0에 들어올 때 "우리들의 방"을 이름에 넣는다.
+- 이름이 "방" 대신 "공간"을 쓰므로 방 표현은 더 필요 없다. `tools/tests/store-readiness.test.mjs`의 `STALE`(사이트에 `방을 꾸`, `make a room`, `部屋` 등 숨겨진 V1 방 꾸미기 기능 약속 금지, PR #43)은 그대로 둔다. 메타데이터에도 "방"·"room"·"部屋"를 기능으로 약속하는 말은 없다.
+- 부제는 검색어가 되는 기능 단어(커플, 디데이, 공유, 캘린더, 사진, 일기)로 채운다.
+- en-GB 현지화(아래 키워드 절)는 이번에 넣지 않는다.
 
-## 이름 · 부제 후보
+### 검토했던 다른 안
 
-글자 수는 ASC 기준(이름·부제 30자).
+| 안 | ko 이름 / 부제 | en 이름 / 부제 |
+|---|---|---|
+| A | 아룸 - 우리들의 방, 커플 디데이 / 공유 캘린더·사진 일기·기념일 위젯 | Aroom - Our Room for Couples / Shared calendar & photo diary |
+| B | 아룸: 커플 디데이·공유 캘린더 / Aroom은 Our Room, 우리 둘만의 방 | Aroom: Couple Room & D-Day / Our room for dates & memories |
+| C | 아룸 Aroom - 커플 다이어리 / 우리들의 방에서 디데이와 추억을 함께 | Aroom - Couple D+Day / Calendar & photos for two |
 
-| 안 | ko 이름 / 부제 | en 이름 / 부제 | ja 이름 / 부제 |
-|---|---|---|---|
-| **A (추천)** | 아룸 - 우리들의 방, 커플 디데이 (19) / 공유 캘린더·사진 일기·기념일 위젯 (19) | Aroom - Our Room for Couples (28) / Shared calendar & photo diary (29) | アルーム - ふたりの部屋と記念日 (17) / カップルのカレンダーと写真日記 (15) |
-| B | 아룸: 커플 디데이·공유 캘린더 (17) / Aroom은 Our Room, 우리 둘만의 방 (25) | Aroom: Couple Room & D-Day (26) / Our room for dates & memories (29) | アルーム：カップルの部屋 (12) / ふたりの予定と写真と記念日 (13) |
-| C | 아룸 Aroom - 커플 다이어리 (18) / 우리들의 방에서 디데이와 추억을 함께 (20) | Aroom - Couple D+Day (20, 지금 그대로) / Calendar & photos for two (25) | アルーム - Our Room (15) / カップルのカレンダーと写真日記 (15) |
+A~C는 이름에 "방"을 넣어서, 방 꾸미기 기능이 숨겨져 있는 동안은 비유로만 써야 했다(가이드라인 2.3.1).
 
-- **A**: 이름에 브랜드 풀이(우리들의 방)와 가장 많이 찾는 두 단어(커플, 디데이)를 넣고, 부제는 검색어가 되는 기능 단어 다섯 개(공유, 캘린더, 사진, 일기, 기념일, 위젯)로 채운다. 검색 노출과 브랜드를 둘 다 챙긴다.
-- **B**: 이름은 검색어 위주, 부제는 브랜드 문장. 부제 단어 대부분이 검색에 덜 쓰인다.
-- **C**: "다이어리"로 가장 큰 경쟁 그룹(커플 다이어리)에 들어간다. 캘린더가 이름·부제에서 빠진다.
-
-## 키워드 (추천안 A 기준)
+## 키워드
 
 규칙: 100바이트(`tools/tests/store-readiness.test.mjs`), 쉼표만, 이름·부제에 있는 단어와 다른 앱 이름·상표는 넣지 않는다. Apple은 이름·부제·키워드의 단어를 서로 조합해 검색하므로 "커플"+"다이어리"는 따로 적지 않아도 "커플 다이어리"에 걸린다. 한글은 한 글자가 3바이트라 ko는 30자 남짓이 한계다.
 
 | 언어 | 키워드 | 바이트 |
 |---|---|---|
-| ko | 연애,연인,D-day,100일,사귄날,다이어리,일정,달력,데이트,1주년,생일,추억 | 95 |
-| en-US | dday,d-day,anniversary,love,relationship,partner,widget,countdown,boyfriend,girlfriend,memories | 95 |
-| ja | 恋人,Dデイ,交際日数,ウィジェット,誕生日,予定,共有,アルバム,デート | 93 |
-| en-GB (새로 추가 제안) | 애인,여행,남친,여친,남자친구,여자친구,날짜계산,dday,anniversary,love | 88 |
+| ko | 아룸,애인,여친,남친,기념일,100일,위젯,데이트,연애,연인,사귄날,다이어리 | 98 |
+| en-US | dday,anniversary,love,relationship,partner,widget,countdown,boyfriend,girlfriend,photo,diary | 92 |
+| ja | 恋人,記念日,彼氏,彼女,交際日数,ウィジェット,誕生日,予定,デート,100日 | 96 |
 
-- 빠진 단어: 커플·디데이·기념일·캘린더·사진·위젯은 이름·부제로 옮겨 갔다. "커플디데이", "커플연결"처럼 이름 단어를 되풀이한 조합은 지웠다.
-- 넣은 단어: 경쟁 앱 이름·부제에서 반복되는 검색어(연애, 다이어리, 일정·달력, 데이트)와 기념일 관련 질의(100일, 1주년, 사귄날, 생일), 피드에 맞는 추억.
-- **en-GB 현지화 제안**: Apple 표에서 한국 스토어(KOR)는 Korean과 **English (U.K.)** 를 함께 검색한다(<https://developer.apple.com/help/app-store-connect/reference/app-information/app-store-localizations>). 지금은 en-GB 현지화가 없어서 한국 검색에 쓸 수 있는 키워드 100바이트를 쓰지 않고 있다. en-GB를 추가해 이름·부제·설명은 en-US와 같게 두고, 키워드 칸에 ko에 못 넣은 한국어 검색어를 넣는다. 영국 사용자에게 보이는 칸은 이름·부제·설명뿐이라 영어 그대로다. 미국(USA) 스토어는 Korean 현지화도 검색한다.
+- 뺀 단어: 이름·부제에 있는 커플·디데이·공유·캘린더·사진·일기(ko), couple·d-day·shared·calendar(en), カップル·Dデイ·共有·カレンダー·写真(ja). 소유자가 예로 든 "일기"는 부제에 이미 있어서 넣지 않았다.
+- 넣은 단어: 한글 이름 검색용 `아룸`(이름은 `Aroom`), 연인을 부르는 말(애인·여친·남친·연인·연애), 기념일 질의(기념일·100일·사귄날), 위젯, 데이트, 경쟁 그룹 이름인 다이어리. en은 부제에서 빠진 photo·diary를 키워드로 옮겼다.
+- 100바이트에 못 들어가 뺀 것: ko의 생일·달력·D-day·추억, en의 memories, ja의 アルバム.
+- **en-GB 현지화(보류)**: Apple 표에서 한국 스토어(KOR)는 Korean과 **English (U.K.)** 를 함께 검색한다(<https://developer.apple.com/help/app-store-connect/reference/app-information/app-store-localizations>). en-GB를 추가하면 키워드 칸 100바이트를 위의 빠진 한국어 검색어(생일, 달력, 남자친구, 여자친구, 날짜계산 등)에 더 쓸 수 있다. 소유자가 정하지 않아 이번에는 넣지 않았다. 미국(USA) 스토어는 Korean 현지화도 검색한다.
 - 일본(JPN)은 Japanese와 English (US)를 검색하므로 en-US 키워드가 일본 검색에도 쓰인다.
 
 ## 프로모션 텍스트 (170자, 버전 없이 바로 변경, 검색 순위에는 영향 없음)
 
-- ko: Aroom은 Our Room을 귀엽게 부른 이름이에요. 둘만 들어오는 우리들의 방에서 함께한 날을 세고, 1박 2일 여행 일정과 그날의 사진까지 둘이 함께 모아요. 연말 데이트 계획도 아룸에서 세워 보세요.
-- en: Aroom is how you say "Our Room" with a smile. Count your days together with Aroomi, plan trips that span days, and keep the photos from each day, just for the two of you.
-- ja: アルームは「Our Room」をかわいく呼んだ名前。ふたりだけの部屋のように、アルーミと一緒の日を数えて、泊まりの旅行の予定もその日の写真も、ふたりだけで残せます。
+- ko: Aroom은 Our Room을 귀엽게 부른 이름이에요. 두 사람만 들어오는 작은 공간에서 함께한 날을 세고, 2박 3일 여행 일정과 그날의 사진까지 둘이 함께 모아요. 연말 데이트 계획도 아룸에서 세워 보세요.
+- en: Aroom is how you say "Our Room" with a smile: a little space for two. Count your days together with Aroomi, plan trips that span days, and keep the photos from each day.
+- ja: アルームは「Our Room」をかわいく呼んだ名前。ふたりだけの小さな空間で、アルーミと一緒の日を数えて、泊まりの旅行の予定もその日の写真も、ふたりだけで残せます。
 
 ## 스크린샷 (화면별 문구)
 
@@ -76,7 +75,7 @@
 
 | # | 화면 | ko 제목 / 설명 | en 제목 / 설명 |
 |---|---|---|---|
-| 1 | 홈 D+Day · 아루미 | 우리들의 방, 아룸 / 아루미와 함께 사귄 날부터 하루하루 세어요 | Aroom, our room / Count every day together, with Aroomi by your side |
+| 1 | 홈 D+Day · 아루미 | 두 사람의 작은 공간 / 아루미와 함께 사귄 날부터 하루하루 세어요 | A little space for two / Count every day together, with Aroomi by your side |
 | 2 | 캘린더 · 2박 3일 여행 | 2박 3일 여행도 한눈에 / 며칠에 걸친 일정을 이어진 막대로 보여 줘요 | Trips at a glance / Plans that span days show as one connected bar |
 | 3 | 일정 상세 · 댓글·반응 | 일정마다 댓글과 하트 / 약속에 이야기와 이모지 반응을 남겨요 | Comment on any plan / Leave notes and emoji reactions on each event |
 | 4 | 피드 · 여러 장 게시물 | 둘만 보는 사진 피드 / 한 게시물에 사진을 여러 장 모아 올려요 | A photo feed for two / Share several photos in one post, just for you two |
@@ -99,12 +98,12 @@ ASC 슬롯: 6.9"를 올리면 작은 iPhone 크기는 자동으로 줄여 쓴다
 | Product Page Optimization | 첫 스크린샷 2안 테스트: 홈(아루미의 방) 먼저 vs 캘린더(여행 막대) 먼저. 최대 3개 처리군, 90일 | 아니오(새 스크린샷은 심사) |
 | Custom Product Pages | "커플 캘린더"(캘린더·댓글 순서)와 "커플 사진 일기"(피드·꾸미기 순서) 두 페이지. 키워드를 페이지에 배정하면 그 검색어에서 해당 페이지가 뜬다(최대 70개) | 아니오(심사는 있음) |
 | Featuring 추천 | ASC → Featuring → Nominations에서 "App Enhancements"로 피드·여러 날 일정 업데이트를 추천. 최소 3주 전 | 아니오 |
-| en-GB 현지화 | 위 키워드 절 참고. 한국 검색 키워드 100바이트 추가 | 이름·부제·키워드는 다음 버전과 함께 |
+| en-GB 현지화 (보류) | 위 키워드 절 참고. 한국 검색 키워드 100바이트 추가 | 이름·부제·키워드는 다음 버전과 함께 |
 
 Apple 근거: [Product page](https://developer.apple.com/app-store/product-page/), [In-App Events](https://developer.apple.com/app-store/in-app-events/), [PPO](https://developer.apple.com/app-store/product-page-optimization/), [Custom Product Pages](https://developer.apple.com/app-store/custom-product-pages/), [Featuring nominations](https://developer.apple.com/help/app-store-connect/manage-featuring-nominations/nominate-your-app-for-featuring).
 
-## 적용 순서 (소유자 결정 후, 별도 단계)
+## 적용 순서 (별도 단계)
 
 1. 프로모션 텍스트: 바로.
-2. 이름·부제·키워드·설명·en-GB: 다음 버전(1.0.2 등) 제출과 함께. 이름은 다른 앱이 쓰고 있으면 등록되지 않으니 ASC에서 먼저 확인한다.
+2. 이름·부제·키워드·설명: 다음 버전(1.0.2 등) 제출과 함께. 이름은 다른 앱이 쓰고 있으면 등록되지 않으니 ASC에서 먼저 확인한다.
 3. 스크린샷: 다음 버전의 Prepare for Submission에서 교체. 같은 버전으로 PPO 테스트를 시작할 수 있다.
