@@ -2,8 +2,10 @@
 
 정본: https://claude.ai/artifact/M2WFQCFnVzoWbHNhJPCz5X
 
-버전: 1795646600-627a
+버전: 1796180970-1e3f
 
-동기화 날짜: 2026-11-26
+동기화 날짜: 2026-12-02
 
 이 디렉터리는 아티팩트의 미러이며 아티팩트가 정본입니다. copy 파일은 생성된 파일이므로 편집하지 마세요.
+
+2026-12-02 동기화는 App Store · ASO 보드(`canvas/project/ASO-01-app-store.dc.html`, `canvas.json`의 페이지·보드·제목, `canvas/blob-map.json`의 스크린샷 주소)만 옮겼습니다. 같은 버전의 아티팩트에 있는 V1 감자별·캐릭터 보드(P00~P02, K01~K02)는 그 작업의 동기화에서 옮깁니다.

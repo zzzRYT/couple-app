@@ -24,6 +24,20 @@
   "8bdaf6194ff69e3ca3706aca6ba9524b": "mascot/harmonized/mascot_walk@2x.png",
   "2af6794870da9a488e87b623bc0ff9bc": "mascot/harmonized/mascot_wave_main@2x.png",
   "6a158124c31364e2e73b33f56f9cc986": "mascot/source/mascot-source.png",
-  "3e8b6082e2bd08e7539e56cf5e910d30": "icon/expo/splash-icon.png"
+  "3e8b6082e2bd08e7539e56cf5e910d30": "icon/expo/splash-icon.png",
+  "e6bf24dd0e8ee318e4b2104dd9cc144b": "../docs/app-store/screenshots/ko/6.9/01-home.png",
+  "65695ee31b2e30c5cfa4809ad5f2f824": "../docs/app-store/screenshots/ko/6.9/02-calendar.png",
+  "b7e7a2887d9eec6cd8aec3eb4d399e76": "../docs/app-store/screenshots/ko/6.9/03-event.png",
+  "e4be50adcc0f633880acd6c894ce3453": "../docs/app-store/screenshots/ko/6.9/04-feed.png",
+  "11a8e7ca6908f0725fe6db2413e1ee6b": "../docs/app-store/screenshots/ko/6.9/05-decorate.png",
+  "52892690efa08d53fc47f0b3a3f0a787": "../docs/app-store/screenshots/ko/6.9/06-dates.png",
+  "cd606edfbb1237871a470567b8ff6490": "../docs/app-store/screenshots/ko/6.9/07-anniversaries.png",
+  "c5eaf7769680302bbb7deacfbd47dbc2": "../docs/app-store/screenshots/en/6.9/01-home.png",
+  "f94e61269599ec118152386aa02344b5": "../docs/app-store/screenshots/en/6.9/02-calendar.png",
+  "4dc8c18781e3ccc03ddd08f8d47c6b53": "../docs/app-store/screenshots/en/6.9/03-event.png",
+  "831764b0946220f33b8049112289b14e": "../docs/app-store/screenshots/en/6.9/04-feed.png",
+  "b3c0e9ff3e3b9a10d53dfc4bdf25339b": "../docs/app-store/screenshots/en/6.9/05-decorate.png",
+  "f2ff1fa25426d666e2375f039fb3702e": "../docs/app-store/screenshots/en/6.9/06-dates.png",
+  "061da682173272254af121ba3bcee04a": "../docs/app-store/screenshots/en/6.9/07-anniversaries.png"
  }
 }
