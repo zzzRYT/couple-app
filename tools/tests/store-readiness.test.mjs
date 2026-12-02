@@ -41,6 +41,19 @@ test('every metadata language has the same fields', async () => {
   for (const files of rest) assert.deepEqual(files, first);
 });
 
+test('each captioned screenshot exists at its App Store size as an RGB PNG without alpha', async () => {
+  const { SIZES } = await import('../app-store/screenshots.mjs');
+  const { screens } = JSON.parse(await read('docs/app-store/screenshots/captions.json'));
+  for (const screen of screens) for (const language of ['ko', 'en']) {
+    assert.ok(screen[language].headline && screen[language].caption, `${language}/${screen.id}`);
+    for (const [size, [width, height]] of Object.entries(SIZES)) {
+      const png = await readFile(new URL(`docs/app-store/screenshots/${language}/${size}/${screen.id}.png`, root));
+      // IHDR: width and height at bytes 16-23, colour type 2 (RGB) at byte 25.
+      assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20), png[25]], [width, height, 2], `${language}/${size}/${screen.id}`);
+    }
+  }
+});
+
 test('review notes fit, name the demo placeholders and quote the app sign-in button', async () => {
   const notes = await read('docs/app-store/review-notes.txt');
   assert.ok(bytes(notes) <= 4000);
@@ -70,7 +83,8 @@ test('the privacy pages name the operator and the copyright is set', async () =>
   const operators = { ko: '운영자: 이재진', en: 'Operator: Jaejin Lee', ja: '運営者：Jaejin Lee' };
   for (const language of LANGUAGES) {
     assert.ok((await read(sitePath(language, 'privacy/'))).includes(`<p>${operators[language]}</p>`), language);
-    for (const page of PAGES) assert.doesNotMatch(await read(sitePath(language, page)), />[^<]*\[[^\]<]*\][^<]*</, `${language} /${page}`);
+    // Structured data needs JSON arrays; only visible text must be free of [placeholders].
+    for (const page of PAGES) assert.doesNotMatch((await read(sitePath(language, page))).replace(/<script type="application\/ld\+json">.*?<\/script>/s, ''), />[^<]*\[[^\]<]*\][^<]*</, `${language} /${page}`);
   }
   assert.equal(await read('docs/app-store/metadata/copyright.txt'), '© 2026 jinjinstar\n');
 });

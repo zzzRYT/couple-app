@@ -65,9 +65,9 @@
 
 - `feed_post`는 공간, 쓴 사람, 글, 태그, 장소, 날씨, 기분, 첫 사진의 객체 경로(`<spaceId>/feed/<postId>.jpg`), 바이트 수, 너비, 높이를 가진다. 두 번째 사진부터는 `feed_post_photo`(자리 1~9, `<spaceId>/feed/<postId>-<n>.jpg`)에 있다. 첫 사진을 `feed_post`에 둔 덕에 예전 게시물과 예전 앱이 그대로 동작한다. `feed_like`와 `feed_comment`는 게시물에 달린다.
 - 행의 상태는 대기(`ready_at` 없음) → 보임 → 삭제됨(`deleted_at`) → 행 없음 순으로만 간다. 행을 먼저 만들고 객체를 올리며, 지울 때는 객체를 먼저 지우고 행을 지운다. 그래서 행 없는 객체가 생기지 않는다. 요청이 중간에 끊기면 `lifecycle-sweep`이 삭제된 게시물과 한 시간 넘게 대기 중인 올리기를 마저 지운다.
-- 앱은 피드 테이블과 객체를 직접 읽지 못한다. `feed` Edge Function이 커플인지 확인하고 6시간짜리 서명 URL을 준다. 앱은 게시물마다 처음 받은 URL을 기기에 두고 유효한 동안 다시 써서 이미지 캐시가 맞게 한다. 화면에 있던 URL이 만료되면 앱이 같은 범위를 다시 받는다.
-- 객체는 기존 비공개 버킷 `home-cover`의 `<spaceId>/feed/` 아래에 둔다. 공간 삭제와 계정 삭제가 이미 `<spaceId>/` 아래를 모두 지우므로 삭제 경로를 바꾸지 않았다. 피드의 용량 제한이나 수명이 커버와 달라지면 버킷을 나눈다.
-- 올리기는 세 번의 호출이다. `POST /spaces/:id/posts`(`photoCount`와 글 필드)가 대기 행과 사진마다 서명 업로드 토큰을 주고, 앱이 Storage에 바로 올린 뒤 `POST /spaces/:id/posts/:postId/ready`가 사진마다 크기와 JPEG 형식만 확인하고 메타데이터 세그먼트를 잘라(디코드와 다시 인코딩 없음) 게시물을 보이게 한다. 사진 하나라도 잘못되면 그 게시물의 객체와 행을 모두 지운다. 첫 사진의 작은 사본(짧은 변 440px, `<postId>.thumb.jpg`)도 앱이 그려 같은 방식으로 올리고, 목록 응답의 `thumbUrl`로 날짜 타일과 달력 행에 쓴다. 작은 사본은 선택이라, 없거나 잘못되면 그것만 지우고 `thumbUrl`은 첫 사진 URL이 된다. 예전 앱의 base64 한 장 올리기도 같은 메타데이터 제거로 받는다.
+- 앱은 피드 테이블과 객체를 직접 읽지 못한다. `feed` Edge Function이 커플인지 확인하고 6시간짜리 서명 URL을 준다(R2로 옮긴 사진은 같은 시간 안에서 같은 URL인 R2 presigned GET). 앱은 게시물마다 처음 받은 URL을 기기에 두고 유효한 동안 다시 써서 이미지 캐시가 맞게 한다. 화면에 있던 URL이 만료되면 앱이 같은 범위를 다시 받는다.
+- 객체는 `<spaceId>/feed/` 키로 비공개 R2 버킷에 둔다(R2 비밀값이 설정된 뒤). 그 전에 올린 사진과 비밀값이 없는 서버에서는 비공개 버킷 `home-cover`의 같은 경로에 있다. 게시물 삭제, 정리 작업, 공간 삭제, 계정 삭제는 양쪽을 모두 지운다. 전환과 옮기기는 [feed-r2](../../docs/feed-r2.md)에 있다.
+- 올리기는 세 번의 호출이다. `POST /spaces/:id/posts`(`photoCount`와 글 필드)가 대기 행과 사진마다 서명 업로드 URL(R2) 또는 토큰(Storage)을 주고, 앱이 바로 올린 뒤 `POST /spaces/:id/posts/:postId/ready`가 사진마다 크기와 JPEG 형식만 확인하고 메타데이터 세그먼트를 잘라(디코드와 다시 인코딩 없음) 게시물을 보이게 한다. 사진 하나라도 잘못되면 그 게시물의 객체와 행을 모두 지운다. 첫 사진의 작은 사본(짧은 변 440px, `<postId>.thumb.jpg`)도 앱이 그려 같은 방식으로 올리고, 목록 응답의 `thumbUrl`로 날짜 타일과 달력 행에 쓴다. 작은 사본은 선택이라, 없거나 잘못되면 그것만 지우고 `thumbUrl`은 첫 사진 URL이 된다. 예전 앱의 base64 한 장 올리기도 같은 메타데이터 제거로 받는다.
 - 스티커와 글자는 별도 데이터가 아니라 올리는 사진에 그려 넣는다. 이미 설치된 Skia로 편집 화면과 올릴 사진을 같은 장면(`PhotoScene`)에서 그리므로 새 네이티브 모듈이 없고, 피드·날짜별 묶음·달력·예전 앱 어디서나 같게 보인다.
 
 ## 버린 것
@@ -96,7 +96,7 @@
 
 1. `node tools/supabase/remote.mjs prod db push`로 마이그레이션 `20261129000100_v0_feed.sql`(`feed_post`, `feed_like`, `feed_comment`와 함수)과 `20261130000200_v0_feed_post_date.sql`(`post_date` 열과 날짜 함수), `20261201000100_v0_feed_photo_consent.sql`(사진 동의 기록과 동의 없는 올리기를 거부하는 트리거), `20261202000100_v0_feed_photos.sql`(여러 장 사진과 태그·장소·날씨·기분)을 적용한다. 아직 올라가지 않은 앞선 마이그레이션이 있으면 함께 적용된다. 달력 반응 마이그레이션 `20261130000100_v0_calendar_reaction.sql`이 먼저 올라가 있으면 `20261129000100`이 그보다 앞 번호라 `db push`가 멈추므로, `--dry-run`으로 목록을 확인한 뒤 `--include-all`을 붙여 적용한다. 두 기능은 같은 함수를 고치지 않아 순서가 바뀌어도 결과가 같다. 되돌리기는 각 파일 머리의 `rollback`에 있다.
 2. `node tools/supabase/remote.mjs prod functions deploy feed`로 새 함수를 배포하고, `node tools/supabase/remote.mjs prod functions deploy lifecycle-sweep`으로 다시 배포한다(피드 사진 정리가 더해졌다).
-3. Storage는 새로 만들 것이 없다. 기존 비공개 버킷 `home-cover`의 `<spaceId>/feed/` 아래를 쓴다. 새 비밀값도 없다.
+3. Storage는 새로 만들 것이 없다. 기존 비공개 버킷 `home-cover`의 `<spaceId>/feed/` 아래를 쓴다. 새 비밀값도 없다. 뒤의 R2 전환은 [feed-r2](../../docs/feed-r2.md#반영-순서)의 순서를 따른다.
 4. App Store Connect의 App Privacy에 Photos or Videos를 더하고 심사 메모를 `docs/app-store/review-notes.txt`로 바꾼다.
 5. 앱을 배포한다. OTA로 나갈 수 있는지는 `docs/ota.md`의 fingerprint 규칙으로 확인한다. 이 변경은 네이티브 의존성을 더하지 않았다.
 

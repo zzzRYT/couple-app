@@ -4,7 +4,8 @@ import { appleClient, appleConfigFromEnv } from './providers/apple.ts';
 import { kakaoClientFromEnv } from './providers/kakao.ts';
 import { credentialBox } from './credentialBox.ts';
 import { safeLogFields } from './logging.ts';
-import { bucketStorage, PROFILE_PHOTO_BUCKET } from './spaceStorage.ts';
+import { feedR2Config, r2Bucket } from './r2.ts';
+import { bucketStorage, PROFILE_PHOTO_BUCKET, withFeedR2 } from './spaceStorage.ts';
 import { PROVIDERS, type Provider } from './reauth.ts';
 import type { AuthAdmin, DeletionPorts } from './accountDeletion.ts';
 
@@ -25,12 +26,13 @@ export function authAdmin(client: SupabaseClient): AuthAdmin {
   };
 }
 
-/** Server wiring: service-role client, Storage purge, Apple and Kakao clients from Supabase secrets, and the sealing key. */
+/** Server wiring: service-role client, Storage and R2 purge, Apple and Kakao clients from Supabase secrets, and the sealing key. */
 export async function defaultDeletionPorts(env: (name: string) => string | undefined = Deno.env.get) {
   const client = serviceClient(env);
   const serviceKey = env('SUPABASE_SERVICE_ROLE_KEY')!;
+  const r2 = feedR2Config(env);
   const ports: DeletionPorts = {
-    db: rpcDb(client), storage: bucketStorage(client), photos: bucketStorage(client, PROFILE_PHOTO_BUCKET), auth: authAdmin(client),
+    db: rpcDb(client), storage: withFeedR2(bucketStorage(client), r2 && r2Bucket(r2)), photos: bucketStorage(client, PROFILE_PHOTO_BUCKET), auth: authAdmin(client),
     apple: appleClient(appleConfigFromEnv(env)), kakao: kakaoClientFromEnv(env),
     box: await credentialBox(env('ACCOUNT_CREDENTIAL_KEY') ?? serviceKey),
     warn: (code) => console.warn(JSON.stringify(safeLogFields({ event: 'account-deletion-alert', code }))),

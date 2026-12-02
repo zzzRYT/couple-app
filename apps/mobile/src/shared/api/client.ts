@@ -36,8 +36,9 @@ export type FeedPhoto = { url: string; width: number; height: number };
 export type FeedPost = { id: string; authorId: string | null; caption: string; photoUrl: string; thumbUrl?: string; width: number; height: number; createdAt: string; postDate: string; likeCount: number; likedByMe: boolean; commentCount: number;
   photos?: FeedPhoto[]; tags?: string[]; place?: string | null; weather?: FeedWeather | null; mood?: FeedMood | null };
 export type FeedPostFields = { caption: string; postDate: string; tags: string[]; place: string | null; weather: FeedWeather | null; mood: FeedMood | null };
-/** One single-use upload token per photo, in order, for the Storage bucket that holds them. */
-export type FeedUploads = { id: string; bucket: string; uploads: { path: string; token: string }[]; thumb?: { path: string; token: string } };
+/** One upload per photo, in order: a URL to PUT the JPEG to (R2), or a single-use token for the Storage bucket when the server has no R2. */
+export type FeedUpload = { path: string; token?: string; url?: string };
+export type FeedUploads = { id: string; bucket: string; uploads: FeedUpload[]; thumb?: FeedUpload };
 export type FeedPage = { posts: FeedPost[]; next: string | null };
 export type FeedComment = { id: string; authorId: string | null; body: string; createdAt: string };
 export type MySpace = { active: { spaceId: string } | null; ended: { kind: 'ended' | 'disconnect' | 'account_deleted'; by: 'me' | 'partner'; at: string } | null };
@@ -108,7 +109,7 @@ export function createClient(api: Api) {
     feedPosts: (spaceId: string, limit: number, before?: string | null) => api.json<FeedPage>(routes.feedPosts(spaceId, limit, before)).then(stablePage),
     datedFeedPosts: (spaceId: string, limit: number, before?: string | null, month?: string | null) => api.json<FeedPage>(`${routes.feedPosts(spaceId, limit, before)}&order=date${month ? `&month=${encodeURIComponent(month)}` : ''}`).then(stablePage),
     /** Starts a post of `photoCount` photos; it stays hidden until `finishFeedPost` after the uploads. */
-    startFeedPost: (spaceId: string, fields: FeedPostFields, photoCount: number, idempotencyKey: string) => api.json<FeedUploads>(routes.feedPosts(spaceId), { method: 'POST', body: { ...fields, photoCount }, idempotencyKey }),
+    startFeedPost: (spaceId: string, fields: FeedPostFields, photoCount: number, idempotencyKey: string) => api.json<FeedUploads>(routes.feedPosts(spaceId), { method: 'POST', body: { ...fields, photoCount, uploadUrls: true }, idempotencyKey }),
     finishFeedPost: (spaceId: string, postId: string, idempotencyKey: string) => api.json<FeedPost>(routes.feedPostReady(spaceId, postId), { method: 'POST', body: {}, idempotencyKey, timeoutMs: 60_000 }),
     updateFeedPostDate: async (spaceId: string, postId: string, postDate: string) => (await reusePhotoUrls([await api.json<FeedPost>(routes.feedPost(spaceId, postId), { method: 'PATCH', body: { postDate } })]))[0]!,
     deleteFeedPost: (spaceId: string, postId: string) => api.json<void>(routes.feedPost(spaceId, postId), { method: 'DELETE' }),

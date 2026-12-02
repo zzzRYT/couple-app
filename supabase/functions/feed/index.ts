@@ -3,12 +3,14 @@ import { AppError, toResponse } from '../_shared/errors.ts';
 import { createHandler, defaultDeps, json, route, uuidParam, type Deps } from '../_shared/http.ts';
 import { stripJpegMetadata } from '../_shared/image.ts';
 import { serviceClient } from '../_shared/db.ts';
+import { feedR2Config, r2Bucket, type R2Bucket } from '../_shared/r2.ts';
 import { feedThumbPath, HOME_COVER_BUCKET } from '../_shared/spaceStorage.ts';
 import { pageLimit, pageOf, parseCursor } from './page.ts';
 
-// shortcut: feed photos share the home-cover bucket under <spaceId>/feed/, so the existing space purge and account deletion remove them; give the feed its own bucket when its limits or lifecycle differ.
+// Feed photos move to a private R2 bucket (same <spaceId>/feed/ keys) once its secrets are set, so viewing them stops costing Supabase egress.
+// Until then, and for objects stored before the switch, they sit in the home-cover bucket, which the space purge and account deletion also clear.
 const BUCKET = HOME_COVER_BUCKET;
-// The app uploads each photo straight to Storage with a signed upload URL; the base64 body is the older app's single-photo path.
+// The app uploads each photo straight to storage with a signed upload URL or token; the base64 body is the older app's single-photo path.
 const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
 const MAX_PHOTOS = 10;
 const TAGS_MAX = 10;
@@ -19,6 +21,8 @@ const MOODS = ['happy', 'love', 'calm', 'excited', 'tired', 'sad'];
 const MAX_BODY_BYTES = Math.ceil(MAX_PHOTO_BYTES / 3) * 4 + 4096;
 // The app keeps the URLs a post first came with for as long as they are valid, so its image cache hits; profile photos last as long.
 const SIGNED_TTL_SECONDS = 6 * 60 * 60;
+// A presigned PUT can replace the object until it expires, even after ready checked it, so it lives only as long as a slow upload of ten photos needs.
+const UPLOAD_TTL_SECONDS = 15 * 60;
 const CAPTION_MAX = 300;
 const COMMENT_MAX = 200;
 
@@ -29,14 +33,18 @@ function date(value: unknown): string {
   return value;
 }
 
+/** An upload that skips this function: a Storage token for the bucket, or a URL the app PUTs the JPEG to. */
+type Upload = { path: string; token?: string; url?: string };
 export type FeedStorage = {
   upload(path: string, bytes: Uint8Array, replace?: boolean): Promise<void>;
   download(path: string): Promise<Uint8Array>;
-  /** One single-use token per path, for an upload that skips this function. */
-  signedUploads(paths: string[]): Promise<{ path: string; token: string }[]>;
+  /** One per path; `url` only for an app that asked for one (`direct`) and only when the photos live in R2. */
+  signedUploads(paths: string[], direct?: boolean): Promise<Upload[]>;
   /** One URL per path, in order; null for a path with no object. */
   signedUrls(paths: string[], seconds: number): Promise<(string | null)[]>;
   remove(paths: string[]): Promise<void>;
+  /** R2 cannot tell a missing small copy from a URL, so there every post keeps one: the photo itself when the app sent none. */
+  alwaysThumb?: boolean;
 };
 type Photo = { path: string; width: number; height: number };
 type PostRow = { id: string; createdAt: string; path: string; width: number; height: number; photos?: Photo[] } & Record<string, unknown>;
@@ -58,6 +66,32 @@ function storageFor(client: SupabaseClient): FeedStorage {
       return data.map((item) => item.signedUrl || null);
     },
     async remove(paths) { const { error } = await bucket.remove(paths); if (error) throw new Error('STORAGE_ERROR'); },
+  };
+}
+/**
+ * Photos in R2, with the Supabase bucket behind it for the objects stored before the switch: a path the bucket still
+ * holds is served from there, and ready moves an object an older app uploaded with a token into R2. Removals reach both.
+ */
+export function feedR2Storage(legacy: FeedStorage, r2: R2Bucket, now = () => new Date()): FeedStorage {
+  return {
+    alwaysThumb: true,
+    upload: (path, bytes) => r2.put(path, bytes),
+    async download(path) {
+      const stored = await r2.get(path);
+      if (stored) return stored;
+      const bytes = await legacy.download(path);
+      await r2.put(path, bytes);
+      await legacy.remove([path]).catch(() => undefined);
+      return bytes;
+    },
+    signedUploads: (paths, direct) => direct ? Promise.all(paths.map(async (path) => ({ path, url: await r2.presignPut(path, UPLOAD_TTL_SECONDS) }))) : legacy.signedUploads(paths),
+    async signedUrls(paths, seconds) {
+      const old = await legacy.signedUrls(paths, seconds);
+      const inLegacy = new Set(paths.filter((_, index) => old[index]));
+      // A small copy missing beside a photo the bucket still holds is one that never existed; the photo stands in.
+      return Promise.all(paths.map((path, index) => old[index] ?? (path.endsWith('.thumb.jpg') && inLegacy.has(path.replace(/\.thumb\.jpg$/, '.jpg')) ? null : r2.presignGet(path, seconds, now()))));
+    },
+    async remove(paths) { await Promise.all([legacy.remove(paths), r2.remove(paths)]); },
   };
 }
 /** Trims and bounds user text by characters, the same count the database checks. */
@@ -158,9 +192,9 @@ export function feedHandler(deps: Deps, storage: FeedStorage, processImage = str
         const p_count = body.photoCount;
         if (!Number.isInteger(p_count) || (p_count as number) < 1 || (p_count as number) > MAX_PHOTOS) throw new AppError('INVALID_REQUEST');
         const post = await deps.db.rpc<{ id: string; paths: string[] }>('create_feed_post_photos', { actor: userId, target, p_caption, p_date: date(body.postDate), p_count, ...postFields(body) });
-        // One more token for the first photo's small copy, which the app draws itself for tiles and rows.
+        // One more upload for the first photo's small copy, which the app draws itself for tiles and rows. An app that can PUT to a URL says so.
         try {
-          const uploads = await storage.signedUploads([...post.paths, feedThumbPath(post.paths[0]!)]);
+          const uploads = await storage.signedUploads([...post.paths, feedThumbPath(post.paths[0]!)], body.uploadUrls === true);
           return json({ id: post.id, bucket: BUCKET, uploads: uploads.slice(0, -1), thumb: uploads.at(-1) }, 201);
         }
         catch (error) { await removePhotos(post.id); throw error; }
@@ -174,6 +208,7 @@ export function feedHandler(deps: Deps, storage: FeedStorage, processImage = str
         : await deps.db.rpc<{ id: string; path: string }>('create_feed_post_dated', { actor: userId, target, p_caption, p_date });
       try {
         await storage.upload(post.path, processed.bytes);
+        if (storage.alwaysThumb) await storage.upload(feedThumbPath(post.path), processed.bytes);
         const row = await deps.db.rpc<PostRow>('finish_feed_post', { actor: userId, target, p_id: post.id, p_bytes: processed.bytes.byteLength, p_width: processed.width, p_height: processed.height });
         return json((await withUrls([row]))[0], 201);
       } catch (error) {
@@ -187,11 +222,11 @@ export function feedHandler(deps: Deps, storage: FeedStorage, processImage = str
       const paths = await deps.db.rpc<string[]>('pending_feed_post_photos', { actor: userId, target, p_id: postId });
       // The small copy is optional: one that is missing (an older app) or not a clean JPEG goes, and lists show the photo instead.
       const thumb = feedThumbPath(paths[0]!);
-      const thumbChecked = cleanPhoto(thumb).then(() => undefined, () => storage.remove([thumb]).catch(() => undefined));
+      const thumbChecked = cleanPhoto(thumb).then(() => true, () => storage.remove([thumb]).then(() => false, () => false));
       let photos;
       // A missing, oversized or non-JPEG photo ends the post: its objects and row go, and the app starts again.
       try { photos = await Promise.all(paths.map(cleanPhoto)); } catch (error) { await thumbChecked; await removePhotos(postId); throw error; }
-      await thumbChecked;
+      if (!(await thumbChecked) && storage.alwaysThumb) await storage.upload(thumb, await storage.download(paths[0]!));
       // A failed finish leaves the post pending, hidden, for the lifecycle sweep.
       const row = await deps.db.rpc<PostRow>('finish_feed_post_photos', { actor: userId, target, p_id: postId, p_photos: photos });
       return (await withUrls([row]))[0];
@@ -222,4 +257,7 @@ export function feedHandler(deps: Deps, storage: FeedStorage, processImage = str
   // createHandler reads the whole body, so an oversized upload is refused by its declared length first.
   return (request: Request): Promise<Response> => Number(request.headers.get('Content-Length')) > MAX_BODY_BYTES ? Promise.resolve(toResponse(new AppError('COVER_TOO_LARGE'))) : handler(request);
 }
-if (import.meta.main) Deno.serve(feedHandler(defaultDeps(), storageFor(serviceClient())));
+if (import.meta.main) {
+  const r2 = feedR2Config();
+  Deno.serve(feedHandler(defaultDeps(), r2 ? feedR2Storage(storageFor(serviceClient()), r2Bucket(r2)) : storageFor(serviceClient())));
+}

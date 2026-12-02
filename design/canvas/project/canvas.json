@@ -958,6 +958,15 @@
    "w": 1840,
    "x": 3840,
    "y": 2340
+  },
+  "ASO-01-app-store.dc.html": {
+   "expand": "fill",
+   "h": 4320,
+   "page": "aso",
+   "title": "ASO-01 App Store 제품 페이지 · 이름 · 키워드 · 스크린샷",
+   "w": 1760,
+   "x": 0,
+   "y": 0
   }
  },
  "createdOnFiles": {
@@ -1167,6 +1176,15 @@
    "w": 240,
    "x": 0,
    "y": -300
+  },
+  "title-aso": {
+   "kind": "title1",
+   "maxW": 1760,
+   "page": "aso",
+   "text": "App Store · ASO",
+   "w": 240,
+   "x": 0,
+   "y": -300
   }
  },
  "order": [
@@ -1264,6 +1282,7 @@
   "V0-09-security.dc.html",
   "copy-v0-security.dc.html",
   "C08-wordmark.dc.html",
+  "ASO-01-app-store.dc.html",
   "R01-references.dc.html",
   "R02-aroom-audit.dc.html",
   "D00-directions.dc.html",
@@ -1349,6 +1368,10 @@
   {
    "id": "later",
    "name": "Later · V1 이후 (기록)"
+  },
+  {
+   "id": "aso",
+   "name": "App Store · ASO"
   },
   {
    "id": "references",

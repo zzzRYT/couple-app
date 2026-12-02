@@ -1,6 +1,6 @@
 # App Store 제출 자료 (V0)
 
-App Store Connect(ASC)에 넣을 초안이다. 이 저장소는 아무것도 제출하지 않는다. 제출, 약관 동의, 법적 확인은 소유자가 한다. 기준일 2026-11-06, Apple 원문으로 확인했다.
+App Store Connect(ASC)에 넣을 초안이다. 이름·부제·키워드·제품 페이지 개선안과 근거는 [`ASO.md`](ASO.md)에 있다. 이 저장소는 아무것도 제출하지 않는다. 제출, 약관 동의, 법적 확인은 소유자가 한다. 기준일 2026-11-06, Apple 원문으로 확인했다.
 
 ## 메타데이터
 
@@ -54,7 +54,7 @@ ASC 설문에 소유자가 답한다. 아래는 V0 동작 기준의 권장 답�
 | Contact Info → Name | 직접 입력한 이름(상대에게 보임). Apple에서 받지 않음 | Yes |
 | Contact Info → Email Address | Apple 로그인이 준 주소 또는 이메일 로그인 주소를 Supabase Auth가 보관. 가리기 주소일 수 있음 | Yes |
 | User Content → Other User Content | 사귄 날, 시간대, 직접 추가한 기념일(제목, 메모, 날짜, 반복), 생일 월·일, 선택 입력한 태어난 해, 피드 글과 댓글 | Yes |
-| User Content → Photos or Videos | 피드에 올린 사진과 프로필 사진. 서버가 프로필 사진은 다시 인코딩하고 피드 사진은 메타데이터 세그먼트를 잘라 EXIF·위치를 없애며, 비공개 Storage에 둔다. 두 사람만 본다 | Yes |
+| User Content → Photos or Videos | 피드에 올린 사진과 프로필 사진. 서버가 프로필 사진은 다시 인코딩하고 피드 사진은 메타데이터 세그먼트를 잘라 EXIF·위치를 없앤다. 프로필 사진은 비공개 Supabase Storage에, 피드 사진은 비공개 Cloudflare R2(APAC)에 둔다(`docs/feed-r2.md`). 두 사람만 본다 | Yes |
 | Identifiers → User ID | 계정 id(무작위 UUID) | Yes |
 | Usage Data → Product Interaction | 가입 완료, 초대 공유, 초대 링크로 열기, 연결 완료, 기념일 추가, 앱 설치·업데이트·열기 이벤트(PostHog). 목적 Analytics. 설치별 임의 ID로만 묶고 계정과 연결하지 않음 | No |
 | Diagnostics → Crash Data | `expo-updates`를 쓰는 앱에 Expo 공식 안내가 요구하는 답 | No |
@@ -79,7 +79,7 @@ iPhone 전용(`TARGETED_DEVICE_FAMILY = 1`)이라 iPad는 필요 없다.
 | iPhone Dynamic Island (medium) | 1206 x 2622 | iPhone 17 |
 | Dynamic Island (large), 없으면 Face ID (large) 필수 | 1320 x 2868 | iPhone 17 Pro Max |
 
-PNG는 알파 채널이 없어야 한다. iPhone Duo 크기는 iOS 27.1 SDK 이상으로 빌드하는 앱에 2027년 4월부터 필요하다.
+PNG는 알파 채널이 없어야 한다. 캡션을 얹은 제품 페이지 세트(ko·en, 6.9"·6.5")와 생성기는 [`ASO.md`](ASO.md)의 "스크린샷" 절, 파일은 `screenshots/`에 있다. iPhone Duo 크기는 iOS 27.1 SDK 이상으로 빌드하는 앱에 2027년 4월부터 필요하다.
 
 ## 심사 경로
 

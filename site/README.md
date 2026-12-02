@@ -1,6 +1,6 @@
 # Aroom public site
 
-Static HTML, CSS and a small shared contact script; no build step. The pages describe V0 (D+Day, anniversaries, reminders, widgets). The privacy and deletion copy carries no draft banner; the owner still confirms the wording and the operator line before App Review. `tools/tests/store-readiness.test.mjs` keeps the pages free of room and AI wording.
+Static HTML, CSS and a small shared contact script; no build step. The pages describe V0 (D+Day, shared calendar, photo feed, anniversaries, reminders, widgets). The home page structure, screenshots and copy are recorded in `docs/app-store/web-landing.md`; screenshots live in `img/screens/<language>/`, and the heading fonts in `fonts/` are subsets made by `tools/site/subset-fonts.sh` (rerun it after changing home page headings). The privacy and deletion copy carries no draft banner; the owner still confirms the wording and the operator line before App Review. `tools/tests/store-readiness.test.mjs` keeps the pages free of room and AI wording.
 
 ## Cloudflare Pages setup
 

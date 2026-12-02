@@ -1,4 +1,5 @@
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
+import type { R2Bucket } from './r2.ts';
 
 // Shared by lifecycle-sweep and accountDeletionPorts.ts. It lives here, not in lifecycle-sweep/index.ts, because that entry point
 // imports the account wiring with top-level await: an import back into it never finishes evaluating in the Edge Runtime.
@@ -31,5 +32,13 @@ export function bucketStorage(client: SupabaseClient, bucket = HOME_COVER_BUCKET
   return {
     removeSpaceObjects: (spaceId) => remove(spaceId),
     async removeObjects(paths) { if (!paths.length) return; const { error } = await client.storage.from(bucket).remove(paths); if (error) throw error; },
+  };
+}
+/** Feed photos also live in R2 under the same `<spaceId>/feed/…` keys (feed/index.ts), so every purge and removal reaches both places. */
+export function withFeedR2(storage: SpaceStorage, r2: R2Bucket | null): SpaceStorage {
+  if (!r2) return storage;
+  return {
+    async removeSpaceObjects(spaceId) { await storage.removeSpaceObjects(spaceId); await r2.removePrefix(`${spaceId}/`); },
+    async removeObjects(paths) { await storage.removeObjects(paths); await r2.remove(paths.filter((path) => path.includes('/feed/'))); },
   };
 }

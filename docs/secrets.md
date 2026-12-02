@@ -17,6 +17,16 @@ The `account` function refuses a deletion with `503 PROVIDER_NOT_CONFIGURED`, be
 - Kakao unlink (hidden like Kakao sign-in): `KAKAO_UNLINK_ENABLED=true` and `KAKAO_ADMIN_KEY`. Off by default.
 - Optional `ACCOUNT_CREDENTIAL_KEY`: seals the Apple refresh token kept from sign-in until account deletion (and its 24-hour retry copy), and keys the password attempt counter. Without it the key is derived from the service-role key, so rotating that key makes stored tokens unreadable: those accounts confirm with Apple again (`V0-del-apple-more`), in-flight retries record `APPLE_TOKEN_EXPIRED`, and attempt counts restart.
 
+## Feed photos (R2)
+
+Feed photos live in a private Cloudflare R2 bucket per project once these four Supabase function secrets are set ([feed-r2.md](feed-r2.md)); without them the feed keeps using Supabase Storage, and a partial set stops the functions with `MISSING_SERVER_CONFIG`. `feed`, `lifecycle-sweep` and `account` read them. They never go into the app, EAS or CI: the app only receives presigned URLs.
+
+- `FEED_R2_ENDPOINT`: `https://<ACCOUNT_ID>.r2.cloudflarestorage.com`.
+- `FEED_R2_BUCKET`: `aroom-feed-dev` on Aroom-dev, `aroom-feed` on Aroom-prod.
+- `FEED_R2_ACCESS_KEY_ID`, `FEED_R2_SECRET_ACCESS_KEY`: R2 token `aroom-feed-dev-r2` / `aroom-feed-r2`, Object Read & Write on that bucket only. Never reuse the Hot Updater token.
+
+Keep them in an untracked mode-`600` file (`~/.config/aroom/feed-r2-dev.env`, `feed-r2.env`) and set them with `node tools/supabase/remote.mjs dev|prod secrets set --env-file <file>`. The migration script (`tools/feed-r2/migrate.ts`) reads the same file plus a second mode-`600` file with `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`. Rotate a token by creating a new one, setting the secrets, then deleting the old token.
+
 ## OTA updates
 
 Hot Updater ([ota.md](ota.md)) keeps its credentials in the EAS `preview` environment as sensitive variables, where `eas env:exec preview` hands them to the CLI and the OTA workflow. They never go into the app, the repository or a GitHub secret.

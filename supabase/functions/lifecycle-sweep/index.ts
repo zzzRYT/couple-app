@@ -1,6 +1,7 @@
 import { rpcDb, serviceClient, type Db } from '../_shared/db.ts';
 import { safeLogFields } from '../_shared/logging.ts';
-import { bucketStorage, feedThumbPath, type SpaceStorage } from '../_shared/spaceStorage.ts';
+import { feedR2Config, r2Bucket } from '../_shared/r2.ts';
+import { bucketStorage, feedThumbPath, withFeedR2, type SpaceStorage } from '../_shared/spaceStorage.ts';
 
 export { bucketStorage, HOME_COVER_BUCKET, type SpaceStorage } from '../_shared/spaceStorage.ts';
 
@@ -26,7 +27,7 @@ export async function sweepHomeCoverDeletes(db: Db, storage: SpaceStorage, at: D
   return deleted;
 }
 
-/** Removes every photo of each deleted post, and of each upload that never finished, before its row goes; feed photos share the cover bucket. Only the first photo has a small copy, but removing one that is missing does nothing. */
+/** Removes every photo of each deleted post, and of each upload that never finished, before its row goes, from the cover bucket and R2. Only the first photo has a small copy, but removing one that is missing does nothing. */
 export async function sweepFeedPhotos(db: Db, storage: SpaceStorage, at: Date): Promise<number> {
   const due = await db.rpc<{ post_id: string; object_path: string }[]>('due_feed_photo_removals', { at: at.toISOString(), max_count: 100 });
   const byPost = Map.groupBy(due, (item) => item.post_id);
@@ -85,6 +86,7 @@ if (import.meta.main) {
   const { defaultDeletionPorts } = await import('../_shared/accountDeletionPorts.ts');
   const { resumeAccountDeletions } = await import('../_shared/accountDeletion.ts');
   const { ports } = await defaultDeletionPorts();
-  Deno.serve(lifecycleSweepHandler(rpcDb(client), Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? crypto.randomUUID(), bucketStorage(client), undefined,
+  const r2 = feedR2Config();
+  Deno.serve(lifecycleSweepHandler(rpcDb(client), Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? crypto.randomUUID(), withFeedR2(bucketStorage(client), r2 && r2Bucket(r2)), undefined,
     (at) => resumeAccountDeletions(ports, at)));
 }
