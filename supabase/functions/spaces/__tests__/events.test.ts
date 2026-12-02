@@ -33,6 +33,24 @@ Deno.test('V0-F19-AC-03 V0-F19-AC-04 V0-F19-AC-06 calendar events validate, repl
   assertEquals([gone.status, gone.body.error.code, gone.body.error.gone], [404, 'NOT_FOUND', true]);
 });
 
+Deno.test('V0-F19-AC-12 an event spans consecutive days, its end time is free on a later day, and an end before the start is rejected', async () => {
+  const h = spacesHandler(await localDeps());
+  const owner = await makeUser('event-range');
+  const created = await call(h, owner, 'POST', '/spaces/spaces', { anniversaryDate: '2025-01-01', timeZone: 'UTC' });
+  const path = `/spaces/spaces/${created.body.spaceId}/events`;
+  const input = { title: '여행', date: '2025-12-24', endDate: '2025-12-26', time: '19:00', endTime: '11:00', alert: '1h', ownerId: null };
+  for (const bad of [{ endDate: '2025-12-23' }, { endDate: '2025-02-30' }, { endDate: 'soon' }, { endDate: '2025-12-24' }])
+    assertEquals((await call(h, owner, 'POST', path, { ...input, ...bad })).body.error.code, 'INVALID_REQUEST', JSON.stringify(bad));
+  const trip = await call(h, owner, 'POST', path, input);
+  assertEquals([trip.status, trip.body.date, trip.body.endDate, trip.body.time, trip.body.endTime], [201, '2025-12-24', '2025-12-26', '19:00', '11:00']);
+  const allDay = await call(h, owner, 'POST', path, { ...input, time: null, endTime: null, alert: '1d' });
+  assertEquals([allDay.body.endDate, allDay.body.time], ['2025-12-26', null]);
+  const sameDay = await call(h, owner, 'PATCH', `${path}/${trip.body.id}`, { ...input, endDate: '2025-12-24', endTime: '21:00', expectedVersion: 1 });
+  assertEquals([sameDay.body.endDate, sameDay.body.endTime], [null, '21:00']);
+  const older = await call(h, owner, 'POST', path, { title: '저녁', date: '2025-12-24', time: null, endTime: null, alert: 'none', ownerId: null });
+  assertEquals([older.status, older.body.endDate], [201, null]);
+});
+
 Deno.test('V0-F19-AC-03 V0-F19-AC-04 an event belongs to both or one member, and a partner can change that while the author stays', async () => {
   const deps = await localDeps();
   const h = spacesHandler(deps);
