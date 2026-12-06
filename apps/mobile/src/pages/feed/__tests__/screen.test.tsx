@@ -48,8 +48,8 @@ it('V0-F20-AC-05 V0-F20-AC-06 draws a card at its reserved height; the heart tog
   const { props, render } = setup({ status: 'ready', posts: [post('a'), post('b', { authorId: ME, likedByMe: true })], next: null });
   const screen = await render();
   const photos = screen.getAllByLabelText(screen.t('feed.photo.a11y', { name: '도담' }));
-  // The paper frame reserves space for a 4:5 photo before it loads.
-  expect(photos[0]!.props.style).toMatchObject({ width: 694, height: 868 });
+  // Posts run edge to edge in the 750pt test window: a 4:5 photo reserves 750 x 938 before it loads.
+  expect(photos[0]!.props.style).toMatchObject({ width: 750, height: 938 });
   expect(screen.getByText(screen.t('feed.end'))).toBeTruthy();
   await fireEvent.press(screen.getByLabelText(screen.t('feed.like')));
   expect(props.onLike).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'a' }), true);
@@ -114,10 +114,10 @@ it('V0-F20-AC-14 V0-F20-AC-15 a post of several photos swipes with a counter and
   const screen = await render();
   const pages = screen.getAllByLabelText(/^도담의 사진 \d\/3$/);
   expect(pages).toHaveLength(3);
-  expect(pages[0]!.props.style).toMatchObject({ width: 694, height: 694 });
+  expect(pages[0]!.props.style).toMatchObject({ width: 750, height: 750 });
   expect(screen.getByText('1/3')).toBeTruthy();
   // The event reaches the photos' scroller from a page inside it.
-  await fireEvent(pages[0]!, 'momentumScrollEnd', { nativeEvent: { contentOffset: { x: 1388, y: 0 } } });
+  await fireEvent(pages[0]!, 'momentumScrollEnd', { nativeEvent: { contentOffset: { x: 1500, y: 0 } } });
   expect(screen.getByText('3/3')).toBeTruthy();
   expect(screen.getByText(screen.t('feed.when.where', { date: '2026년 11월 28일 (토)', place: '제주' }))).toBeTruthy();
   expect(screen.getByLabelText(screen.t('feed.weather.sunny'))).toBeTruthy();

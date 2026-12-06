@@ -7,7 +7,7 @@ type Face = 'display' | 'body' | 'emphasis';
 /** Font family names are the keys registered with useFonts (theme/fonts.ts). */
 const families: Record<'ko' | 'ja', Record<Face, string>> = {
   ko: { display: 'GaeguBold', body: 'GowunDodum', emphasis: 'NotoSansKRBold' },
-  ja: { display: 'Yomogi', body: 'NotoSansJP', emphasis: 'ZenMaruGothicBold' },
+  ja: { display: 'Yomogi', body: 'ZenMaruGothic', emphasis: 'ZenMaruGothicBold' },
 };
 const lang = (language: string) => (language.startsWith('ja') ? 'ja' : language.startsWith('en') ? 'en' : 'ko');
 /** tokens.typography.faceRule: the hand-drawn face only for >= 20px bold tokens; display lines stay tight, body lines follow the language. */

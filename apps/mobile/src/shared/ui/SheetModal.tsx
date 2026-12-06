@@ -5,7 +5,7 @@ import { tokens } from '../theme/tokens';
 import { useAppColor } from '../theme/useAppColor';
 import { useReducedMotion } from './motion';
 
-const TRANSITION_MS = tokens.motion.transitionMs;
+const TRANSITION_MS = tokens.motion.base;
 
 /**
  * Bottom-anchored modal where the scrim stays put and fades while only the sheet slides. The native `slide` animation

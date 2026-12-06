@@ -1,4 +1,3 @@
-import { PaperTexture } from '../../../shared/ui/PaperTexture';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -9,7 +8,7 @@ import { parseCalendarDate } from '../../../shared/lib/calendarDate';
 import { tokens } from '../../../shared/theme/tokens';
 import { useType } from '../../../shared/theme/typography';
 import { useAppColor } from '../../../shared/theme/useAppColor';
-import { AppText, Button, Card, IconButton, useTabBarClearance } from '../../../shared/ui/components';
+import { AppText, Button, IconButton, useTabBarClearance } from '../../../shared/ui/components';
 import { Icon } from '../../../shared/ui/Icon';
 import { AnniversaryRow } from '../../../entities/anniversary';
 import { occurrenceTitle } from '../../../entities/anniversary';
@@ -77,7 +76,6 @@ export function CalendarScreen({ events, anniversaries, eventComments, me, meNam
     <AppText style={filter === value ? emphasis(14) : { fontSize: 14, lineHeight: 20 }}>{value === 'all' ? t('cal.filter.all') : label(value)}</AppText>
   </Pressable>;
   return <View style={{ flex: 1, backgroundColor: color.bg, paddingTop: insets.top }}>
-    <PaperTexture />
     <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, minHeight: 56, gap: 2 }}>
       <AppText variant="title" accessibilityRole="header" style={{ flex: 1 }}>{new Intl.DateTimeFormat(language, { timeZone: 'UTC', year: 'numeric', month: 'long' }).format(utc(`${month}-01`))}</AppText>
       <IconButton plain compact icon="back" label={t('cal.prev')} onPress={() => go(shiftMonth(month, -1))} />
@@ -107,7 +105,7 @@ export function CalendarScreen({ events, anniversaries, eventComments, me, meNam
           {bars.length > 0 && <View pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ height: (Math.max(...bars.map((bar) => bar.lane)) + 1) * BAR_HEIGHT, marginBottom: 4 }}>
             {bars.map((bar) => { const owner = ownerOf(bar.event, me); return <View key={bar.event.id} testID={`bar-${bar.event.id}-${row.find(Boolean)!.date}`} style={{ position: 'absolute', top: bar.lane * BAR_HEIGHT, height: BAR_HEIGHT - 2, left: `${(bar.start / WEEK) * 100}%`, width: `${(bar.span / WEEK) * 100}%`, paddingLeft: bar.head ? 3 : 0, paddingRight: bar.tail ? 3 : 0 }}>
               <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: 4, backgroundColor: color[OWNER_COLOR[owner]], borderTopLeftRadius: bar.head ? 4 : 0, borderBottomLeftRadius: bar.head ? 4 : 0, borderTopRightRadius: bar.tail ? 4 : 0, borderBottomRightRadius: bar.tail ? 4 : 0 }}>
-                <AppText numberOfLines={1} allowFontScaling={false} style={{ fontSize: 11, lineHeight: 14, color: owner === 'together' ? color.onTogether : color.onOwner }}>{bar.event.title}</AppText>
+                <AppText numberOfLines={1} allowFontScaling={false} style={{ fontSize: 11, lineHeight: 14, color: color.onPrimary }}>{bar.event.title}</AppText>
               </View>
             </View>; })}
           </View>}
@@ -119,9 +117,9 @@ export function CalendarScreen({ events, anniversaries, eventComments, me, meNam
           <AppText accessibilityRole="header" style={emphasis(16)}>{longDate(selected)}</AppText>
           <Pressable accessibilityRole="button" onPress={onAnniversaries} style={{ minHeight: 44, justifyContent: 'center' }}><AppText tone="primary" style={emphasis(15)}>{t('cal.anniv.open')}</AppText></Pressable>
         </View>
-        {dayAnnivs.length > 0 && <Card group>{dayAnnivs.map((item, index) => <View key={item.key} style={{ borderTopWidth: index ? 1 : 0, borderColor: color.divider }}><AnniversaryRow item={item} today={today} partner={partner} compact onPress={() => onOccurrence(item)} /></View>)}</Card>}
+        {dayAnnivs.length > 0 && <View style={{ backgroundColor: color.surface, borderWidth: tokens.border.outline.normal, borderColor: color.divider, borderRadius: tokens.radius.card, overflow: 'hidden' }}>{dayAnnivs.map((item, index) => <View key={item.key} style={{ borderTopWidth: index ? 1 : 0, borderColor: color.divider }}><AnniversaryRow item={item} today={today} partner={partner} compact onPress={() => onOccurrence(item)} /></View>)}</View>}
         {dayEvents.length === 0 ? <View style={{ alignItems: 'center', gap: 10, paddingVertical: 20 }}><AppText tone="text2" align="center">{filter === 'all' ? t('cal.empty') : t(`cal.empty.${filter}`, { name: partner })}</AppText><Button compact variant="secondary" label={t('cal.add')} disabled={offline} onPress={() => onAdd(selected)} /></View>
-          : <Card group>{dayEvents.map((event, index) => {
+          : <View style={{ backgroundColor: color.surface, borderWidth: tokens.border.outline.normal, borderColor: color.divider, borderRadius: tokens.radius.card, overflow: 'hidden' }}>{dayEvents.map((event, index) => {
             const owner = ownerOf(event, me), author = authorOf(event, me), editor = editorOf(event, me), time = when(event);
             const n = counts.get(event.id) ?? 0, comments = n ? t('cal.comment.count', { n }) : null;
             return <Pressable key={event.id} accessibilityRole="button" accessibilityLabel={t('cal.a11y.event', { time, title: event.title, owner: ownerLong(owner), name: editor ? `${added(author)}, ${edited(editor)}` : added(author) }) + (comments ? `, ${comments}` : '')} onPress={() => onEvent(event)} style={({ pressed }) => ({ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingLeft: 12, paddingRight: 14, borderTopWidth: index ? 1 : 0, borderColor: color.divider, opacity: pressed ? 0.7 : 1 })}>
@@ -130,17 +128,17 @@ export function CalendarScreen({ events, anniversaries, eventComments, me, meNam
               <View style={{ flex: 1, gap: 2 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
                   <AppText numberOfLines={2} style={[emphasis(16), { flex: 1 }]}>{event.title}</AppText>
-                  <View style={{ paddingHorizontal: 8, borderRadius: tokens.radius.pill, borderWidth: tokens.border.outline.normal, borderColor: color[OWNER_COLOR[owner]], backgroundColor: color[OWNER_COLOR[owner]] }}><AppText style={[emphasis(12), { color: owner === 'together' ? color.onTogether : color.onOwner }]}>{label(owner)}</AppText></View>
+                  <View style={{ paddingHorizontal: 8, borderRadius: tokens.radius.pill, borderWidth: tokens.border.outline.normal, borderColor: color[OWNER_COLOR[owner]] }}><AppText style={[emphasis(12), { color: color[OWNER_COLOR[owner]] }]}>{label(owner)}</AppText></View>
                 </View>
-                <AppText tone="text2" style={{ fontSize: 13, lineHeight: 19 }}>{`${time} · `}<AppText style={[emphasis(13), { color: color.text }]}>{added(author)}</AppText>{editor && ` · ${edited(editor)}`}{comments && ` · ${comments}`}</AppText>
+                <AppText tone="text2" style={{ fontSize: 13, lineHeight: 19 }}>{`${time} · `}<AppText style={[emphasis(13), { color: color[OWNER_COLOR[author]] }]}>{added(author)}</AppText>{editor && ` · ${edited(editor)}`}{comments && ` · ${comments}`}</AppText>
               </View>
             </Pressable>;
-          })}</Card>}
-        {dayPosts.length > 0 && <Card group>
+          })}</View>}
+        {dayPosts.length > 0 && <View style={{ backgroundColor: color.surface, borderWidth: tokens.border.outline.normal, borderColor: color.divider, borderRadius: tokens.radius.card, overflow: 'hidden' }}>
           {dayPosts.slice(0, DAY_POSTS).map((post, index) => <View key={post.id} style={{ borderTopWidth: index ? 1 : 0, borderColor: color.divider }}><PostRow post={post} name={post.authorId === me ? meName : partner} onPress={() => onPost(post)} /></View>)}
           {/* The feed opens on the first photo not listed here; the day's older ones follow it. */}
           {dayPosts.length > DAY_POSTS && <Pressable accessibilityRole="button" onPress={() => onPost(dayPosts[DAY_POSTS]!)} style={({ pressed }) => ({ minHeight: 48, justifyContent: 'center', paddingHorizontal: 14, borderTopWidth: 1, borderColor: color.divider, opacity: pressed ? 0.7 : 1 })}><AppText tone="primary" style={emphasis(15)}>{t('cal.posts.more', { n: dayPosts.length - DAY_POSTS })}</AppText></Pressable>}
-        </Card>}
+        </View>}
       </View>
     </ScrollView>
   </View>;

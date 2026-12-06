@@ -13,16 +13,16 @@ it('exposes labelled controls', async () => {
   expect(screen.getByRole('alert')).toBeTruthy();
 });
 
-it('draws the button face inside a 48pt touch area: 36 tall, 32 compact, radius 18, 14px label', async () => {
+it('draws the button face inside a 48pt touch area: 52 tall, 36 compact, radius 18, scaled labels', async () => {
   const noop = () => {};
   const screen = await render(<><Button label="Go" onPress={noop} /><Button compact label="Small" onPress={noop} /><Button variant="ghost" label="Skip" onPress={noop} /></>);
-  for (const [name, height] of [['Go', 36], ['Small', 32], ['Skip', 36]] as const) {
+  for (const [name, height] of [['Go', 52], ['Small', 36], ['Skip', 52]] as const) {
     const touch = StyleSheet.flatten(screen.getByRole('button', { name }).props.style);
     expect(touch.minHeight).toBeGreaterThanOrEqual(48);
     expect(touch.minWidth).toBeGreaterThanOrEqual(48);
     const label = screen.getByText(name);
     const text = StyleSheet.flatten(label.props.style);
-    expect(text).toMatchObject({ fontSize: 14, lineHeight: 20 });
+    expect(text).toMatchObject(name === 'Small' ? { fontSize: 13, lineHeight: 17 } : { fontSize: 16, lineHeight: 21 });
     const face = StyleSheet.flatten(label.parent!.props.style);
     expect(face).toMatchObject({ minHeight: height, borderRadius: 18 });
     expect(2 * (Number(face.paddingVertical) + Number(face.borderWidth ?? 0)) + Number(text.lineHeight)).toBe(height);

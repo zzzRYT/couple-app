@@ -308,11 +308,18 @@ exports[`renders each shared primitive and names its actions 1`] = `
         contentContainerStyle={
           {
             "backgroundColor": "#FFF9F1",
-            "borderColor": "#4A3426",
+            "borderColor": "#8A6B55",
             "borderRadius": 28,
-            "borderWidth": 2,
+            "borderWidth": 1.5,
             "gap": 12,
             "padding": 24,
+            "shadowColor": "#4A3426",
+            "shadowOffset": {
+              "height": 10,
+              "width": 0,
+            },
+            "shadowOpacity": 0.16,
+            "shadowRadius": 30,
           }
         }
         style={
@@ -399,10 +406,10 @@ exports[`renders each shared primitive and names its actions 1`] = `
                     "flexDirection": "row",
                     "gap": 8,
                     "justifyContent": "center",
-                    "minHeight": 36,
+                    "minHeight": 52,
                     "opacity": 1,
                     "paddingHorizontal": 12,
-                    "paddingVertical": 6,
+                    "paddingVertical": 13.5,
                     "transform": [
                       {
                         "translateY": 0,
@@ -417,13 +424,13 @@ exports[`renders each shared primitive and names its actions 1`] = `
                     [
                       {
                         "fontFamily": "NotoSansKRBold",
-                        "fontSize": 14,
-                        "lineHeight": 21,
+                        "fontSize": 16,
+                        "lineHeight": 24,
                       },
                       {
                         "color": "#FFFFFF",
                         "flexShrink": 1,
-                        "lineHeight": 20,
+                        "lineHeight": 21,
                         "textAlign": "center",
                       },
                     ]
@@ -541,11 +548,18 @@ exports[`renders each shared primitive and names its actions 1`] = `
             {
               "backgroundColor": "#FFF9F1",
               "borderBottomWidth": 0,
-              "borderColor": "#4A3426",
+              "borderColor": "#8A6B55",
               "borderTopLeftRadius": 28,
               "borderTopRightRadius": 28,
-              "borderWidth": 2,
+              "borderWidth": 1.5,
               "flexShrink": 1,
+              "shadowColor": "#4A3426",
+              "shadowOffset": {
+                "height": -8,
+                "width": 0,
+              },
+              "shadowOpacity": 0.1,
+              "shadowRadius": 24,
             }
           }
         >

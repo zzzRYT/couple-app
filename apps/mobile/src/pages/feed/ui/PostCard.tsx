@@ -18,13 +18,13 @@ export type PostCardProps = {
   onEditDate: (post: FeedPost) => void; onLike: (post: FeedPost, liked: boolean) => void; onComments: (post: FeedPost) => void; onDelete: (post: FeedPost) => void; onPhotoError: () => void;
 };
 /**
- * One post, photos first in a paper frame: the photos at the first one's reserved height (swiped one by one, with a page indicator, when there are several), the actions,
+ * One post, photos first and edge to edge: the photos at the first one's reserved height (swiped one by one, with a page indicator, when there are several), the actions,
  * who, when and where with the weather and mood, the caption and tags, then a way into the comments. Memoized so a like redraws one card.
  */
 export const PostCard = memo(function PostCard({ post, width, mine, name, offline, onLike, onComments, onDelete, onEditDate, onPhotoError }: PostCardProps) {
   const { t, i18n } = useTranslation(); const color = useAppColor(); const { emphasis } = useType(); const reduced = useReducedMotion();
   const [expanded, setExpanded] = useState(false); const [page, setPage] = useState(0);
-  const photos = photosOf(post); const photoWidth = Math.max(1, width - 56); const height = mediaHeight(photoWidth, photos[0]!.width, photos[0]!.height);
+  const photos = photosOf(post); const height = mediaHeight(width, photos[0]!.width, photos[0]!.height);
   const lastTap = useRef<number | null>(null); const pop = useRef(new Animated.Value(0)).current;
   const caption = captionPreview(post.caption);
   // Tags already written as #words in the caption are not repeated under it.
@@ -38,10 +38,10 @@ export const PostCard = memo(function PostCard({ post, width, mine, name, offlin
     if (!post.likedByMe) onLike(post, true);
     if (!reduced) Animated.sequence([Animated.spring(pop, { toValue: 1, useNativeDriver: true }), Animated.timing(pop, { toValue: 0, duration: 200, delay: 300, useNativeDriver: true })]).start();
   };
-  return <View style={{ width: width - 40, marginHorizontal: 20, padding: 8, borderRadius: tokens.radius.polaroid, backgroundColor: color.surface }}>
-    <View style={{ width: photoWidth, height }}>
-      <ScrollView horizontal pagingEnabled scrollEnabled={photos.length > 1} showsHorizontalScrollIndicator={false} onMomentumScrollEnd={(event) => setPage(Math.round(event.nativeEvent.contentOffset.x / photoWidth))}>
-        {photos.map((photo, index) => <Pressable key={photo.url} accessibilityRole="image" accessibilityLabel={photos.length > 1 ? t('feed.photo.a11y.many', { name, i: index + 1, n: photos.length }) : t('feed.photo.a11y', { name })} onPress={tapPhoto} style={{ width: photoWidth, height, backgroundColor: color.surface2 }}>
+  return <View style={{ width, backgroundColor: color.surface }}>
+    <View style={{ width, height }}>
+      <ScrollView horizontal pagingEnabled scrollEnabled={photos.length > 1} showsHorizontalScrollIndicator={false} onMomentumScrollEnd={(event) => setPage(Math.round(event.nativeEvent.contentOffset.x / width))}>
+        {photos.map((photo, index) => <Pressable key={photo.url} accessibilityRole="image" accessibilityLabel={photos.length > 1 ? t('feed.photo.a11y.many', { name, i: index + 1, n: photos.length }) : t('feed.photo.a11y', { name })} onPress={tapPhoto} style={{ width, height, backgroundColor: color.surface2 }}>
           <Image source={{ uri: photo.url }} onError={onPhotoError} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
         </Pressable>)}
       </ScrollView>

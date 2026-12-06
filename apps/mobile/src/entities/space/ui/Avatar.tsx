@@ -16,7 +16,7 @@ export function Avatar({ owner, name, size, style }: { owner: Owner; name: strin
   const fontSize = Math.round(size * 0.58);
   return <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: color[OWNER_COLOR[owner]] }, style]}>
     {photo && photo !== failed ? <Image testID="avatar-photo" source={{ uri: photo }} resizeMode="cover" onError={() => setFailed(photo)} style={{ width: size, height: size }} />
-      : owner === 'together' ? <Icon name="heart" size={Math.round(size * 0.62)} color={color.onTogether} fill={color.onTogether} />
-      : <AppText allowFontScaling={false} style={[emphasis(fontSize), { lineHeight: size, color: color.onOwner }]}>{graphemes(name)[0]}</AppText>}
+      : owner === 'together' ? <Icon name="heart" size={Math.round(size * 0.62)} color={color.onPrimary} fill={color.onPrimary} />
+      : <AppText allowFontScaling={false} style={[emphasis(fontSize), { lineHeight: size, color: color.onPrimary }]}>{graphemes(name)[0]}</AppText>}
   </View>;
 }

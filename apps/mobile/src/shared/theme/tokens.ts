@@ -1,6 +1,6 @@
 // Generated from design/tokens.json by tools/tokens/build-tokens.mjs.
 export const tokens = {
-  "$comment": "Cozy little room (F00–F05); brand values are sRGB.",
+  "$comment": "Design System 2.0: cozy little room; brand values are sRGB.",
   "version": "3.0.0",
   "direction": "cozy-little-room",
   "color": {
@@ -588,6 +588,26 @@ export const tokens = {
         "size": 12,
         "weight": 400,
         "face": "body"
+      },
+      "displayMd": {
+        "size": 46,
+        "weight": 700,
+        "face": "display"
+      },
+      "displaySm": {
+        "size": 40,
+        "weight": 700,
+        "face": "display"
+      },
+      "headingLg": {
+        "size": 26,
+        "weight": 700,
+        "face": "display"
+      },
+      "labelSm": {
+        "size": 13,
+        "weight": 600,
+        "face": "emphasis"
       }
     },
     "lineHeight": {
@@ -732,7 +752,8 @@ export const tokens = {
       "highContrast": 3
     },
     "unit": "px",
-    "colorToken": "app.*.line"
+    "colorToken": "app.*.line",
+    "panel": 1.5
   },
   "touch": {
     "minimum": 48,
@@ -754,10 +775,55 @@ export const tokens = {
     },
     "note": "real values are measured on device; the protected zones are computed from them"
   },
-  "elevation": "none (flat; no shadows anywhere, including controls and dialogs)",
+  "elevation": {
+    "light": {
+      "card": {
+        "color": "#4A3426",
+        "opacity": 0.1,
+        "radius": 18,
+        "offsetY": 6
+      },
+      "sheet": {
+        "color": "#4A3426",
+        "opacity": 0.1,
+        "radius": 24,
+        "offsetY": -8
+      },
+      "overlay": {
+        "color": "#4A3426",
+        "opacity": 0.16,
+        "radius": 30,
+        "offsetY": 10
+      }
+    },
+    "dark": {
+      "card": {
+        "color": "#000000",
+        "opacity": 0.35,
+        "radius": 18,
+        "offsetY": 6
+      },
+      "sheet": {
+        "color": "#000000",
+        "opacity": 0.35,
+        "radius": 24,
+        "offsetY": -8
+      },
+      "overlay": {
+        "color": "#000000",
+        "opacity": 0.45,
+        "radius": 30,
+        "offsetY": 10
+      }
+    }
+  },
   "motion": {
     "transitionMs": 150,
-    "reducedMotion": "no transition"
+    "reducedMotion": "no transition",
+    "fast": 150,
+    "base": 240,
+    "slow": 600,
+    "toastStay": 4500
   },
   "focus": {
     "ringWidth": 3,
@@ -816,5 +882,158 @@ export const tokens = {
   "texture": {
     "paperOpacity": 0.05,
     "tileSize": 256
+  },
+  "space": {
+    "xxs": 2,
+    "xs": 4,
+    "sm": 8,
+    "md": 12,
+    "lg": 16,
+    "gutter": 20,
+    "xl": 24,
+    "xxl": 32,
+    "xxxl": 40,
+    "huge": 48
+  },
+  "scene": {
+    "room": {
+      "day": {
+        "wall": "#F6E7D2",
+        "floor": "#EBD3B4",
+        "line": "#4A3426",
+        "frame": "#C99A6B",
+        "sky": "#E6F0F7",
+        "sun": "#F7D98B",
+        "star": "#F7D98B",
+        "glass": "#FFF8EC"
+      },
+      "night": {
+        "wall": "#2B221D",
+        "floor": "#3A2E26",
+        "line": "#E8D3BC",
+        "frame": "#7A5C48",
+        "sky": "#2F3050",
+        "sun": "#F7D98B",
+        "star": "#FFF4DF",
+        "glass": "#3A2F2A"
+      }
+    },
+    "planet": {
+      "dayTop": "#CFE3F2",
+      "dayBottom": "#FBEBD8",
+      "nightTop": "#1E1B3A",
+      "nightBottom": "#3A3260",
+      "keyDay": "#FFF4DF",
+      "fillDay": "#AACBE2",
+      "keyNight": "#C9B8E8",
+      "star": "#FFE4A6",
+      "themes": {
+        "potato": {
+          "ground": [
+            "#F6DDB8",
+            "#E3BC90",
+            "#B98A63"
+          ],
+          "plants": [
+            "#A8C6A0",
+            "#8FB68A"
+          ],
+          "sky": [
+            "#CFE3F2",
+            "#FBEBD8"
+          ]
+        },
+        "strawberry": {
+          "ground": [
+            "#F7B9C3",
+            "#E88A9B",
+            "#BD5F73"
+          ],
+          "plants": [
+            "#A8C6A0",
+            "#8FB68A"
+          ],
+          "sky": [
+            "#FBE3E6",
+            "#FFF4DF"
+          ]
+        },
+        "cherryBlossom": {
+          "ground": [
+            "#FBE4E9",
+            "#F2BFCB",
+            "#D495A6"
+          ],
+          "plants": [
+            "#F2A7B4",
+            "#E88A9B"
+          ],
+          "sky": [
+            "#E6F0F7",
+            "#FCE9EC"
+          ]
+        },
+        "sea": {
+          "ground": [
+            "#C4DDEE",
+            "#8DB6D2",
+            "#5F8BAA"
+          ],
+          "plants": [
+            "#F7E3B5",
+            "#E3C78C"
+          ],
+          "sky": [
+            "#D6ECF2",
+            "#F3F8F4"
+          ]
+        },
+        "desert": {
+          "ground": [
+            "#FBE6AE",
+            "#EBC272",
+            "#C4974D"
+          ],
+          "plants": [
+            "#D98B63",
+            "#B96F4B"
+          ],
+          "sky": [
+            "#FBE3C4",
+            "#FFF4DF"
+          ]
+        },
+        "winter": {
+          "ground": [
+            "#FFFFFF",
+            "#DCE8F0",
+            "#A9BFCE"
+          ],
+          "plants": [
+            "#FFFFFF",
+            "#D5E3EC"
+          ],
+          "sky": [
+            "#C9DCEA",
+            "#F1F6FA"
+          ]
+        },
+        "starlight": {
+          "ground": [
+            "#8F86C9",
+            "#5F5798",
+            "#3B3468"
+          ],
+          "plants": [
+            "#C9B8E8",
+            "#A692D4"
+          ],
+          "sky": [
+            "#1E1B3A",
+            "#3A3260"
+          ]
+        }
+      }
+    }
   }
 } as const;

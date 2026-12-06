@@ -39,5 +39,11 @@ const hc = tokens.color.homeCover;
 check('home cover text on scrim over white photo', hc.text.color, mix(hc.scrim.color, hc.scrim.alpha, '#FFFFFF'), 4.5);
 check('home cover text on scrim over gray photo', hc.text.color, mix(hc.scrim.color, hc.scrim.alpha, '#808080'), 4.5);
 check('home cover status text on veil over black photo', '#000000', mix(hc.veil.color, hc.veil.alpha, '#000000'), 4.5);
+for (const mode of ['light', 'dark']) {
+  const A = tokens.color.app[mode].normal;
+  check(`${mode} planet panel text`, A.text, A.surface, 4.5);
+  check(`${mode} planet panel secondary text`, A.text2, A.surface, 4.5);
+  if (mode === 'dark') for (const sky of [tokens.scene.planet.nightTop, tokens.scene.planet.nightBottom]) check(`dark planet panel boundary/${sky}`, A.border, sky, 3);
+}
 console.log(`${checked} pairs checked, ${fails} failures`);
 process.exit(fails ? 1 : 0);

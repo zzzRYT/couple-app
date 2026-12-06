@@ -1,4 +1,3 @@
-import { PaperTexture } from '../../../shared/ui/PaperTexture';
 import { useState } from 'react';
 import { Image, Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -56,7 +55,7 @@ export function V0SettingsScreen({ snapshot, offline, version, apple = true, sup
   const run = async (action: () => Promise<void>) => { setBusy(true); setFailed(false); try { await action(); setZone(false); setConfirm(false); } catch { setFailed(true); } finally { setBusy(false); } };
   const openZone = () => { setFailed(false); setZone(true); };
   const openConfirm = () => { setFailed(false); setConfirm(true); };
-  return <View style={{ flex: 1, backgroundColor: color.bg }}><PaperTexture /><ScrollView contentInsetAdjustmentBehavior="automatic" style={{ flex: 1 }} contentContainerStyle={{ padding: 20, paddingBottom: clearance + 20, gap: 8 }}>
+  return <ScrollView contentInsetAdjustmentBehavior="automatic" style={{ flex: 1, backgroundColor: color.bg }} contentContainerStyle={{ padding: 20, paddingBottom: clearance + 20, gap: 8 }}>
     <AppText variant="title">{t('set.title')}</AppText>
     <ProfileCard name={profiles.me.name} photo={profiles.me.photo} detail={birthdayLine} disabled={offline} onPress={() => navigate('me')} />
     <SectionLabel text={t('set.section.us')} /><Card><ListRow tile="annivDays" label={t('set.us.start')} value={formattedYearMonthDay(snapshot.space.anniversaryDate, i18n.language)} disabled={offline} last={false} onPress={() => navigate('start-date')} />{snapshot.space.memberCount < 2 ? <ListRow tile="user" label={t('set.us.partner')} value={t('set.us.connect')} valueTone="primary" disabled={offline} last={false} onPress={() => navigate('connect')} /> : <InfoRow tile="user" label={t('set.us.partner')} value={t('set.us.connected', { name: profiles.partner.name })} last={false} />}<ListRow tile="globe" label={t('set.us.tz')} value={zoneLabel(snapshot.space.timeZone, i18n.language)} disabled={offline} onPress={openZone} /></Card>
@@ -69,5 +68,5 @@ export function V0SettingsScreen({ snapshot, offline, version, apple = true, sup
     {testMode}
     <TimeZoneSheet visible={zone} timeZone={snapshot.space.timeZone} disabled={busy || offline} failed={failed} onClose={() => setZone(false)} onSelect={(value) => void run(() => onZone(value))} />
     <Dialog visible={confirm} title={t('set.logout.title')} onClose={() => setConfirm(false)}>{failed && <InlineError text={t('state.error.body')} />}<Button label={t('set.account.logout')} variant="danger" loading={busy} onPress={() => void run(onLogout)} /><Button label={t('common.cancel')} variant="ghost" onPress={() => setConfirm(false)} /></Dialog>
-  </ScrollView></View>;
+  </ScrollView>;
 }
