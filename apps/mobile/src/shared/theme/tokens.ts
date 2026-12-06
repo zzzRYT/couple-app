@@ -1,13 +1,13 @@
 // Generated from design/tokens.json by tools/tokens/build-tokens.mjs.
 export const tokens = {
-  "$comment": "Direction A (warm hand-drawn). Generated from the design source; values mirror the canvas. Hex colors are sRGB.",
-  "version": "2.0.0",
-  "direction": "A",
+  "$comment": "Design System 2.0: cozy little room; brand values are sRGB.",
+  "version": "3.0.0",
+  "direction": "cozy-little-room",
   "color": {
     "room": {
       "day": {
-        "wall": "#FBF1E3",
-        "floor": "#F3E0C4",
+        "wall": "#F6E7D2",
+        "floor": "#EBD3B4",
         "line": "#4A3426",
         "frame": "#C99A6B",
         "sky": "#E6F0F7",
@@ -16,8 +16,8 @@ export const tokens = {
         "glass": "#FFF8EC"
       },
       "night": {
-        "wall": "#2B2320",
-        "floor": "#352A25",
+        "wall": "#2B221D",
+        "floor": "#3A2E26",
         "line": "#E8D3BC",
         "frame": "#7A5C48",
         "sky": "#2F3050",
@@ -29,16 +29,16 @@ export const tokens = {
     "app": {
       "light": {
         "normal": {
-          "bg": "#FBF1E3",
-          "surface": "#FFF8EC",
-          "surface2": "#F3E0C4",
-          "text": "#3F2D22",
-          "text2": "#6B5444",
+          "bg": "#FBF3E8",
+          "surface": "#FFF9F1",
+          "surface2": "#F6E7D2",
+          "text": "#3B2A20",
+          "text2": "#6E5646",
           "primary": "#B24A24",
           "onPrimary": "#FFFFFF",
           "line": "#4A3426",
           "border": "#8A6B55",
-          "divider": "#E3CDB0",
+          "divider": "#DDBF9C",
           "danger": "#A3341C",
           "dangerBg": "#FBE3DC",
           "onDanger": "#FFFFFF",
@@ -48,10 +48,17 @@ export const tokens = {
           "warnBg": "#FFEFC4",
           "info": "#2D5E86",
           "infoBg": "#E1EDF5",
-          "together": "#C41C8C",
+          "together": "#A8445F",
           "focus": "#2D5E86",
           "bw": 2,
-          "scrim": "#2B232080"
+          "scrim": "#2B232080",
+          "me": "#E9A27F",
+          "partner": "#8DB6D2",
+          "onOwner": "#3B2A20",
+          "onTogether": "#FFFFFF",
+          "togetherBg": "#F9E6EB",
+          "butter": "#F2CF78",
+          "glow": "#FFE9B8"
         },
         "highContrast": {
           "bg": "#FFFAF2",
@@ -76,21 +83,28 @@ export const tokens = {
           "together": "#9C1670",
           "focus": "#1D4A6E",
           "bw": 3,
-          "scrim": "#1F140D99"
+          "scrim": "#1F140D99",
+          "me": "#E9A27F",
+          "partner": "#8DB6D2",
+          "onOwner": "#3B2A20",
+          "onTogether": "#FFFFFF",
+          "togetherBg": "#F9E6EB",
+          "butter": "#F2CF78",
+          "glow": "#FFE9B8"
         }
       },
       "dark": {
         "normal": {
-          "bg": "#2B2320",
-          "surface": "#352B26",
-          "surface2": "#40342E",
-          "text": "#F7EBDD",
-          "text2": "#CDB8A5",
-          "primary": "#F0A67F",
-          "onPrimary": "#2B1A12",
+          "bg": "#221B17",
+          "surface": "#2F2520",
+          "surface2": "#3A2E26",
+          "text": "#F5E8DA",
+          "text2": "#CDB9A6",
+          "primary": "#E58A5F",
+          "onPrimary": "#2A1A12",
           "line": "#E8D3BC",
           "border": "#A58E7B",
-          "divider": "#4A3D36",
+          "divider": "#5A4636",
           "danger": "#FF9A82",
           "dangerBg": "#4A2219",
           "onDanger": "#2A0A06",
@@ -100,10 +114,17 @@ export const tokens = {
           "warnBg": "#40361A",
           "info": "#9CC6E4",
           "infoBg": "#25364A",
-          "together": "#E967BE",
+          "together": "#E58BA6",
           "focus": "#9CC6E4",
           "bw": 2,
-          "scrim": "#000000B3"
+          "scrim": "#000000B3",
+          "me": "#E9A27F",
+          "partner": "#8DB6D2",
+          "onOwner": "#3B2A20",
+          "onTogether": "#221B17",
+          "togetherBg": "#4A2A34",
+          "butter": "#E7C46A",
+          "glow": "#6B4E22"
         },
         "highContrast": {
           "bg": "#1A1411",
@@ -128,7 +149,14 @@ export const tokens = {
           "together": "#EE8BCD",
           "focus": "#B9DBF2",
           "bw": 3,
-          "scrim": "#000000CC"
+          "scrim": "#000000CC",
+          "me": "#E9A27F",
+          "partner": "#8DB6D2",
+          "onOwner": "#3B2A20",
+          "onTogether": "#221B17",
+          "togetherBg": "#4A2A34",
+          "butter": "#E7C46A",
+          "glow": "#6B4E22"
         }
       }
     },
@@ -532,12 +560,12 @@ export const tokens = {
         "face": "display"
       },
       "title": {
-        "size": 28,
+        "size": 32,
         "weight": 700,
         "face": "display"
       },
       "heading": {
-        "size": 20,
+        "size": 22,
         "weight": 700,
         "face": "display"
       },
@@ -560,6 +588,26 @@ export const tokens = {
         "size": 12,
         "weight": 400,
         "face": "body"
+      },
+      "displayMd": {
+        "size": 46,
+        "weight": 700,
+        "face": "display"
+      },
+      "displaySm": {
+        "size": 40,
+        "weight": 700,
+        "face": "display"
+      },
+      "headingLg": {
+        "size": 26,
+        "weight": 700,
+        "face": "display"
+      },
+      "labelSm": {
+        "size": 13,
+        "weight": 600,
+        "face": "emphasis"
       }
     },
     "lineHeight": {
@@ -690,10 +738,13 @@ export const tokens = {
   ],
   "radius": {
     "input": 16,
-    "card": 20,
+    "card": 24,
     "sheet": 28,
     "pill": 999,
-    "cornerJitter": "each corner radius varies by about +-12% (hand-drawn), not applied to system components"
+    "cornerJitter": "each corner radius varies by about +-12% (hand-drawn), not applied to system components",
+    "button": 18,
+    "photo": 10,
+    "polaroid": 6
   },
   "border": {
     "outline": {
@@ -701,7 +752,8 @@ export const tokens = {
       "highContrast": 3
     },
     "unit": "px",
-    "colorToken": "app.*.line"
+    "colorToken": "app.*.line",
+    "panel": 1.5
   },
   "touch": {
     "minimum": 48,
@@ -723,10 +775,55 @@ export const tokens = {
     },
     "note": "real values are measured on device; the protected zones are computed from them"
   },
-  "elevation": "none (flat; no shadows anywhere, including controls and dialogs)",
+  "elevation": {
+    "light": {
+      "card": {
+        "color": "#4A3426",
+        "opacity": 0.1,
+        "radius": 18,
+        "offsetY": 6
+      },
+      "sheet": {
+        "color": "#4A3426",
+        "opacity": 0.1,
+        "radius": 24,
+        "offsetY": -8
+      },
+      "overlay": {
+        "color": "#4A3426",
+        "opacity": 0.16,
+        "radius": 30,
+        "offsetY": 10
+      }
+    },
+    "dark": {
+      "card": {
+        "color": "#000000",
+        "opacity": 0.35,
+        "radius": 18,
+        "offsetY": 6
+      },
+      "sheet": {
+        "color": "#000000",
+        "opacity": 0.35,
+        "radius": 24,
+        "offsetY": -8
+      },
+      "overlay": {
+        "color": "#000000",
+        "opacity": 0.45,
+        "radius": 30,
+        "offsetY": 10
+      }
+    }
+  },
   "motion": {
     "transitionMs": 150,
-    "reducedMotion": "no transition"
+    "reducedMotion": "no transition",
+    "fast": 150,
+    "base": 240,
+    "slow": 600,
+    "toastStay": 4500
   },
   "focus": {
     "ringWidth": 3,
@@ -752,5 +849,191 @@ export const tokens = {
     "matrix": "room(day|night) x app(light|dark) x (normal|high contrast)",
     "minText": 4.5,
     "minNonText": 3
+  },
+  "brandPicks": {
+    "together": {
+      "light": "#A8445F",
+      "dark": "#E58BA6"
+    },
+    "identityLine": "두 사람의 작은 공간",
+    "slogan": "Our little world, together.",
+    "homeRoomHeight": 262,
+    "appearance": "system-warm-dark",
+    "owners": {
+      "me": "#E9A27F",
+      "partner": "#8DB6D2"
+    },
+    "worldNames": "감자별 / 별조각"
+  },
+  "shadow": {
+    "light": {
+      "color": "#4A3426",
+      "opacity": 0.1,
+      "radius": 18,
+      "offsetY": 6
+    },
+    "dark": {
+      "color": "#000000",
+      "opacity": 0.35,
+      "radius": 18,
+      "offsetY": 6
+    }
+  },
+  "texture": {
+    "paperOpacity": 0.05,
+    "tileSize": 256
+  },
+  "space": {
+    "xxs": 2,
+    "xs": 4,
+    "sm": 8,
+    "md": 12,
+    "lg": 16,
+    "gutter": 20,
+    "xl": 24,
+    "xxl": 32,
+    "xxxl": 40,
+    "huge": 48
+  },
+  "scene": {
+    "room": {
+      "day": {
+        "wall": "#F6E7D2",
+        "floor": "#EBD3B4",
+        "line": "#4A3426",
+        "frame": "#C99A6B",
+        "sky": "#E6F0F7",
+        "sun": "#F7D98B",
+        "star": "#F7D98B",
+        "glass": "#FFF8EC"
+      },
+      "night": {
+        "wall": "#2B221D",
+        "floor": "#3A2E26",
+        "line": "#E8D3BC",
+        "frame": "#7A5C48",
+        "sky": "#2F3050",
+        "sun": "#F7D98B",
+        "star": "#FFF4DF",
+        "glass": "#3A2F2A"
+      }
+    },
+    "planet": {
+      "dayTop": "#CFE3F2",
+      "dayBottom": "#FBEBD8",
+      "nightTop": "#1E1B3A",
+      "nightBottom": "#3A3260",
+      "keyDay": "#FFF4DF",
+      "fillDay": "#AACBE2",
+      "keyNight": "#C9B8E8",
+      "star": "#FFE4A6",
+      "themes": {
+        "potato": {
+          "ground": [
+            "#F6DDB8",
+            "#E3BC90",
+            "#B98A63"
+          ],
+          "plants": [
+            "#A8C6A0",
+            "#8FB68A"
+          ],
+          "sky": [
+            "#CFE3F2",
+            "#FBEBD8"
+          ]
+        },
+        "strawberry": {
+          "ground": [
+            "#F7B9C3",
+            "#E88A9B",
+            "#BD5F73"
+          ],
+          "plants": [
+            "#A8C6A0",
+            "#8FB68A"
+          ],
+          "sky": [
+            "#FBE3E6",
+            "#FFF4DF"
+          ]
+        },
+        "cherryBlossom": {
+          "ground": [
+            "#FBE4E9",
+            "#F2BFCB",
+            "#D495A6"
+          ],
+          "plants": [
+            "#F2A7B4",
+            "#E88A9B"
+          ],
+          "sky": [
+            "#E6F0F7",
+            "#FCE9EC"
+          ]
+        },
+        "sea": {
+          "ground": [
+            "#C4DDEE",
+            "#8DB6D2",
+            "#5F8BAA"
+          ],
+          "plants": [
+            "#F7E3B5",
+            "#E3C78C"
+          ],
+          "sky": [
+            "#D6ECF2",
+            "#F3F8F4"
+          ]
+        },
+        "desert": {
+          "ground": [
+            "#FBE6AE",
+            "#EBC272",
+            "#C4974D"
+          ],
+          "plants": [
+            "#D98B63",
+            "#B96F4B"
+          ],
+          "sky": [
+            "#FBE3C4",
+            "#FFF4DF"
+          ]
+        },
+        "winter": {
+          "ground": [
+            "#FFFFFF",
+            "#DCE8F0",
+            "#A9BFCE"
+          ],
+          "plants": [
+            "#FFFFFF",
+            "#D5E3EC"
+          ],
+          "sky": [
+            "#C9DCEA",
+            "#F1F6FA"
+          ]
+        },
+        "starlight": {
+          "ground": [
+            "#8F86C9",
+            "#5F5798",
+            "#3B3468"
+          ],
+          "plants": [
+            "#C9B8E8",
+            "#A692D4"
+          ],
+          "sky": [
+            "#1E1B3A",
+            "#3A3260"
+          ]
+        }
+      }
+    }
   }
 } as const;

@@ -10,7 +10,7 @@ async function setup() {
     await fireEvent.press(screen.getByTestId('date-year'));
     await fireEvent.press(screen.getByTestId(`wheel-${field}-${value}`));
     await fireEvent.press(screen.getByRole('button', { name: screen.t('common.done') }));
-    await act(() => new Promise((resolve) => setTimeout(resolve, tokens.motion.transitionMs + 50)));
+    await act(() => new Promise((resolve) => setTimeout(resolve, tokens.motion.base + 50)));
   };
   return { screen, onNext, pick };
 }
@@ -30,7 +30,7 @@ it('V0-start-date-picker previews the picked date in the sheet and keeps the dat
   await fireEvent.press(screen.getByTestId('wheel-year-2025'));
   expect(screen.getByText(screen.t('start.date.preview', { n: 366 }))).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: screen.t('common.cancel') }));
-  await act(() => new Promise((resolve) => setTimeout(resolve, tokens.motion.transitionMs + 50)));
+  await act(() => new Promise((resolve) => setTimeout(resolve, tokens.motion.base + 50)));
   expect(screen.queryByText(screen.t('start.date.preview', { n: 366 }))).toBeNull();
   expect(screen.getByText(screen.t('start.date.preview', { n: 1 }))).toBeTruthy();
 });

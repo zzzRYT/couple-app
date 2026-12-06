@@ -5,6 +5,7 @@ for (const [font, sample] of [
   ['Inter_400Regular.ttf', 'Together 123'],
   ['NotoSansKR_400Regular.ttf', '함께한 지 123일'],
   ['NotoSansKR_700Bold.ttf', '함께한 지 123일'],
+  ['ZenMaruGothic_400Regular.ttf', '一緒に過ごして 123日'],
   ['NotoSansJP_400Regular.ttf', '一緒に過ごして 123日'],
   ['NotoSansJP_700Bold.ttf', '一緒に過ごして 123日'],
 ]) {

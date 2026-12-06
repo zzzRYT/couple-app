@@ -11,11 +11,12 @@ import { useReducedMotion } from './motion';
 import { useLargeText } from './textScale';
 import { FlowBackAction } from './FlowBack';
 import { SheetModal } from './SheetModal';
+import { PaperTexture } from './PaperTexture';
 import { useDisplayAppearance } from '../lib/preferences';
 
 type AppColor = ReturnType<typeof useAppColor>;
 type Tone = 'text' | 'text2' | 'primary' | 'danger' | 'success' | 'onPrimary';
-/** components.md §2-6, Direction A: brown outline (2px), flat surfaces, no shadows; Button dimensions come from theme/sharedDimensions. */
+/** Shared screen gutter and control dimensions. */
 export const GUTTER = tokens.spacing[4];
 /** tokens.typography.wordBreak ko = keep-all: wrap Korean at word boundaries (iOS). */
 export const WORD_BREAK = { lineBreakStrategyIOS: 'hangul-word' } as const;
@@ -45,13 +46,14 @@ export function Button({ label, onPress, disabled = false, loading = false, vari
   const [pressed, setPressed] = useState(false);
   const { control, touchTarget } = sharedDimensions;
   const size = control.sizes[compact ? 'md' : 'lg'];
+  const labelStyle = compact ? control.compactLabel : control.label;
   const inactive = disabled || loading;
   const base = buttonColors(variant, color, dark);
   const ghost = variant === 'ghost';
   const borderWidth = ghost ? 0 : tokens.border.outline.normal;
   const { face, ink, edge } = disabled && !ghost ? { face: color.surface2, ink: color.text2, edge: color.border } : disabled ? { ...base, ink: color.text2 } : base;
   const faceStyle: ViewStyle = {
-    minHeight: size.height, paddingHorizontal: control.paddingInline, paddingVertical: (size.height - control.label.lineHeight) / 2 - borderWidth,
+    minHeight: size.height, paddingHorizontal: control.paddingInline, paddingVertical: (size.height - labelStyle.lineHeight) / 2 - borderWidth,
     flexDirection: 'row', gap: control.gap, justifyContent: 'center', alignItems: 'center', backgroundColor: face, borderRadius: control.radius,
     borderWidth, borderColor: outline ?? edge, borderStyle: disabled && !ghost ? 'dashed' : 'solid',
     opacity: pressed ? 0.88 : 1, transform: [{ translateY: pressed ? 1 : 0 }],
@@ -61,7 +63,7 @@ export function Button({ label, onPress, disabled = false, loading = false, vari
       onPress={onPress} onPressIn={() => setPressed(true)} onPressOut={() => setPressed(false)} style={{ minHeight: touchTarget, minWidth: touchTarget, justifyContent: 'center' }}>
       <View style={faceStyle}>
         {loading ? <ActivityIndicator size="small" color={ink} /> : icon ? <Icon name={icon} size={size.icon} color={ink} /> : null}
-        <Text {...WORD_BREAK} style={[emphasis(control.label.size), { lineHeight: control.label.lineHeight, color: ink, textAlign: 'center', flexShrink: 1 }]}>{label}</Text>
+        <Text {...WORD_BREAK} style={[emphasis(labelStyle.size), { lineHeight: labelStyle.lineHeight, color: ink, textAlign: 'center', flexShrink: 1 }]}>{label}</Text>
       </View>
     </Pressable>
   );
@@ -153,7 +155,7 @@ export function Banner({ text, body, kind = 'info', action, icon, quiet = false,
   );
 }
 /** V0 notice band: dark brown (light app) / cream (dark app), as wide as its container, hides itself after `duration` ms or on a tap; important information also stays on screen. */
-export function Toast({ text, onHide, icon = 'check', duration = 3000 }: { text: string; onHide?: () => void; icon?: IconName; duration?: number }) {
+export function Toast({ text, onHide, icon = 'check', duration = tokens.motion.toastStay }: { text: string; onHide?: () => void; icon?: IconName; duration?: number }) {
   const dark = useDisplayAppearance().scheme === 'dark';
   const { emphasis } = useType();
   useEffect(() => {
@@ -171,9 +173,10 @@ export function Toast({ text, onHide, icon = 'check', duration = 3000 }: { text:
   );
 }
 export { Skeleton, SkeletonRegion } from './Skeleton';
-export function Card({ children, style, tone = 'divider' }: { children: ReactNode; style?: ViewStyle; tone?: 'divider' | 'line' }) {
+export function Card({ children, style, tone = 'divider', group = false }: { children: ReactNode; style?: ViewStyle; tone?: 'divider' | 'line'; group?: boolean }) {
   const color = useAppColor();
-  return <View style={[{ backgroundColor: color.surface, borderWidth: tokens.border.outline.normal, borderColor: tone === 'line' ? color.line : color.divider, borderRadius: tokens.radius.card, padding: tokens.spacing[4], gap: tokens.spacing[2] }, style]}>{children}</View>;
+  const shadow = tokens.elevation[useDisplayAppearance().scheme].card;
+  return <View style={[{ backgroundColor: color.surface, borderWidth: tokens.border.panel, borderColor: tone === 'line' ? color.line : color.divider, borderRadius: tokens.radius.card, padding: group ? 0 : tokens.spacing[4], gap: group ? 0 : tokens.spacing[2], overflow: group ? 'hidden' : 'visible', ...(group ? {} : { shadowColor: shadow.color, shadowOpacity: shadow.opacity, shadowRadius: shadow.radius, shadowOffset: { width: 0, height: shadow.offsetY } }) }, style]}>{children}</View>;
 }
 export function SectionLabel({ text }: { text: string }) {
   const color = useAppColor();
@@ -185,10 +188,11 @@ export function Dialog({ visible, title, body, icon, children, onClose }: { visi
   const color = useAppColor();
   const { type, emphasis } = useType();
   const reduced = useReducedMotion();
+  const shadow = tokens.elevation[useDisplayAppearance().scheme].overlay;
   return (
     <Modal visible={visible} transparent animationType={reduced ? 'none' : 'fade'} onRequestClose={onClose} statusBarTranslucent>
       <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: tokens.spacing[3], paddingVertical: GUTTER, backgroundColor: color.scrim }}>
-        <ScrollView accessibilityViewIsModal style={{ flexGrow: 0 }} contentContainerStyle={{ padding: tokens.spacing[5], gap: tokens.spacing[2], backgroundColor: color.surface, borderRadius: tokens.radius.sheet, borderWidth: tokens.border.outline.normal, borderColor: color.line }}>
+        <ScrollView accessibilityViewIsModal style={{ flexGrow: 0 }} contentContainerStyle={{ padding: tokens.spacing[5], gap: tokens.spacing[2], backgroundColor: color.surface, borderRadius: tokens.radius.sheet, borderWidth: tokens.border.panel, borderColor: color.border, shadowColor: shadow.color, shadowOpacity: shadow.opacity, shadowRadius: shadow.radius, shadowOffset: { width: 0, height: shadow.offsetY } }}>
           {icon && <View style={{ width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: color.surface2, borderWidth: tokens.border.outline.normal, borderColor: color.line }}><Icon name={icon} size={26} color={color.text} /></View>}
           <Text {...WORD_BREAK} accessibilityRole="header" style={[emphasis(19), { color: color.text }]}>{title}</Text>
           {body ? <Text {...WORD_BREAK} style={[type('body'), { color: color.text2 }]}>{body}</Text> : null}
@@ -204,9 +208,10 @@ export function BottomSheet({ visible, title, children, onClose }: { visible: bo
   const { type } = useType();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const shadow = tokens.elevation[useDisplayAppearance().scheme].sheet;
   return (
     <SheetModal visible={visible} onClose={onClose} dismissLabel={t('common.close')}>
-      <View accessibilityViewIsModal style={{ flexShrink: 1, backgroundColor: color.surface, borderTopLeftRadius: tokens.radius.sheet, borderTopRightRadius: tokens.radius.sheet, borderWidth: tokens.border.outline.normal, borderBottomWidth: 0, borderColor: color.line }}>
+      <View accessibilityViewIsModal style={{ flexShrink: 1, backgroundColor: color.surface, borderTopLeftRadius: tokens.radius.sheet, borderTopRightRadius: tokens.radius.sheet, borderWidth: tokens.border.panel, borderBottomWidth: 0, borderColor: color.border, shadowColor: shadow.color, shadowOpacity: shadow.opacity, shadowRadius: shadow.radius, shadowOffset: { width: 0, height: shadow.offsetY } }}>
         <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: color.border, marginTop: tokens.spacing[1] }} />
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: GUTTER, paddingBottom: Math.max(insets.bottom, GUTTER), gap: tokens.spacing[3] }}>
           <Text {...WORD_BREAK} accessibilityRole="header" style={[type('heading'), { color: color.text }]}>{title}</Text>
@@ -349,6 +354,7 @@ export function Screen({ children, footer, onBack, onClose, title, trailing, scr
   const body = { flexGrow: 1, paddingHorizontal: GUTTER, paddingTop: bar ? tokens.spacing[1] : tokens.spacing[3], paddingBottom: tokens.spacing[5], gap: tokens.spacing[3], justifyContent: center ? 'center' as const : 'flex-start' as const };
   return (
     <KeyboardAvoidingView testID={testID} behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: color.bg, paddingTop: insets.top }}>
+      <PaperTexture />
       <FlowBackAction onBack={onBack} />
       {bar}
       {scroll

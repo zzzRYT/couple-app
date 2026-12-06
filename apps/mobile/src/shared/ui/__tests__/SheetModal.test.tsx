@@ -45,14 +45,14 @@ describe('bottom sheet motion', () => {
     const screen = await renderWithI18n(sheet(true));
     await screen.rerender(sheet(false));
     expect(screen.queryByTestId('sheet-panel')).toBeTruthy();
-    await act(async () => { jest.advanceTimersByTime(tokens.motion.transitionMs); });
+    await act(async () => { jest.advanceTimersByTime(tokens.motion.base); });
     expect(screen.queryByTestId('sheet-panel')).toBeNull();
     expect(screen.queryByTestId('sheet-scrim')).toBeNull();
   });
 
   it('renders nothing while it has never been opened', async () => {
     const screen = await renderWithI18n(<SheetModal visible={false} onClose={() => {}} dismissLabel="close"><Text>x</Text></SheetModal>);
-    await act(async () => { jest.advanceTimersByTime(tokens.motion.transitionMs); });
+    await act(async () => { jest.advanceTimersByTime(tokens.motion.base); });
     expect(screen.queryByTestId('sheet-panel')).toBeNull();
   });
 

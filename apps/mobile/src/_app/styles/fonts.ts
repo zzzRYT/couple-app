@@ -7,5 +7,6 @@ export const fontAssets = {
   GaeguBold: require('../../../assets/fonts/Gaegu_700Bold.ttf'),
   GowunDodum: require('../../../assets/fonts/GowunDodum_400Regular.ttf'),
   Yomogi: require('../../../assets/fonts/Yomogi_400Regular.ttf'),
+  ZenMaruGothic: require('../../../assets/fonts/ZenMaruGothic_400Regular.ttf'),
   ZenMaruGothicBold: require('../../../assets/fonts/ZenMaruGothic_700Bold.ttf'),
 };

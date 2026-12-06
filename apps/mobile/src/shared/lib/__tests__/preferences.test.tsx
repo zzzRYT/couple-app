@@ -36,7 +36,7 @@ it('V0-F12-AC-06 keeps language override and this-device display mode local, and
   await waitFor(() => expect(screen.getByTestId('translated').props.children).toBe('完了'));
   await fireEvent.press(screen.getByTestId('set-dark'));
   await waitFor(() => expect(screen.getByTestId('mode').props.children).toBe('dark'));
-  await waitFor(() => expect(screen.getByTestId('background').props.children).toBe('#2B2320'));
+  await waitFor(() => expect(screen.getByTestId('background').props.children).toBe('#221B17'));
   expect(values.get('locale')).toBe('ja-JP');
   expect(values.get('displayMode')).toBe('dark');
   await fireEvent.press(screen.getByTestId('follow-device'));

@@ -3,7 +3,8 @@
 // Covers the core text/control pairs for every combination of room (day|night) x app (light|dark) x (normal|highContrast).
 // The full per-pair matrix (including system tab bar and asset checks) is recorded in design/contrast-report.md.
 import { readFileSync } from 'node:fs';
-const tokens = JSON.parse(readFileSync(new URL('../tokens.json', import.meta.url), 'utf8'));
+import { resolveTokens } from '../../tools/tokens/resolve-tokens.mjs';
+const tokens = resolveTokens(JSON.parse(readFileSync(new URL('../tokens.json', import.meta.url), 'utf8')));
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const lin = c => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
 const lum = h => { const [r, g, b] = hex(h); return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b); };
@@ -14,6 +15,7 @@ const ctlOutline = tokens.color.roomOverlayControlOutline;
 for (const room of ['day', 'night']) for (const app of ['light', 'dark']) for (const mode of ['normal', 'highContrast']) {
   const A = tokens.color.app[app][mode], R = tokens.color.room[room], tag = `${room}/${app}/${mode}`;
   for (const [n, f, b] of [['text/bg', A.text, A.bg], ['text2/bg', A.text2, A.bg], ['text/surface', A.text, A.surface], ['text2/surface', A.text2, A.surface], ['text/surface2', A.text, A.surface2], ['text2/surface2', A.text2, A.surface2], ['link/bg', A.primary, A.bg], ['onPrimary/primary', A.onPrimary, A.primary], ['onDanger/danger', A.onDanger, A.danger], ['danger/bg', A.danger, A.bg], ['success/successBg', A.success, A.successBg], ['warn/warnBg', A.warn, A.warnBg], ['info/infoBg', A.info, A.infoBg], ['onPrimary/together', A.onPrimary, A.together], ['together/surface', A.together, A.surface]]) check(`${tag} ${n}`, f, b, 4.5);
+  for (const [n, f, b] of [['owner/me', A.onOwner, A.me], ['owner/partner', A.onOwner, A.partner], ['owner/together', A.onTogether, A.together]]) check(`${tag} ${n}`, f, b, 4.5);
   for (const [n, f, b] of [['line/bg', A.line, A.bg], ['line/surface', A.line, A.surface], ['border/bg', A.border, A.bg], ['focus/bg', A.focus, A.bg]]) check(`${tag} ${n}`, f, b, 3);
   // room-overlay control boundary: the room-following outline against the room surfaces
   const o = ctlOutline[room][mode === 'normal' ? 'normal' : 'highContrast'];
@@ -37,5 +39,11 @@ const hc = tokens.color.homeCover;
 check('home cover text on scrim over white photo', hc.text.color, mix(hc.scrim.color, hc.scrim.alpha, '#FFFFFF'), 4.5);
 check('home cover text on scrim over gray photo', hc.text.color, mix(hc.scrim.color, hc.scrim.alpha, '#808080'), 4.5);
 check('home cover status text on veil over black photo', '#000000', mix(hc.veil.color, hc.veil.alpha, '#000000'), 4.5);
+for (const mode of ['light', 'dark']) {
+  const A = tokens.color.app[mode].normal;
+  check(`${mode} planet panel text`, A.text, A.surface, 4.5);
+  check(`${mode} planet panel secondary text`, A.text2, A.surface, 4.5);
+  if (mode === 'dark') for (const sky of [tokens.scene.planet.nightTop, tokens.scene.planet.nightBottom]) check(`dark planet panel boundary/${sky}`, A.border, sky, 3);
+}
 console.log(`${checked} pairs checked, ${fails} failures`);
 process.exit(fails ? 1 : 0);
