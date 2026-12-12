@@ -1,9 +1,13 @@
+import { Children, type ReactElement, type ReactNode } from 'react';
 import { act, fireEvent, waitFor } from '@testing-library/react-native';
 import { AccessibilityInfo, PanResponder } from 'react-native';
 import { renderWithI18n } from '../../../test/render';
 import { PlanetScreen } from '../PlanetScreen';
 import { pickRegion } from '../photo';
 import { initialWalker, walkerCoordinates, type Walker } from '../walk';
+import { SurfaceAnchor } from '../SurfaceAnchor';
+import { TapProbe } from '../TapProbe';
+import { headingTo } from '../tapMove';
 
 const mockApp = { supabase: { rpc: async () => ({ data: true }) }, realtime: {}, userId: 'one' };
 jest.mock('../../../lib/AppContext', () => ({ useApp: () => mockApp }));
@@ -11,12 +15,14 @@ jest.mock('../../../config/features', () => ({ V1_FEATURES: { planet: true } }))
 jest.mock('../photo', () => ({ pickRegion: jest.fn() }));
 jest.mock('../PartnerAvatar', () => ({ PartnerAvatar: () => null }));
 jest.mock('../SurfaceAnchor', () => ({ SurfaceAnchor: () => null }));
+jest.mock('../TapProbe', () => ({ TapProbe: () => null }));
+const childrenOf = (element: ReactElement) => Children.toArray((element.props as { children?: ReactNode }).children) as ReactElement<Record<string, unknown>>[];
 jest.mock('../usePlanetPresence', () => ({ usePlanetPresence: () => [] }));
 let mockActive = true;
-const mockUnmounted = jest.fn(); const mockCamera = jest.fn(); const mockWalk = jest.fn<void, [{ walker: Walker; walkBlend: number }]>();
+const mockUnmounted = jest.fn(); const mockCamera = jest.fn(); const mockWalk = jest.fn<void, [{ walker: Walker; walkBlend: number; objects: ReactElement }]>();
 jest.mock('../../../ui/motion', () => ({ ...jest.requireActual('../../../ui/motion'), useLoopActive: () => mockActive }));
-jest.mock('../PlanetScene', () => ({ PlanetScene: ({ scene, walker, walkBlend }: { scene: { camera: unknown }; walker: Walker; walkBlend: number }) => {
-  mockCamera(scene.camera); mockWalk({ walker, walkBlend });
+jest.mock('../PlanetScene', () => ({ PlanetScene: ({ scene, walker, walkBlend, objects }: { scene: { camera: unknown }; walker: Walker; walkBlend: number; objects: ReactElement }) => {
+  mockCamera(scene.camera); mockWalk({ walker, walkBlend, objects });
   jest.requireActual<typeof import('react')>('react').useEffect(() => () => mockUnmounted(), []);
   return null;
 } }));
@@ -95,18 +101,38 @@ it('jumps between views without animation when reduced motion is enabled', async
   expect(mockWalk.mock.calls.every(([scene]) => scene.walkBlend === 0 || scene.walkBlend === 1)).toBe(true);
 });
 
-it('walks while the dedicated joystick is held and stops when released', async () => {
+it('walks to a tapped spot along the planet, marks it, and stops there', async () => {
   const responder = jest.spyOn(PanResponder, 'create');
-  const screen = await renderWithI18n(<PlanetScreen {...props} />);
-  const handlers = responder.mock.calls[0]![0];
-  await fireEvent.press(screen.getByText('산책하기'));
-  await waitFor(() => expect(shown().walkBlend).toBe(1), { timeout: 3000 });
+  await renderWithI18n(<PlanetScreen {...props} />);
+  const handlers = responder.mock.calls.at(-1)![0];
+  const scene = () => childrenOf(shown().objects);
+  const target = [Math.sin(0.4), Math.cos(0.4), 0] as const;
+  (scene().find((child) => child.type === TapProbe)!.props.probe as { current: unknown }).current = () => ({ position: target });
   jest.useFakeTimers();
-  await act(() => { handlers.onPanResponderMove?.({} as never, { dx: 40, dy: 0 } as never); jest.advanceTimersByTime(400); });
-  expect(walkerCoordinates(shown().walker).latitude).toBeLessThan(85);
-  await act(() => { handlers.onPanResponderRelease?.({} as never, {} as never); });
-  const stopped = shown().walker; await act(() => { jest.advanceTimersByTime(100); });
-  expect(shown().walker).toBe(stopped); expect(shown().walker).not.toBe(initialWalker);
+  const touch = { nativeEvent: { locationX: 120, locationY: 300, touches: [{ pageX: 120, pageY: 300 }] } };
+  await act(() => { handlers.onPanResponderGrant?.(touch as never, {} as never); handlers.onPanResponderRelease?.(touch as never, { dx: 0, dy: 0 } as never); });
+  expect(scene().some((child) => child.type === SurfaceAnchor)).toBe(true);
+  await act(() => { jest.advanceTimersByTime(300); });
+  expect(walkerCoordinates(shown().walker).latitude).toBeLessThan(89);
+  await act(() => { jest.advanceTimersByTime(3000); });
+  expect(headingTo(shown().walker, target).arc).toBeLessThan(0.01);
+  expect(scene().some((child) => child.type === SurfaceAnchor)).toBe(false);
+  const arrived = shown().walker; await act(() => { jest.advanceTimersByTime(500); });
+  expect(shown().walker).toBe(arrived); expect(shown().walker).not.toBe(initialWalker);
+  responder.mockRestore();
+});
+
+it('treats a drag as a camera gesture rather than a tap', async () => {
+  const responder = jest.spyOn(PanResponder, 'create');
+  await renderWithI18n(<PlanetScreen {...props} />);
+  const handlers = responder.mock.calls.at(-1)![0];
+  const probe = jest.fn(() => ({ position: [1, 0, 0] }));
+  ((childrenOf(shown().objects)).find((child) => child.type === TapProbe)!.props.probe as { current: unknown }).current = probe;
+  const at = (x: number) => ({ nativeEvent: { locationX: x, locationY: 300, touches: [{ pageX: x, pageY: 300 }] } });
+  await act(() => { handlers.onPanResponderGrant?.(at(100) as never, {} as never); handlers.onPanResponderMove?.(at(100) as never, { dx: 0, dy: 0 } as never); handlers.onPanResponderMove?.(at(160) as never, { dx: 60, dy: 0 } as never); handlers.onPanResponderRelease?.(at(160) as never, { dx: 60, dy: 0 } as never); });
+  expect(probe).not.toHaveBeenCalled();
+  expect((mockCamera.mock.lastCall?.[0] as { yaw: number }).yaw).toBeGreaterThanOrEqual(0.6);
+  expect(shown().walker).toBe(initialWalker);
   responder.mockRestore();
 });
 

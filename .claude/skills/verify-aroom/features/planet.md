@@ -7,10 +7,10 @@ A development build exposes a planet tab with the space D+Day and an accessible 
 - The D+Day pill uses the space anniversary and time zone.
 - The planet control offers rotation and zoom accessibility actions.
 - For tester accounts only, a development toggle and a test-object button exercise the proposed level and capacity in `specs/003-ai-couple-planet-v1/planet-level.md`; the test object goes into the shared bag and onto the planet.
-- The 산책하기 button zooms into a close view behind Aroomi. Holding the round joystick pad at the lower left steers Aroomi across the planet, which rolls under it, and 별 전체 보기 zooms back out. Dragging elsewhere turns the camera. The speed, the reach and the close camera are proposals.
+- A tap on the planet walks Aroomi to that spot along the surface; a small yellow ring marks it until Aroomi arrives, is blocked, or a new tap replaces it. A tap on a placed object walks Aroomi up to it and selects it for the action buttons without running the action. A drag or a pinch turns or zooms the camera instead. The 산책하기 button zooms into a close view behind Aroomi, which follows as the planet rolls under it, and 별 전체 보기 zooms back out. The speed, the reach and the close camera are proposals.
 - 보관함 opens the couple's shared bag with 보관 중 / 별에 놓임 tabs, category chips and a name search. 들고 나가기 reserves the object on the server and puts it in front of Aroomi; a ring and a text line say whether it can go down there and why not. 45도 돌리기 and 왼쪽으로 45도 turn it, 놓기 commits the spot with the item version, and 취소 leaves the last confirmed spot or the bag unchanged. An object the partner is carrying reads 상대가 사용 중이에요 and cannot be taken.
 - Next to a placed object the walk view offers its action (앉기, 켜기/끄기, 열기, 돌보기 or 살펴보기), 옮기기 and 가방에 넣기. The partner sees a trace line such as 상대가 벤치에서 쉬었어요.
-- 위에서 꾸미기 switches to top-view decorating with the same bag and server checks: drag the carried object across the planet and press 놓기. Switching while carrying asks 가방에 넣고 전환 or 여기 놓고 전환.
+- 위에서 꾸미기 switches to top-view decorating with the same bag and server checks: drag the carried object across the planet or tap where it should go, and press 놓기. Switching while carrying asks 가방에 넣고 전환 or 여기 놓고 전환.
 - When both partners are on the planet tab, each sees the other's Aroomi move, carry and sit in real time, and the line 상대 아루미도 별에 있어요 appears. The partner's Aroomi disappears when they leave.
 - 오브젝트 만들기 (testers only) opens a create panel. A text description or the cropped part of a photo goes to a fake generator, and the sample object is previewed and placed through the shared bag.
 
@@ -28,7 +28,7 @@ Preconditions:
 - When already signed in on home, run `node .claude/skills/verify-aroom/aroom.mjs drive planet-open` to open the same tab.
 - Run `node .claude/skills/verify-aroom/aroom.mjs shot planet/01-day` to capture the current screen.
 - Run `node .claude/skills/verify-aroom/aroom.mjs drive planet-walk` to enter the walk view. The 별 전체 보기 button appears.
-- Run `node .claude/skills/verify-aroom/aroom.mjs drive planet-walk-step` to hold a twelve-second drag up and to the right. Aroomi stands further along the planet and faces that way.
+- Run `node .claude/skills/verify-aroom/aroom.mjs drive planet-walk-step` to tap the ground at the lower left. Aroomi walks there and faces that way.
 - Run `node .claude/skills/verify-aroom/aroom.mjs drive planet-overview` to zoom back out. The 산책하기 button appears and Aroomi stays where it walked.
 - Bag and carry (from the walk view): `drive planet-bag-open` opens the bag, `drive planet-bag-carry` carries the bench out, `drive planet-carry-place` turns it and puts it down, and `drive planet-sit` sits on it. The planet accessibility label then counts one object.
 - Top view: from the walk view, `drive planet-top-carry` switches to 위에서 꾸미기 and takes the chair from the bag; next to the bench it reads 다른 물건이나 밭과 너무 가까워요. `drive planet-top-place` drags it away and puts it down.
@@ -47,5 +47,5 @@ Preconditions:
 - Sitting lasts three seconds and the simulator draws a frame only every few seconds, so the sitting pose may not show in a shot; the partner's trace line proves the interaction.
 - The test-object button is disabled while a save runs and drops taps during that time, so wait for the object count in the planet accessibility label between taps.
 - On the iOS 26.5 simulator used for S1, a GL synchronization workaround displays the planet and its temporary Aroomi; see the V1 rendering research for its limits.
-- The simulator draws the scene on the CPU and shows a new frame only every few seconds. Wait about fifteen seconds before a shot. A drag walks only on the frames drawn while it is held, which is why the step flow holds for twelve seconds; a short drag can end before any frame and leave Aroomi in place. The zoom and the walking motion cannot be judged there.
+- The simulator draws the scene on the CPU and shows a new frame only every few seconds. Wait about fifteen seconds before a shot. A tapped walk advances on the frames that are drawn, so Aroomi reaches the spot only after several seconds there. The zoom and the walking motion cannot be judged there.
 - The layout and tab icon need Claude Design review. Verify drag, pinch, walking, reduced motion, frame rate and first-show time on a physical device.

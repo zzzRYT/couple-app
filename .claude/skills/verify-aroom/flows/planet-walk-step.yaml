@@ -1,9 +1,6 @@
 appId: com.jinjinstar.aroom.dev
 ---
 - assertVisible: "별 전체 보기"
-# The joystick is the round pad at the lower left; dragging elsewhere turns the camera.
-- swipe:
-    from:
-      text: "끌어서 아루미와 걸어 보세요"
-    direction: UP
-    duration: 12000
+# A tap on the ground walks Aroomi there along the planet; a yellow ring marks the spot until Aroomi arrives.
+- tapOn:
+    point: "30%,70%"
