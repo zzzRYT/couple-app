@@ -1,4 +1,4 @@
-import { surfacePoint, type Camera } from './model';
+import { surfacePoint, surfacePosition, type Camera } from './model';
 import { overlaps, type Placement } from './placement';
 
 // Proposed values; the owner must confirm the speed, the reach and the close camera.
@@ -49,13 +49,15 @@ export function walkerPose(walker: Walker, scale: number): { position: Vec3; qua
 
 // Rolls the planet under the walker by a surface distance in world units. It walks in short strides, so a long step after a slow frame
 // keeps the speed and cannot pass over an object; in front of an object the walker stops, and a walker that cannot move only turns.
+// A walker already within an object's reach (one placed beside it, or over its start spot) may still step away from that object.
 export function walk(walker: Walker, direction: number, distance: number, scale: number, placements: readonly Placement[]): Walker {
   let current: Walker = { frame: walker.frame, facing: direction };
+  const gap = (point: number[], other: Placement) => Math.hypot(...surfacePosition(other.latitude, other.longitude).map((value, i) => value * scale - point[i]!));
   for (let left = distance; left > 0; left -= stride) {
     const roll = turn([Math.cos(direction), 0, Math.sin(direction)], Math.min(left, stride) / (Math.hypot(...surface(current, 0, 0)) * scale));
     const next = { frame: unit(multiply(roll, current.frame)), facing: direction };
-    const position = surface(next, 0, 0).map((value) => value * scale);
-    if (placements.some((other) => overlaps(position, reach, other, scale))) break;
+    const position = surface(next, 0, 0).map((value) => value * scale); const here = surface(current, 0, 0).map((value) => value * scale);
+    if (placements.some((other) => overlaps(position, reach, other, scale) && gap(position, other) <= gap(here, other))) break;
     current = next;
   }
   return current;
