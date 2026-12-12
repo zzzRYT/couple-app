@@ -1,0 +1,65 @@
+import { act, renderHook } from '@testing-library/react-native';
+import { usePlanetEmotes } from '../EmoteLayer';
+import { EMOTE_MS, type LiveEmote, type PlanetNote } from '../emotes';
+
+jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+
+function client(rows: PlanetNote[]) {
+  const rpc = jest.fn<Promise<{ error: null }>, [string, Record<string, unknown>]>(async () => ({ error: null }));
+  return { rpc, from: () => ({ select: () => ({ eq: async () => ({ data: rows, error: null }) }) }) };
+}
+const partnerNote: PlanetNote = { author: 'two', phrase: 4, emoji: 0, created_at: '2026-12-14T00:00:00Z', seen_at: null, reply: null, replied_at: null, reply_seen_at: null };
+
+it('delivers the partner note once Aroomi is drawn, marks it seen, and does not broadcast the delivery', async () => {
+  jest.useFakeTimers();
+  const api = client([partnerNote]); const share = jest.fn();
+  const hook = await renderHook(() => usePlanetEmotes(api as never, 'space', 'one', true, undefined, share));
+  await act(async () => {});
+  expect(hook.result.current.mine.emote).toBeNull();
+  await act(async () => { hook.result.current.mine.anchor(100, 200, true); });
+  expect(hook.result.current.mine.emote).toMatchObject({ expression: 'shy', gesture: 'wiggle', phrase: 4, emoji: 0 });
+  expect(hook.result.current.bubbles.me).toMatchObject({ phrase: 4, emoji: 0, dot: 'partner' });
+  expect(share).not.toHaveBeenCalled();
+  await act(async () => { jest.advanceTimersByTime(EMOTE_MS); });
+  expect(api.rpc).toHaveBeenCalledWith('planet_note_seen', { target: 'space' });
+  await hook.unmount(); jest.useRealTimers();
+});
+
+it('leaves a note, shares the reaction through presence, then withdraws it', async () => {
+  jest.useFakeTimers();
+  const api = client([]); let shared: LiveEmote | null = null;
+  const share = jest.fn((next: LiveEmote | null | ((current: LiveEmote | null) => LiveEmote | null)) => { shared = typeof next === 'function' ? next(shared) : next; });
+  const hook = await renderHook(() => usePlanetEmotes(api as never, 'space', 'one', true, undefined, share));
+  await act(async () => { expect(await hook.result.current.leave(null, null)).toBe(false); });
+  expect(api.rpc).not.toHaveBeenCalled();
+  await act(async () => { expect(await hook.result.current.leave(5, null)).toBe(true); });
+  expect(api.rpc).toHaveBeenCalledWith('planet_note_leave', { target: 'space', new_phrase: 5, new_emoji: null });
+  expect(shared).toMatchObject({ expression: 'love', gesture: 'pop', phrase: 5 });
+  await act(async () => { jest.advanceTimersByTime(EMOTE_MS); });
+  expect(shared).toBeNull();
+  await hook.unmount(); jest.useRealTimers();
+});
+
+const presence = { userId: 'two', position: [0, 1, 0] as const, facing: 0, orientation: [0, 0, 0, 1] as const, action: 'idle' as const, carriedItemId: null, updatedAt: 1, emote: { id: 7, gesture: 'hello' as const, expression: 'joy' as const, phrase: 0, emoji: null } };
+
+it('does not count live words as delivered while the planet tab is hidden', async () => {
+  jest.useFakeTimers();
+  const api = client([]);
+  const hook = await renderHook(() => usePlanetEmotes(api as never, 'space', 'one', false, presence, jest.fn()));
+  await act(async () => { jest.advanceTimersByTime(EMOTE_MS); });
+  expect(hook.result.current.bubbles.partner).toBeNull();
+  expect(api.rpc).not.toHaveBeenCalled();
+  await hook.unmount(); jest.useRealTimers();
+});
+
+it('shows a partner\'s live words over the partner and counts them as delivered', async () => {
+  jest.useFakeTimers();
+  const api = client([]);
+  const hook = await renderHook(() => usePlanetEmotes(api as never, 'space', 'one', true, presence, jest.fn()));
+  await act(async () => {});
+  expect(hook.result.current.partner.emote).toMatchObject({ id: 7, gesture: 'hello' });
+  expect(hook.result.current.bubbles.partner).toMatchObject({ phrase: 0, dot: 'partner' });
+  await act(async () => { jest.advanceTimersByTime(EMOTE_MS); });
+  expect(api.rpc).toHaveBeenCalledWith('planet_note_seen', { target: 'space' });
+  await hook.unmount(); jest.useRealTimers();
+});

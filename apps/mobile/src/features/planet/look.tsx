@@ -38,6 +38,8 @@ export function Dressed({ shadows, children }: { shadows: boolean; children: Rea
   useFrame(() => group.current?.traverse((node) => {
     const mesh = node as Mesh;
     if (!mesh.isMesh) return;
+    // A see-through overlay such as Aroomi's face would cast its whole quad as a shadow.
+    if (mesh.userData.overlay) { mesh.castShadow = false; mesh.receiveShadow = shadows; return; }
     // glTF asks for flat normals when a mesh has none; without them the hemisphere and key lights leave it black.
     if (!mesh.geometry.hasAttribute('normal')) mesh.geometry.computeVertexNormals();
     if (mesh.material instanceof MeshStandardMaterial) mesh.material = toonOf(mesh.material);

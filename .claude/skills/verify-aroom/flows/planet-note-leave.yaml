@@ -1,0 +1,9 @@
+appId: com.jinjinstar.aroom.dev
+---
+# Continues in the open note sheet: picks 보고 싶어 and the heart, then leaves them with Aroomi.
+- tapOn: "보고 싶어"
+- tapOn: "하트"
+- tapOn: "아루미에게 맡기기"
+- extendedWaitUntil:
+    visible: "다음에 열면 아루미가 .*에게 전해 줄게요"
+    timeout: 10000

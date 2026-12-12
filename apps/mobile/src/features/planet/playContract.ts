@@ -37,9 +37,12 @@ export function validateItemEdit(item: PlanetItem, userId: string, expectedVersi
   return item.reservation.userId === userId ? 'ok' : 'in-use';
 }
 
+import type { LiveEmote } from './emotes';
+
 /** Cosmetic action hook for the emotes task. These events never grant rewards. */
 export type ArumiAction = 'idle' | 'walk' | 'carry' | 'sit' | 'happy';
-export type PartnerPresence = { userId: string; position: SurfaceVector; facing: number; orientation: readonly [number, number, number, number]; action: ArumiAction; carriedItemId: string | null; updatedAt: number };
+// emote comes from the other device; read it through parseEmote.
+export type PartnerPresence = { userId: string; position: SurfaceVector; facing: number; orientation: readonly [number, number, number, number]; action: ArumiAction; carriedItemId: string | null; updatedAt: number; emote?: LiveEmote | null };
 export type PresenceState = Readonly<Record<string, PartnerPresence>>;
 export type PresenceEvent = { type: 'update'; value: PartnerPresence } | { type: 'leave'; userId: string } | { type: 'expire'; before: number };
 export function reducePresence(state: PresenceState, event: PresenceEvent): PresenceState {
