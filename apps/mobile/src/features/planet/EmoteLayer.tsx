@@ -75,7 +75,8 @@ export function usePlanetEmotes(client: ReturnType<typeof createSupabase>, space
     heard.current = partnerEmote.id;
     if (partnerEmote.phrase === null && partnerEmote.emoji === null) return;
     bubble('partner', { id: partnerEmote.id, phrase: partnerEmote.phrase, emoji: partnerEmote.emoji, name: names.partner, age: { key: 'planet.noteJustNow', n: 0 }, dot: 'partner' });
-    later(EMOTE_MS, () => void notes.refresh().then(() => notes.seen()));
+    // seen() rereads the notes after writing, so the words heard live are not delivered a second time.
+    later(EMOTE_MS, () => void notes.seen());
   }, [partnerEmote?.id, active]); // One bubble per received emote id.
   const say = (phrase: number | null, emoji: number | null) => {
     const id = Date.now(); play({ id, ...reactionTo(phrase, emoji), phrase, emoji }, true);
