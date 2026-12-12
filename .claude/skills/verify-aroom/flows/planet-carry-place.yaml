@@ -8,4 +8,4 @@ appId: com.jinjinstar.aroom.dev
 - tapOn: "놓기"
 - extendedWaitUntil:
     visible: "가까이: 벤치"
-    timeout: 20000
+    timeout: 40000

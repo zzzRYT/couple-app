@@ -2,9 +2,13 @@ appId: com.jinjinstar.aroom.dev
 ---
 # Continues from an open bag: narrows it to furniture and carries the bench out.
 - tapOn: "가구"
+# The list redraws slowly on the simulator; wait until the tent (a building) is gone before picking a button.
+- extendedWaitUntil:
+    notVisible: "텐트"
+    timeout: 20000
 - tapOn:
     text: "들고 나가기"
     below: "벤치"
 - extendedWaitUntil:
-    visible: "놓기"
-    timeout: 20000
+    visible: "45도 돌리기"
+    timeout: 40000

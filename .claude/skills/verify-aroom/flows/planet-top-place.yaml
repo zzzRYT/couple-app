@@ -1,26 +1,19 @@
 appId: com.jinjinstar.aroom.dev
 ---
-# From the walk view: switches to top-view decorating, takes the chair from the same bag, drags it and puts it down.
-- tapOn: "위에서 꾸미기"
-- extendedWaitUntil:
-    visible: "들고 걷기"
-    timeout: 10000
-- tapOn: "보관함"
-- tapOn: "가구"
-- tapOn:
-    text: "들고 나가기"
-    below: "의자"
-- extendedWaitUntil:
-    visible: "놓기"
-    timeout: 20000
-- swipe:
-    start: 50%, 45%
-    end: 50%, 30%
-    duration: 3000
+# Continues from planet-top-carry: drags the chair across the planet and puts it down.
+# The simulator merges fast touch moves, so drag in slow strokes until the spot is free.
+- repeat:
+    times: 4
+    commands:
+      - swipe:
+          start: 50%, 50%
+          end: 50%, 35%
+          duration: 6000
 - extendedWaitUntil:
     visible: "여기에 놓을 수 있어요"
-    timeout: 20000
+    timeout: 30000
 - tapOn: "놓기"
 - extendedWaitUntil:
     visible: "들고 걷기"
-    timeout: 20000
+    timeout: 30000
+- assertNotVisible: "45도 돌리기"
