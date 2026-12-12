@@ -1,0 +1,19 @@
+appId: com.jinjinstar.aroom.dev
+---
+# Continues from planet-top-carry: drags the chair across the planet and puts it down.
+# The simulator merges fast touch moves, so drag in slow strokes until the spot is free.
+- repeat:
+    times: 4
+    commands:
+      - swipe:
+          start: 50%, 50%
+          end: 50%, 35%
+          duration: 6000
+- extendedWaitUntil:
+    visible: "여기에 놓을 수 있어요"
+    timeout: 30000
+- tapOn: "놓기"
+- extendedWaitUntil:
+    visible: "들고 걷기"
+    timeout: 30000
+- assertNotVisible: "45도 돌리기"

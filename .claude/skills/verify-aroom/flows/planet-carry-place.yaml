@@ -1,0 +1,11 @@
+appId: com.jinjinstar.aroom.dev
+---
+# Continues while carrying: turns the object 45 degrees and puts it down in front of Aroomi.
+- tapOn: "45도 돌리기"
+- extendedWaitUntil:
+    visible: "방향 45도"
+    timeout: 10000
+- tapOn: "놓기"
+- extendedWaitUntil:
+    visible: "가까이: 벤치"
+    timeout: 40000

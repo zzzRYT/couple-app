@@ -1,191 +1,245 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Image, KeyboardAvoidingView, PanResponder, Platform, Pressable, Text, View } from 'react-native';
+import { randomUUID } from 'expo-crypto';
+import { AccessibilityInfo, Alert, PanResponder, Pressable, Text, View } from 'react-native';
 import { Canvas as BackgroundCanvas, LinearGradient, Rect, vec } from '@shopify/react-native-skia';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useType } from '../../theme/typography';
 import { V1_FEATURES } from '../../config/features';
-import { Button, TextField, useTabBarClearance } from '../../ui/components';
-import { useLoopActive } from '../../ui/motion';
+import { useApp } from '../../lib/AppContext';
 import { dayCount } from '../../lib/dday';
+import { useType } from '../../theme/typography';
+import { useTabBarClearance } from '../../ui/components';
+import { useLoopActive } from '../../ui/motion';
 import { roomVariant } from '../settings/followTime';
 import { drag, face, inertia, initialCamera, pinch, themes, type Camera } from './model';
+import { planetLevel } from './level';
 import { PlanetScene } from './PlanetScene';
-import { fitObject, planetLevel } from './level';
-import { canPlace, spots, type Placement } from './placement';
-import { readPlanet, writePlanet, type PlanetData } from './planetStorage';
-import { demoAsset } from './demoAsset';
-import { disposePlanetAsset, loadPlanetAsset } from './planetAsset';
-import type { Object3D } from 'three';
+import { SurfaceAnchor } from './SurfaceAnchor';
 import { SampleObject } from './SampleObject';
-import { fakeGenerator, type GenerationInput, type GenerationJob } from './generator';
-import { pickRegion } from './photo';
-import { initialWalker, walk, walkerCoordinates, walkSpeed } from './walk';
+import { PlayPanel } from './PlayPanel';
+import { DevCreatePanel } from './DevCreatePanel';
+import { PartnerAvatar } from './PartnerAvatar';
+import { ArumiActionContext } from './ArumiActionContext';
+import { planetCatalog } from './playCatalog';
+import { surfaceDistance, validateSurfacePlacement, type ArumiAction, type SurfaceVector } from './playContract';
+import { usePlanetPlay } from './usePlanetPlay';
+import { usePlanetPresence } from './usePlanetPresence';
+import { initialWalker, walk, walkerCoordinates, walkerPose, walkSpeed } from './walk';
+import type { SharedPlanetItem } from './playApi';
+import { spots, type Placement } from './placement';
 
-const generator = fakeGenerator();
-type Spot = Placement | 'planet.capacity' | 'planet.noSpace' | 'planet.failed';
+const interactionLabels: Record<string, string> = { sit: 'planet.playSit', toggle: 'planet.playToggle', open: 'planet.playOpen', tend: 'planet.playTend' };
 const walkActions = { walkForward: 0, walkRight: Math.PI / 2, walkBack: Math.PI, walkLeft: -Math.PI / 2 };
+const radians = Math.PI / 180;
+function vector(latitude: number, longitude: number): SurfaceVector {
+  const lat = latitude * radians; const lon = longitude * radians;
+  return [Math.cos(lat) * Math.sin(lon), Math.sin(lat), Math.cos(lat) * Math.cos(lon)];
+}
+function coordinates(position: SurfaceVector) {
+  return { latitude: Math.asin(Math.max(-1, Math.min(1, position[1]))) / radians, longitude: Math.atan2(position[0], position[2]) / radians };
+}
+/** Korean trace copy picks 을 or 를 from the name's last syllable; other locales ignore {eul}. */
+export function objectName(name: string) {
+  const syllable = name.charCodeAt(name.length - 1) - 0xac00;
+  return { name, eul: syllable >= 0 && syllable < 11172 && syllable % 28 ? '을' : '를' };
+}
+function surfacePreview(walker: typeof initialWalker, scale: number): SurfaceVector {
+  const ahead = walk(walker, walker.facing, 0.42 * scale, scale, []);
+  const point = walkerCoordinates(ahead);
+  return vector(point.latitude, point.longitude);
+}
 
 export function PlanetScreen({ spaceId, anniversary, timeZone, now }: { spaceId: string; anniversary: string; timeZone: string; now: string }) {
   const { t } = useTranslation(); const { type } = useType(); const insets = useSafeAreaInsets(); const clearance = useTabBarClearance();
-  const active = useLoopActive();
-  const [devEntitlement, setDevEntitlement] = useState(false);
-  const [data, setData] = useState<PlanetData | null>(null);
-  const [asset, setAsset] = useState<Object3D | null>(null);
-  const [message, setMessage] = useState('');
-  const [busy, setBusy] = useState(false); const saving = useRef(false);
-  useEffect(() => {
-    let live = true; let loaded: Object3D | null = null;
-    void readPlanet(spaceId).then((value) => { if (live) setData(value); }).catch(() => { if (live) setMessage('planet.storageError'); });
-    void loadPlanetAsset(demoAsset).then((value) => { loaded = value; if (live) setAsset(value); else disposePlanetAsset(value); }).catch(() => { if (live) setMessage('planet.assetError'); });
-    return () => { live = false; if (loaded) disposePlanetAsset(loaded); };
-  }, [spaceId]);
-  const save = async (next: PlanetData) => {
-    if (saving.current) return false;
-    saving.current = true; setBusy(true);
-    try { await writePlanet(spaceId, next); setData(next); return true; }
-    catch { setMessage('planet.storageError'); return false; }
-    finally { saving.current = false; setBusy(false); }
-  };
-  const [creating, setCreating] = useState(false); const [prompt, setPrompt] = useState(''); const [photo, setPhoto] = useState<string | null>(null);
-  const [job, setJob] = useState<GenerationJob | null>(null); const [panelHeight, setPanelHeight] = useState(0); const [pillBottom, setPillBottom] = useState(0);
-  useEffect(() => {
-    if (!job || (job.state !== 'queued' && job.state !== 'running')) return;
-    const timer = setTimeout(() => setJob((current) => current ? generator.poll(current) : current), 1000);
-    return () => clearTimeout(timer);
-  }, [job]);
-  const [size, setSize] = useState({ width: 0, height: 0 });
+  const { supabase, realtime, userId } = useApp(); const active = useLoopActive();
+  const play = usePlanetPlay(supabase, realtime, spaceId);
   const [camera, setCamera] = useState(initialCamera); const cameraRef = useRef(camera);
-  const [reducedMotion, setReducedMotion] = useState(false); const reduced = useRef(false); const frame = useRef(0);
-  const previous = useRef<{ x: number; y: number; distance: number; time: number; velocity: number } | null>(null);
-  const update = (next: Camera) => { cameraRef.current = next; setCamera(next); };
-  const [walking, setWalking] = useState(false); const [walkBlend, setWalkBlend] = useState(0); const zoomFrame = useRef(0);
-  const [walker, setWalker] = useState(initialWalker); const walkerRef = useRef(walker); const [blocked, setBlocked] = useState(false);
-  const stick = useRef<number | null>(null); const world = useRef({ walking, scale: 1, placements: [] as readonly Placement[] });
+  const [walker, setWalker] = useState(initialWalker); const walkerRef = useRef(walker);
+  const [tester, setTester] = useState(false); const [devEntitlement, setDevEntitlement] = useState(false); const [creating, setCreating] = useState(false);
+  const [walking, setWalking] = useState(false); const [walkBlend, setWalkBlend] = useState(0); const blendRef = useRef(0); const [top, setTop] = useState(false); const [bag, setBag] = useState(false);
+  const [switching, setSwitching] = useState(false); const [yaw, setYaw] = useState(0);
+  const [topPosition, setTopPosition] = useState<SurfaceVector>([0, 1, 0]); const topRef = useRef(topPosition); topRef.current = topPosition;
+  const sampleRequest = useRef(randomUUID());
+  const seatTimer = useRef<ReturnType<typeof setTimeout> | null>(null); const seatPrevious = useRef<typeof initialWalker | null>(null);
+  const [blocked, setBlocked] = useState(''); const [action, setAction] = useState<ArumiAction>('idle');
+  const [reducedMotion, setReducedMotion] = useState(false); const reduced = useRef(false); reduced.current = reducedMotion; const [size, setSize] = useState({ width: 0, height: 0 });
+  const count = dayCount(anniversary, now, timeZone); const timeOfDay = roomVariant('follow_time', now, timeZone);
+  const earned = planetLevel(count.ok ? Math.max(0, count.dayCount - 1) : 0);
+  const growth = planetLevel(0, [earned.level, play.maxLevel]);
+  const local = walkerCoordinates(walker); const localPosition = vector(local.latitude, local.longitude); const localPose = walkerPose(walker, growth.scale);
+  const partners = usePlanetPresence(supabase, spaceId, userId, { position: localPosition, facing: walker.facing, orientation: localPose.quaternion, action: play.held ? 'carry' : action, carriedItemId: play.held?.item.id ?? null });
+  const others = play.items.filter((item) => item.position && item.id !== play.held?.item.id);
+  const footprints = [...others.map((item) => ({ id: item.id, position: item.position!, radius: planetCatalog[item.asset_id]?.radius ?? 0.4 })), ...play.plots];
+  const placements: Placement[] = others.map((item) => ({ id: item.id, ...coordinates(item.position!), heading: item.yaw, radius: (planetCatalog[item.asset_id]?.radius ?? 0.4) * growth.scale / 3.2, assetId: item.asset_id }));
+  const collisionPlacements: Placement[] = [...placements, ...play.plots.map((plot) => ({ id: plot.id, ...coordinates(plot.position), heading: 0, radius: plot.radius * growth.scale / 3.2 }))];
+  const candidate = play.held ? (top ? topPosition : surfacePreview(walker, growth.scale)) : null;
+  const heldMeta = play.held ? planetCatalog[play.held.item.asset_id] : null;
+  const validity = candidate && play.held && heldMeta ? validateSurfacePlacement({ id: play.held.item.id, position: candidate, radius: heldMeta.radius }, footprints, play.items.filter((item) => item.position).length, growth.capacity, 3.2, !!play.held.item.position) : 'invalid';
+  const validityKey = validity === 'ok' ? 'planet.playValid' : validity === 'capacity' ? 'planet.playCapacity' : validity === 'overlap' ? 'planet.playOverlap' : 'planet.playInvalid';
+  const world = useRef({ walking, top, held: play.held, scale: growth.scale, placements: collisionPlacements, footprints });
+  world.current = { walking, top, held: play.held, scale: growth.scale, placements: collisionPlacements, footprints };
+  const stick = useRef<number | null>(null); const frame = useRef(0); const spin = useRef(0); const previous = useRef<{ x: number; y: number; distance: number; time: number; velocity: number } | null>(null);
+  const updateCamera = (next: Camera) => { cameraRef.current = next; setCamera(next); };
   const stride = (direction: number, distance: number) => {
-    const next = walk(walkerRef.current, direction, distance, world.current.scale, world.current.placements);
-    setBlocked(next.frame === walkerRef.current.frame); walkerRef.current = next; setWalker(next);
+    if (seatTimer.current) { clearTimeout(seatTimer.current); seatTimer.current = null; setAction('idle'); if (seatPrevious.current) { walkerRef.current = seatPrevious.current; setWalker(seatPrevious.current); seatPrevious.current = null; void play.leaveSeat(); } }
+    const state = world.current;
+    const next = walk(walkerRef.current, direction, distance, state.scale, state.placements);
+    const held = state.held; const meta = held && planetCatalog[held.item.asset_id];
+    const nextSpot = held && meta ? surfacePreview(next, state.scale) : null;
+    const canCarry = !held || !meta || !nextSpot || validateSurfacePlacement({ id: held.item.id, position: nextSpot, radius: meta.radius }, state.footprints, 0, 1, 3.2, true) === 'ok';
+    if (canCarry) { setBlocked(next.frame === walkerRef.current.frame ? 'planet.walkBlocked' : ''); walkerRef.current = next; setWalker(next); }
+    else setBlocked('planet.walkBlocked');
   };
-  const toggleWalk = () => {
-    const next = !walking; setWalking(next); setBlocked(false); stick.current = null; cancelAnimationFrame(frame.current); cancelAnimationFrame(zoomFrame.current);
-    const target = next ? 1 : 0; if (reduced.current) { setWalkBlend(target); return; }
-    let last = Date.now(); const end = last + 600;
-    const zoom = () => {
-      const nowMs = Date.now(); const step = (nowMs - last) / 600; last = nowMs;
-      if (nowMs >= end) { setWalkBlend(target); return; }
-      setWalkBlend((value) => Math.max(0, Math.min(1, value + (next ? step : -step)))); zoomFrame.current = requestAnimationFrame(zoom);
-    };
-    zoomFrame.current = requestAnimationFrame(zoom);
-  };
-  useEffect(() => {
-    void AccessibilityInfo.isReduceMotionEnabled().then((value) => { reduced.current = value; setReducedMotion(value); });
-    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', (value) => { reduced.current = value; setReducedMotion(value); });
-    return () => { subscription.remove(); cancelAnimationFrame(frame.current); cancelAnimationFrame(zoomFrame.current); };
-  }, []);
-  useEffect(() => { if (!active) cancelAnimationFrame(frame.current); }, [active]);
-  const responder = useMemo(() => PanResponder.create({
-    onStartShouldSetPanResponderCapture: () => true,
-    onMoveShouldSetPanResponderCapture: () => true,
-    onPanResponderGrant: () => { cancelAnimationFrame(frame.current); previous.current = null; },
-    onPanResponderMove: (event, gesture) => {
-      if (world.current.walking) {
-        // The drag is a joystick: its direction from the touch start steers, and the walk lasts until the finger lifts.
-        if (Math.hypot(gesture.dx, gesture.dy) <= 12) return;
-        const resting = stick.current === null; stick.current = Math.atan2(gesture.dx, -gesture.dy); if (!resting) return;
-        let last = Date.now();
-        const stroll = () => { if (stick.current === null) return; const nowMs = Date.now(); stride(stick.current, walkSpeed * Math.min(1000, nowMs - last) / 1000); last = nowMs; frame.current = requestAnimationFrame(stroll); };
-        frame.current = requestAnimationFrame(stroll); return;
-      }
+  const joystick = useMemo(() => PanResponder.create({
+    onStartShouldSetPanResponder: () => true, onMoveShouldSetPanResponder: () => true,
+    onPanResponderMove: (_event, gesture) => {
+      if (Math.hypot(gesture.dx, gesture.dy) <= 12) return;
+      const resting = stick.current === null; stick.current = Math.atan2(gesture.dx, -gesture.dy); if (!resting) return;
+      setAction('walk'); let last = Date.now();
+      const advance = () => { if (stick.current === null) return; const current = Date.now(); stride(stick.current, walkSpeed * Math.min(1000, current - last) / 1000); last = current; frame.current = requestAnimationFrame(advance); };
+      frame.current = requestAnimationFrame(advance);
+    },
+    onPanResponderRelease: () => { stick.current = null; setAction('idle'); },
+    onPanResponderTerminate: () => { stick.current = null; setAction('idle'); },
+  }), []);
+  const surface = useMemo(() => PanResponder.create({
+    onStartShouldSetPanResponder: () => true, onMoveShouldSetPanResponder: () => true,
+    onPanResponderGrant: () => { cancelAnimationFrame(spin.current); previous.current = null; },
+    onPanResponderMove: (event) => {
       const touches = event.nativeEvent.touches; const first = touches[0]; if (!first) return;
       const second = touches[1]; const distance = second ? Math.hypot(first.pageX - second.pageX, first.pageY - second.pageY) : 0;
-      const nowMs = Date.now(); const last = previous.current;
-      let velocity = 0;
+      const last = previous.current; const nowMs = Date.now(); let velocity = 0;
       if (last && !!distance === !!last.distance) {
-        if (distance && last.distance) update(pinch(cameraRef.current, distance / last.distance));
-        else { const dx = first.pageX - last.x; update(drag(cameraRef.current, dx, first.pageY - last.y)); velocity = dx / Math.max(1, nowMs - last.time); }
+        if (distance && last.distance) updateCamera(pinch(cameraRef.current, distance / last.distance));
+        else if (world.current.top && world.current.held) {
+          const point = coordinates(topRef.current); const lat = Math.max(-89.9, Math.min(89.9, point.latitude - (first.pageY - last.y) * 0.3));
+          const lon = ((point.longitude + (first.pageX - last.x) * 0.3 + 540) % 360) - 180;
+          setTopPosition(vector(lat, lon));
+        } else { const dx = first.pageX - last.x; updateCamera(drag(cameraRef.current, dx, first.pageY - last.y)); velocity = dx / Math.max(1, nowMs - last.time); }
       }
       previous.current = { x: first.pageX, y: first.pageY, distance, time: nowMs, velocity };
     },
     onPanResponderRelease: () => {
-      stick.current = null; if (world.current.walking) return;
       const start = Date.now(); const velocity = previous.current && start - previous.current.time < 100 ? previous.current.velocity : 0; let last = start;
-      const animate = () => { const nowMs = Date.now(); const speed = inertia(velocity, nowMs - start, reduced.current); if (!speed) return; update(drag(cameraRef.current, speed * (nowMs - last), 0)); last = nowMs; frame.current = requestAnimationFrame(animate); };
-      frame.current = requestAnimationFrame(animate); previous.current = null;
+      const animate = () => { const nowMs = Date.now(); const speed = inertia(velocity, nowMs - start, reduced.current); if (!speed) return; updateCamera(drag(cameraRef.current, speed * (nowMs - last), 0)); last = nowMs; spin.current = requestAnimationFrame(animate); };
+      spin.current = requestAnimationFrame(animate); previous.current = null;
     },
-    onPanResponderTerminate: () => { stick.current = null; previous.current = null; },
+    onPanResponderTerminate: () => { previous.current = null; },
   }), []);
-  const count = dayCount(anniversary, now, timeZone); const timeOfDay = roomVariant('follow_time', now, timeZone);
-  // shortcut: replace the development entitlement with a server-verified purchase before release.
-  const earned = planetLevel(count.ok ? Math.max(0, count.dayCount - 1) : 0, devEntitlement ? [4] : []);
-  const growth = planetLevel(0, [earned.level, data?.maxLevel ?? 1]);
-  world.current = { walking, scale: growth.scale, placements: data?.placements ?? [] };
-  useEffect(() => { if (data && !busy && message !== 'planet.storageError' && earned.level > data.maxLevel) void save({ ...data, maxLevel: earned.level }); }, [data, earned.level, busy, message]);
-  const spotFor = (object: Pick<Placement, 'radius' | 'assetId' | 'scale'>, placements: readonly Placement[]): Spot => {
-    if (placements.length >= growth.capacity) return 'planet.capacity';
-    const id = `${Date.now()}-${placements.length}`;
-    return spots.map((position): Placement => ({ ...position, ...object, id, heading: 0 })).find((item) => canPlace(placements, item, growth.capacity, growth.scale, walkerCoordinates(walkerRef.current)) === 'ok') ?? 'planet.noSpace';
+  useEffect(() => {
+    let live = true;
+    if (V1_FEATURES.planet && userId) void (async () => { try { const { data } = await supabase.rpc('is_tester'); if (live) setTester(data === true); } catch { if (live) setTester(false); } })();
+    return () => { live = false; };
+  }, [supabase, userId]);
+  useEffect(() => {
+    void AccessibilityInfo.isReduceMotionEnabled().then(setReducedMotion);
+    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', setReducedMotion);
+    return () => { subscription.remove(); cancelAnimationFrame(frame.current); cancelAnimationFrame(spin.current); if (seatTimer.current) clearTimeout(seatTimer.current); };
+  }, []);
+  useEffect(() => {
+    const target = walking ? 1 : 0;
+    if (reducedMotion) { blendRef.current = target; setWalkBlend(target); return; }
+    let animation = 0; let last = Date.now();
+    const animate = () => {
+      const current = Date.now(); const change = (current - last) / 600; last = current;
+      blendRef.current = target ? Math.min(1, blendRef.current + change) : Math.max(0, blendRef.current - change);
+      setWalkBlend(blendRef.current);
+      if (blendRef.current !== target) animation = requestAnimationFrame(animate);
+    };
+    animation = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(animation);
+  }, [walking, reducedMotion]);
+  useEffect(() => { if (!active) { stick.current = null; cancelAnimationFrame(frame.current); } }, [active]);
+  const take = async (item: SharedPlanetItem) => {
+    if (!top && item.position && surfaceDistance(localPosition, item.position, 3.2) > (planetCatalog[item.asset_id]?.radius ?? 0.4) + 1.2) { setBlocked('planet.playTooFar'); return; }
+    if (!await play.take(item)) return;
+    const start = item.position ?? surfacePreview(walkerRef.current, growth.scale);
+    setYaw(item.yaw); setTopPosition(start); setBag(false);
+    // Top view turns the planet so the object being edited faces the camera.
+    if (top) { const point = coordinates(start); updateCamera(face(cameraRef.current, point.latitude, point.longitude)); }
+    if (!top) setWalking(true);
   };
-  const preview = useMemo(() => {
-    if (!data || job?.state !== 'succeeded') return null;
-    const fit = fitObject(job.boundingRadius, growth.maxObject);
-    return fit ? spotFor({ ...fit, assetId: job.assetId }, data.placements) : 'planet.failed';
-  }, [data, job, growth.level]);
-  useEffect(() => { if (preview && typeof preview !== 'string') update(face(cameraRef.current, preview.latitude, preview.longitude)); }, [job]);
-  // shortcut: the fake generator only makes the sample tree; render inventory assets by id once they exist.
-  const rendered = useMemo(() => [...(data?.placements ?? []), ...(preview && typeof preview !== 'string' ? [preview] : [])].flatMap((item) => item.assetId === 'sample-tree' ? [{ ...item, content: <group scale={item.scale ?? 1}><SampleObject /></group> }] : asset ? [{ ...item, content: <primitive object={asset.clone()} /> }] : []), [asset, data, preview]);
-  const place = async (spot: Spot) => {
-    if (!data) return false;
-    if (typeof spot === 'string') { setMessage(spot); return false; }
-    const saved = await save({ maxLevel: growth.level, placements: [...data.placements, spot] });
-    if (saved) setMessage('');
-    return saved;
+  const sampleSpot = spots.map((spot) => vector(spot.latitude, spot.longitude)).find((position) => validateSurfacePlacement({ id: 'test-preview', position, radius: 0.4 }, footprints, play.items.filter((item) => item.position).length, growth.capacity, 3.2) === 'ok');
+  const createSample = async () => {
+    if (!sampleSpot) return false;
+    const item = await play.createTestSample(sampleRequest.current);
+    if (!item || !await play.take(item)) return false;
+    const committed = await play.commit(sampleSpot, 0);
+    if (committed) sampleRequest.current = randomUUID();
+    return committed;
   };
-  const closeCreate = () => { setCreating(false); setJob(null); setPhoto(null); setMessage(''); };
-  const submit = (input: GenerationInput) => { setMessage(''); setJob(generator.submit(input)); };
-  const choosePhoto = async (source: 'camera' | 'library') => {
-    try {
-      const picked = await pickRegion(source);
-      if (picked === 'denied') setMessage('planet.photoDenied');
-      else if (picked !== 'cancelled') { setPhoto(picked.uri); setMessage(''); }
-    } catch { setMessage('planet.photoError'); }
+  const store = async (item: SharedPlanetItem) => { if (await play.take(item)) await play.commit(null, item.yaw); };
+  const interact = async (item: SharedPlanetItem, requestedAction = planetCatalog[item.asset_id]?.interaction ?? 'look') => {
+    if (!item.position || surfaceDistance(localPosition, item.position, 3.2) > (planetCatalog[item.asset_id]?.radius ?? 0.4) + 1.2) { setBlocked('planet.playTooFar'); return; }
+    if (seatTimer.current) { clearTimeout(seatTimer.current); seatTimer.current = null; }
+    if (seatPrevious.current) { walkerRef.current = seatPrevious.current; setWalker(seatPrevious.current); seatPrevious.current = null; await play.leaveSeat(); }
+    const result = await play.interact(item, requestedAction); if (!result) return;
+    const previousWalker = walkerRef.current;
+    if (result.action === 'sit' && result.seat !== null) {
+      const [x, y, z] = item.position; const eastLength = Math.hypot(x, z);
+      const east: SurfaceVector = eastLength > 0.0001 ? [z / eastLength, 0, -x / eastLength] : [1, 0, 0];
+      const offset = result.seat === 0 ? -0.09 : 0.09;
+      const point = [x + east[0] * offset, y, z + east[2] * offset] as const; const length = Math.hypot(...point);
+      const [px, py, pz] = point.map((value) => value / length); const qLength = Math.hypot(-pz!, 0, px!, 1 + py!);
+      const seated = { frame: (qLength < 0.0001 ? [1, 0, 0, 0] : [-pz! / qLength, 0, px! / qLength, (1 + py!) / qLength]) as typeof initialWalker.frame, facing: previousWalker.facing };
+      seatPrevious.current = previousWalker; walkerRef.current = seated; setWalker(seated);
+    }
+    setAction(result.action === 'sit' ? 'sit' : 'happy');
+    seatTimer.current = setTimeout(() => {
+      setAction('idle');
+      if (result.action === 'sit') { walkerRef.current = previousWalker; setWalker(previousWalker); seatPrevious.current = null; void play.leaveSeat(); }
+      seatTimer.current = null;
+    }, 3000);
   };
-  const backgroundColor = timeOfDay === 'day' ? themes.potato.sky[0] : '#1E1B3A';
+  const changeMode = () => { if (play.held) { setSwitching(true); return; } setTop(!top); setWalking(top); };
+  const switchAfter = async (place: boolean) => {
+    if (place && (!candidate || validity !== 'ok')) return;
+    if (await play.commit(place ? candidate : null, yaw)) { setSwitching(false); setTop(!top); setWalking(top); }
+  };
+  const recent = play.traces.find((trace) => trace.actor && trace.actor !== userId);
+  const recentItem = recent && play.items.find((item) => item.id === recent.item_id);
+  const nearby = others.filter((item) => item.position && surfaceDistance(localPosition, item.position, 3.2) <= (planetCatalog[item.asset_id]?.radius ?? 0.4) + 1.2).sort((a, b) => surfaceDistance(localPosition, a.position!, 3.2) - surfaceDistance(localPosition, b.position!, 3.2))[0];
+  const rendered = placements.map((item) => ({ ...item, content: <><SampleObject />{walking && nearby?.id === item.id && <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}><ringGeometry args={[item.radius + 0.03, item.radius + 0.05, 32]} /><meshBasicMaterial color="#F6C85D" /></mesh>}{play.items.find((owned) => owned.id === item.id)?.enabled && <mesh position={[0, 0.48, 0]}><sphereGeometry args={[0.09, 12, 8]} /><meshBasicMaterial color="#FFDF76" /></mesh>}</> }));
+  const button = (label: string, onPress: () => void, disabled = false) => <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={{ padding: 10, borderRadius: 18, backgroundColor: disabled ? '#DDD8D0' : '#FFFAF2' }}><Text>{label}</Text></Pressable>;
   const sky = timeOfDay === 'day' ? themes.potato.sky : ['#1E1B3A', '#3A3260'];
-  const notice = walking && blocked ? 'planet.walkBlocked' : message || (walking ? 'planet.walkHint' : '');
-  return <View style={{ flex: 1, backgroundColor }} onLayout={(event) => setSize(event.nativeEvent.layout)}>
+  return <View style={{ flex: 1, backgroundColor: sky[0] }} onLayout={(event) => setSize(event.nativeEvent.layout)}>
     <BackgroundCanvas pointerEvents="none" style={{ position: 'absolute', inset: 0 }}><Rect x={0} y={0} width={size.width} height={size.height}><LinearGradient start={vec(0, 0)} end={vec(0, size.height)} colors={sky} /></Rect></BackgroundCanvas>
-    <View onLayout={(event) => setPillBottom(event.nativeEvent.layout.y + event.nativeEvent.layout.height)} style={{ position: 'absolute', left: 20, top: insets.top + 16, zIndex: 1, borderRadius: 30, padding: 14, backgroundColor: timeOfDay === 'day' ? '#FFFAF2' : '#2E2942' }}>
-      <Text style={{ ...type('title'), color: timeOfDay === 'day' ? '#3F2D22' : '#F7EBDD' }}>{t('planet.days', { n: count.ok ? count.dayCount : 0 })}</Text>
+    <View style={{ position: 'absolute', left: 20, top: insets.top + 16, zIndex: 1, borderRadius: 30, padding: 14, backgroundColor: timeOfDay === 'day' ? '#FFFAF2' : '#2E2942' }}><Text style={{ ...type('title'), color: timeOfDay === 'day' ? '#3F2D22' : '#F7EBDD' }}>{t('planet.days', { n: count.ok ? count.dayCount : 0 })}</Text></View>
+    {tester && <Pressable accessibilityRole="switch" accessibilityState={{ checked: devEntitlement }} onPress={() => { if (devEntitlement) setDevEntitlement(false); else void play.testLevel().then((ok) => { if (ok) setDevEntitlement(true); }); }} style={{ position: 'absolute', right: 20, top: insets.top + 16, zIndex: 1, padding: 12, backgroundColor: '#FFFAF2', borderRadius: 20 }}><Text>{t('planet.devEntitlement', { level: growth.level })}</Text></Pressable>}
+    <View style={{ flex: 1 }} accessible accessibilityLabel={t('planet.a11y', { n: placements.length })} accessibilityActions={walking ? Object.keys(walkActions).map((name) => ({ name, label: t(`planet.${name}`) })) : [{ name: 'increment', label: t('planet.right') }, { name: 'decrement', label: t('planet.left') }, { name: 'zoomIn', label: t('planet.zoomIn') }, { name: 'zoomOut', label: t('planet.zoomOut') }]} onAccessibilityAction={(event) => { const name = event.nativeEvent.actionName; if (name in walkActions) stride(walkActions[name as keyof typeof walkActions], 0.3); else if (name === 'increment' || name === 'decrement') updateCamera(drag(cameraRef.current, name === 'increment' ? 30 : -30, 0)); else if (name === 'zoomIn' || name === 'zoomOut') updateCamera(pinch(cameraRef.current, name === 'zoomIn' ? 1.2 : 1 / 1.2)); }} {...surface.panHandlers}>
+      {active && <ArumiActionContext.Provider value={play.held ? 'carry' : action}><PlanetScene scene={{ theme: themes.potato, timeOfDay, camera }} reducedMotion={reducedMotion} scale={growth.scale} placements={rendered} walker={walker} walkBlend={walkBlend} objects={<>
+        {candidate && <SurfaceAnchor {...coordinates(candidate)} heading={yaw} surfaceScale={growth.scale}><mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.025, 0]}><ringGeometry args={[0.17, 0.21, 32]} /><meshBasicMaterial color={validity === 'ok' ? '#47A56A' : '#CE514A'} /></mesh><group scale={0.7}><SampleObject preview /></group></SurfaceAnchor>}
+        {play.held && <group position={localPose.position} quaternion={localPose.quaternion}><group position={[0, 0.28, 0.3]} scale={0.5}><SampleObject /></group></group>}
+        {partners.map((partner) => <PartnerAvatar key={partner.userId} partner={partner} scale={growth.scale} reducedMotion={reducedMotion} />)}
+      </>} /></ArumiActionContext.Provider>}
     </View>
-    {/* The create panel covers the lower screen, so the planet moves to the middle of the area left between it and the day count. */}
-    <View style={{ flex: 1, transform: [{ translateY: creating ? (pillBottom - panelHeight - clearance) / 2 : 0 }] }} accessible accessibilityLabel={t('planet.a11y', { n: data?.placements.length ?? 0 })} accessibilityActions={walking ? Object.keys(walkActions).map((name) => ({ name, label: t(`planet.${name}`) })) : [{ name: 'increment', label: t('planet.right') }, { name: 'decrement', label: t('planet.left') }, { name: 'zoomIn', label: t('planet.zoomIn') }, { name: 'zoomOut', label: t('planet.zoomOut') }]} onAccessibilityAction={(event) => { const action = event.nativeEvent.actionName; if (action in walkActions) stride(walkActions[action as keyof typeof walkActions], 0.3); else if (action === 'increment' || action === 'decrement') update(drag(cameraRef.current, action === 'increment' ? 30 : -30, 0)); else if (action === 'zoomIn' || action === 'zoomOut') update(pinch(cameraRef.current, action === 'zoomIn' ? 1.2 : 1 / 1.2)); }} {...responder.panHandlers}>
-      {active && <PlanetScene scene={{ theme: themes.potato, timeOfDay, camera }} reducedMotion={reducedMotion} scale={growth.scale} placements={rendered} walker={walker} walkBlend={walkBlend} />}
-    </View>
-    {V1_FEATURES.planet && <Pressable accessibilityRole="switch" accessibilityState={{ checked: devEntitlement }} onPress={() => setDevEntitlement((value) => !value)} style={{ position: 'absolute', right: 20, top: insets.top + 16, padding: 12, backgroundColor: '#FFFAF2', borderRadius: 20 }}><Text>{t('planet.devEntitlement', { level: growth.level })}</Text></Pressable>}
-    {!creating && <View style={{ position: 'absolute', alignSelf: 'center', bottom: clearance + 12, alignItems: 'center', gap: 8 }}>
-      <Pressable accessibilityRole="button" onPress={toggleWalk} style={{ padding: 12, borderRadius: 20, backgroundColor: '#FFFAF2' }}><Text>{t(walking ? 'planet.overview' : 'planet.walk')}</Text></Pressable>
-      <Pressable accessibilityRole="button" disabled={!data || !asset || busy} onPress={() => { if (data) void place(spotFor({ radius: 0.31 }, data.placements)); }} style={{ padding: 12, borderRadius: 20, backgroundColor: '#FFFAF2' }}><Text>{t('planet.devPlace')}</Text></Pressable>
-      <Button label={t('planet.create')} disabled={!data} onPress={() => { if (data && data.placements.length >= growth.capacity) { setMessage('planet.capacity'); return; } setMessage(''); setCreating(true); setJob(null); if (walking) toggleWalk(); }} />
-      {/* In the walk view this line lies on the planet, whose colours do not change at night. */}
-      {!!notice && <Text accessibilityLiveRegion="polite" style={{ color: timeOfDay === 'day' || walking ? '#3F2D22' : '#F7EBDD' }}>{t(notice)}</Text>}
-    </View>}
-    {creating && <KeyboardAvoidingView onLayout={(event) => setPanelHeight(event.nativeEvent.layout.height)} behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ position: 'absolute', bottom: clearance, left: 12, right: 12 }}>
-      <View style={{ backgroundColor: '#FFFAF2', borderRadius: 20, padding: 16, gap: 8 }}>
-        <Text>{t('planet.sampleNotice')}</Text>
-        {!job && <><TextField label={t('planet.createPrompt')} value={prompt} onChangeText={setPrompt} maxLength={300} multiline />
-          <Button label={t('planet.createSend')} disabled={!prompt.trim()} onPress={() => submit({ kind: 'text', prompt })} />
-          <View style={{ flexDirection: 'row', gap: 8 }}><Button compact variant="secondary" label={t('planet.photoTake')} onPress={() => void choosePhoto('camera')} /><Button compact variant="secondary" label={t('planet.photoPick')} onPress={() => void choosePhoto('library')} /></View>
-          {!!photo && <><Image accessibilityLabel={t('planet.photoRegion')} source={{ uri: photo }} style={{ width: 96, height: 96, borderRadius: 12, alignSelf: 'center' }} />
-            <Button label={t('planet.photoSend')} onPress={() => submit({ kind: 'photo', croppedRegionUri: photo })} /></>}</>}
-        {job && (job.state === 'queued' || job.state === 'running') && <><Text accessibilityLiveRegion="polite">{t(job.state === 'queued' ? 'planet.queued' : 'planet.running')}</Text><Button variant="secondary" label={t('common.cancel')} onPress={() => setJob(generator.cancel(job))} /></>}
-        {job?.state === 'succeeded' && preview && (typeof preview === 'string' ? <Text accessibilityLiveRegion="polite">{t(preview)}</Text> : <><Text>{t('planet.preview')}</Text>
-          <View style={{ flexDirection: 'row', gap: 8 }}><Button compact variant="secondary" label={t('planet.left')} onPress={() => update(drag(cameraRef.current, -30, 0))} /><Button compact variant="secondary" label={t('planet.right')} onPress={() => update(drag(cameraRef.current, 30, 0))} /></View>
-          <Button label={t('planet.place')} disabled={busy} onPress={() => void place(preview).then((saved) => { if (saved) { closeCreate(); setPrompt(''); } })} />
-          <Button variant="secondary" label={t('planet.regenerate')} onPress={() => setJob(null)} /></>)}
-        {job && ['failed', 'rejected', 'cancelled'].includes(job.state) && <><Text accessibilityLiveRegion="polite">{t(job.state === 'failed' ? 'planet.failed' : job.state === 'rejected' ? 'planet.rejected' : 'planet.cancelled')}</Text><Button label={t('common.retry')} onPress={() => setJob(null)} /></>}
-        {!!message && <Text accessibilityLiveRegion="polite">{t(message)}</Text>}
-        <Button variant="ghost" label={t('common.close')} onPress={closeCreate} />
+    {!bag && !creating && <View style={{ position: 'absolute', left: 14, right: 14, bottom: clearance + 12, alignItems: 'center', gap: 6 }}>
+      {/* Notices sit on a paper chip so they stay readable over the night sky and the planet alike. */}
+      {(partners.length > 0 || !!recentItem || !!play.error || !!blocked || (walking && !!nearby && !play.held) || !!candidate) && <View style={{ alignItems: 'center', gap: 2, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14, backgroundColor: '#FFFAF2' }}>
+        {partners.length > 0 && <Text accessibilityLiveRegion="polite">{t('planet.playPartnerHere')}</Text>}
+        {recent && recentItem && <Text accessibilityLiveRegion="polite">{t(`planet.trace.${recent.action}`, objectName(t(`planet.item.${recentItem.asset_id}`)))}</Text>}
+        {!!play.error && <Text accessibilityLiveRegion="polite">{t(play.error)}</Text>}
+        {!!blocked && <Text accessibilityLiveRegion="polite">{t(blocked)}</Text>}
+        {walking && nearby && !play.held && <Text>{t('planet.playTarget', { name: t(`planet.item.${nearby.asset_id}`) })}</Text>}
+        {candidate && <><Text accessibilityLiveRegion="polite">{t(validityKey)}</Text><Text>{t('planet.playAngle', { n: yaw })}</Text></>}
+      </View>}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 }}>
+        {!top && !play.held && button(t(walking ? 'planet.overview' : 'planet.walk'), () => setWalking(!walking))}
+        {walking && nearby && !play.held && <>
+          {button(t(interactionLabels[planetCatalog[nearby.asset_id]?.interaction ?? ''] ?? 'planet.playLook'), () => void interact(nearby), !play.online)}
+          {button(t('planet.playMove'), () => void take(nearby), !play.online)}
+          {button(t('planet.playStore'), () => Alert.alert(t('planet.playStore'), t('planet.playConfirmStore'), [{ text: t('common.cancel'), style: 'cancel' }, { text: t('planet.playStore'), onPress: () => void store(nearby) }]), !play.online)}
+        </>}
+        {tester && !play.held && button(t('planet.devPlace'), () => void createSample(), !play.online || !sampleSpot)}
+        {tester && !play.held && button(t('planet.create'), () => { setWalking(false); setCreating(true); }, !play.online || !sampleSpot)}
+        {button(t('planet.playBag'), () => setBag(true), !play.loaded || !!play.held)}
+        {button(t(top ? 'planet.playWalking' : 'planet.playTop'), changeMode)}
+        {play.held && <>{button(t('planet.playRotateLeft'), () => setYaw((value) => (value + 315) % 360))}{button(t('planet.playRotate'), () => setYaw((value) => (value + 45) % 360))}{button(t('planet.playPut'), () => { if (candidate) void play.commit(candidate, yaw); }, validity !== 'ok' || !play.online)}{button(t('planet.playCancel'), () => void play.cancel())}</>}
       </View>
-    </KeyboardAvoidingView>}
+      {switching && <View style={{ flexDirection: 'row', gap: 6 }}>{button(t('planet.playReturnSwitch'), () => void switchAfter(false))}{button(t('planet.playPlaceSwitch'), () => void switchAfter(true), validity !== 'ok')}{button(t('common.cancel'), () => setSwitching(false))}</View>}
+    </View>}
+    {walking && !bag && <View accessible accessibilityLabel={t('planet.walkHint')} style={{ position: 'absolute', left: 20, bottom: clearance + 100, width: 110, height: 110, borderRadius: 55, backgroundColor: '#EEDDC4', opacity: 0.8 }} {...joystick.panHandlers} />}
+    {creating && <DevCreatePanel onClose={() => setCreating(false)} onPlace={createSample} canPlace={!!sampleSpot} />}
+    <PlayPanel visible={bag} items={play.items} userId={userId} online={play.online} onClose={() => setBag(false)} onTake={(item) => void take(item)} onStore={(item) => void store(item)} onInteract={(item, requestedAction) => void interact(item, requestedAction)} />
   </View>;
 }

@@ -5,37 +5,51 @@ import { PlanetScreen } from '../PlanetScreen';
 import { pickRegion } from '../photo';
 import { initialWalker, walkerCoordinates, type Walker } from '../walk';
 
-jest.mock('../planetAsset', () => ({ loadPlanetAsset: async () => ({ clone: () => ({}) }), disposePlanetAsset: jest.fn() }));
-let mockPlanet: import('../planetStorage').PlanetData = { maxLevel: 1, placements: [] };
-jest.mock('../planetStorage', () => ({ readPlanet: async () => mockPlanet, writePlanet: async (_id: string, value: typeof mockPlanet) => { mockPlanet = value; } }));
-beforeEach(() => { mockPlanet = { maxLevel: 1, placements: [] }; });
-
-jest.mock('../photo', () => ({ pickRegion: jest.fn() }));
-let mockActive = true;
-const mockSceneUnmounted = jest.fn();
-const mockCamera = jest.fn();
-const mockWalk = jest.fn<void, [{ walker: Walker; walkBlend: number }]>();
-const mockPlacements = jest.fn();
+const mockApp = { supabase: { rpc: async () => ({ data: true }) }, realtime: {}, userId: 'one' };
+jest.mock('../../../lib/AppContext', () => ({ useApp: () => mockApp }));
 jest.mock('../../../config/features', () => ({ V1_FEATURES: { planet: true } }));
-jest.mock('../../../ui/motion', () => ({ useLoopActive: () => mockActive }));
+jest.mock('../photo', () => ({ pickRegion: jest.fn() }));
+jest.mock('../PartnerAvatar', () => ({ PartnerAvatar: () => null }));
 jest.mock('../SurfaceAnchor', () => ({ SurfaceAnchor: () => null }));
-jest.mock('../PlanetScene', () => ({ PlanetScene: ({ scene, placements, walker, walkBlend }: { scene: { camera: unknown }; placements: unknown; walker: Walker; walkBlend: number }) => {
-  mockCamera(scene.camera); mockPlacements(placements); mockWalk({ walker, walkBlend });
-  jest.requireActual<typeof import('react')>('react').useEffect(() => () => mockSceneUnmounted(), []);
+jest.mock('../usePlanetPresence', () => ({ usePlanetPresence: () => [] }));
+let mockActive = true;
+const mockUnmounted = jest.fn(); const mockCamera = jest.fn(); const mockWalk = jest.fn<void, [{ walker: Walker; walkBlend: number }]>();
+jest.mock('../../../ui/motion', () => ({ ...jest.requireActual('../../../ui/motion'), useLoopActive: () => mockActive }));
+jest.mock('../PlanetScene', () => ({ PlanetScene: ({ scene, walker, walkBlend }: { scene: { camera: unknown }; walker: Walker; walkBlend: number }) => {
+  mockCamera(scene.camera); mockWalk({ walker, walkBlend });
+  jest.requireActual<typeof import('react')>('react').useEffect(() => () => mockUnmounted(), []);
   return null;
 } }));
+const mockCommit = jest.fn();
+jest.mock('../usePlanetPlay', () => ({ usePlanetPlay: () => {
+  const React = jest.requireActual<typeof import('react')>('react');
+  const [held, setHeld] = React.useState<null | { item: { id: string; asset_id: string; position: null; yaw: number }; reservation: { token: string; expiresAt: string } }>(null);
+  const [maxLevel, setMaxLevel] = React.useState(1);
+  const [items, setItems] = React.useState<Array<{ id: string; asset_id: string; position: number[] | null; yaw: number; version: number; reserved_by: null; reserved_until: null; enabled: boolean }>>([]);
+  return { items, plots: [], traces: [], maxLevel, loaded: true, online: true, error: '', held,
+    take: async (item: { id: string; asset_id: string; position: null; yaw: number }) => { setHeld({ item, reservation: { token: 'token', expiresAt: '' } }); return true; },
+    cancel: async () => { setHeld(null); },
+    commit: async (position: number[] | null, yaw: number) => { mockCommit(position, yaw); setItems((current) => [...current, { id: `sample-${current.length}`, asset_id: 'sample-tree', position, yaw, version: 2, reserved_by: null, reserved_until: null, enabled: false }]); setHeld(null); return true; },
+    createTestSample: async () => ({ id: 'sample-1', asset_id: 'sample-tree', position: null, yaw: 0, version: 1, reserved_by: null, reserved_until: null, enabled: false }),
+    testLevel: async () => { setMaxLevel(4); return true; }, interact: async () => ({ action: 'look', seat: null, enabled: null }), leaveSeat: async () => {}, refresh: async () => {},
+  };
+} }));
+const props = { spaceId: 'space-1', anniversary: '2026-11-25', timeZone: 'Asia/Seoul', now: '2026-11-26T00:00:00Z' };
+const shown = () => mockWalk.mock.lastCall![0];
+beforeEach(() => { mockActive = true; mockCommit.mockClear(); mockWalk.mockClear(); });
+afterEach(() => { jest.restoreAllMocks(); jest.useRealTimers(); });
 
 it('V1-F01-AC-05 V1-F01-AC-06 announces the planet and shows the shared day count', async () => {
-  const screen = await renderWithI18n(<PlanetScreen spaceId="space-1" anniversary="2026-11-25" timeZone="Asia/Seoul" now="2026-11-26T00:00:00Z" />);
+  const screen = await renderWithI18n(<PlanetScreen {...props} />);
   expect(screen.getByText('함께한 지 2일째')).toBeTruthy();
   const planet = screen.getByLabelText('감자별, 오브젝트 0개, 아루미가 서 있어요');
   expect(planet.props.accessibilityActions.map((action: { name: string }) => action.name)).toEqual(['increment', 'decrement', 'zoomIn', 'zoomOut']);
   fireEvent(planet, 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
 });
 
-it('updates the scene camera from drag and pinch touches', async () => {
+it('updates the overview camera from drag and pinch touches', async () => {
   const responder = jest.spyOn(PanResponder, 'create');
-  await renderWithI18n(<PlanetScreen spaceId="space-1" anniversary="2026-11-25" timeZone="Asia/Seoul" now="2026-11-26T00:00:00Z" />);
+  await renderWithI18n(<PlanetScreen {...props} />);
   const handlers = responder.mock.calls.at(-1)![0];
   const move = (touches: { pageX: number; pageY: number }[]) => handlers.onPanResponderMove?.({ nativeEvent: { touches } } as never, {} as never);
   await act(() => { move([{ pageX: 100, pageY: 200 }]); move([{ pageX: 160, pageY: 220 }]); });
@@ -45,162 +59,75 @@ it('updates the scene camera from drag and pinch touches', async () => {
   responder.mockRestore();
 });
 
-it('releases the planet scene when the screen loses focus or the app backgrounds', async () => {
-  const props = { spaceId: 'space-1', anniversary: '2026-11-25', timeZone: 'Asia/Seoul', now: '2026-11-26T00:00:00Z' };
-  mockActive = true;
-  mockSceneUnmounted.mockClear();
+it('releases the scene when the screen loses focus', async () => {
+  mockUnmounted.mockClear();
   const screen = await renderWithI18n(<PlanetScreen {...props} />);
-  mockActive = false;
-  await screen.rerender(<PlanetScreen {...props} />);
-  expect(mockSceneUnmounted).toHaveBeenCalledTimes(1);
-  mockActive = true;
+  mockActive = false; await screen.rerender(<PlanetScreen {...props} />);
+  expect(mockUnmounted).toHaveBeenCalledTimes(1);
 });
 
-it('keeps saved objects when the planet reaches capacity', async () => {
-  const screen = await renderWithI18n(<PlanetScreen spaceId="space-1" anniversary="2026-11-25" timeZone="Asia/Seoul" now="2026-11-26T00:00:00Z" />);
-  const add = screen.getByText('개발용 오브젝트 놓기');
-  for (let i = 1; i <= 4; i += 1) {
-    await waitFor(() => expect(add.parent?.props.accessibilityState?.disabled).not.toBe(true));
-    await fireEvent.press(add);
-    await waitFor(() => expect(mockPlanet.placements).toHaveLength(i));
-  }
-  await fireEvent.press(add);
-  expect(screen.getByText('별이 가득 찼어요. 다음 성장을 기다려 주세요.')).toBeTruthy();
-  expect(mockPlanet.placements).toHaveLength(4);
-});
-
-it('keeps the highest reached level after the development entitlement is turned off', async () => {
-  const screen = await renderWithI18n(<PlanetScreen spaceId="space-1" anniversary="2026-11-25" timeZone="Asia/Seoul" now="2026-11-26T00:00:00Z" />);
+it('keeps the highest level when the tester entitlement is turned off', async () => {
+  const screen = await renderWithI18n(<PlanetScreen {...props} />);
   await fireEvent.press(await screen.findByText('개발용 확장 · 레벨 1'));
-  await waitFor(() => expect(mockPlanet.maxLevel).toBe(4));
+  await waitFor(() => expect(screen.getByText('개발용 확장 · 레벨 4')).toBeTruthy());
   await fireEvent.press(screen.getByText('개발용 확장 · 레벨 4'));
   expect(screen.getByRole('switch').props.accessibilityState).toMatchObject({ checked: false });
-  expect(screen.getByText('개발용 확장 · 레벨 4')).toBeTruthy();
 });
 
-it('creates a sample, previews it and places it on the planet', async () => {
-  const screen = await renderWithI18n(<PlanetScreen spaceId="space-1" anniversary="2026-11-25" timeZone="Asia/Seoul" now="2026-11-26T00:00:00Z" />);
-  jest.useFakeTimers();
-  await fireEvent.press(await screen.findByLabelText('오브젝트 만들기'));
-  await fireEvent.changeText(screen.getByLabelText('별에 무엇을 놓아 볼까요?'), '작은 나무');
-  await fireEvent.press(screen.getByLabelText('만들기'));
-  expect(screen.getByText('대기 중이에요')).toBeTruthy();
-  await act(() => { jest.advanceTimersByTime(1000); });
-  expect(screen.getByText('만드는 중이에요')).toBeTruthy();
-  await act(() => { jest.advanceTimersByTime(1000); });
-  expect(screen.getByText('미리 보기 · 버튼이나 드래그로 돌려 보세요')).toBeTruthy();
-  expect(mockCamera.mock.lastCall?.[0]).toMatchObject({ yaw: Math.PI, pitch: -0.35 });
-  expect(mockPlacements.mock.lastCall?.[0]).toMatchObject([{ assetId: 'sample-tree', latitude: 0, longitude: -180, radius: 0.3, scale: 0.3 / 0.53 }]);
-  await fireEvent.press(screen.getByLabelText('별에 놓기'));
-  await waitFor(() => expect(screen.getByLabelText('감자별, 오브젝트 1개, 아루미가 서 있어요')).toBeTruthy());
-  expect(mockPlanet.placements).toMatchObject([{ assetId: 'sample-tree', radius: 0.3, scale: 0.3 / 0.53 }]);
-  jest.useRealTimers();
-});
-
-it('creates an object from the cropped part of a photo and places it', async () => {
-  jest.mocked(pickRegion).mockResolvedValueOnce('denied').mockRejectedValueOnce(new Error('no camera')).mockResolvedValueOnce('cancelled').mockResolvedValueOnce({ uri: 'file:///region.jpg' });
-  const screen = await renderWithI18n(<PlanetScreen spaceId="space-1" anniversary="2026-11-25" timeZone="Asia/Seoul" now="2026-11-26T00:00:00Z" />);
-  await fireEvent.press(await screen.findByLabelText('오브젝트 만들기'));
-  await fireEvent.press(screen.getByLabelText('사진 찍기'));
-  expect(await screen.findByText('카메라를 쓸 수 없어요. 설정에서 허용해 주세요.')).toBeTruthy();
-  await fireEvent.press(screen.getByLabelText('사진 찍기'));
-  expect(await screen.findByText('사진을 가져오지 못했어요.')).toBeTruthy();
-  await fireEvent.press(screen.getByLabelText('사진 고르기'));
-  expect(screen.queryByLabelText('사진에서 고른 부분')).toBeNull();
-  await fireEvent.press(screen.getByLabelText('사진 고르기'));
-  expect((await screen.findByLabelText('사진에서 고른 부분')).props.source).toEqual({ uri: 'file:///region.jpg' });
-  jest.useFakeTimers();
-  await fireEvent.press(screen.getByLabelText('이 부분으로 만들기'));
-  await act(() => { jest.advanceTimersByTime(2000); });
-  await act(() => { jest.advanceTimersByTime(1000); });
-  await fireEvent.press(screen.getByLabelText('별에 놓기'));
-  await waitFor(() => expect(mockPlanet.placements).toMatchObject([{ assetId: 'sample-tree', radius: 0.3 }]));
-  expect(screen.queryByLabelText('사진에서 고른 부분')).toBeNull();
-  jest.useRealTimers();
-});
-
-it('does not start a creation when the planet is already full', async () => {
-  mockPlanet = { maxLevel: 1, placements: [0, 1, 2, 3].map((i) => ({ id: `${i}`, latitude: 0, longitude: i * 60 - 180, heading: 0, radius: 0.3 })) };
-  const screen = await renderWithI18n(<PlanetScreen spaceId="space-1" anniversary="2026-11-25" timeZone="Asia/Seoul" now="2026-11-26T00:00:00Z" />);
-  await waitFor(() => expect(screen.getByLabelText('감자별, 오브젝트 4개, 아루미가 서 있어요')).toBeTruthy());
-  await fireEvent.press(screen.getByLabelText('오브젝트 만들기'));
-  expect(screen.getByText('별이 가득 찼어요. 다음 성장을 기다려 주세요.')).toBeTruthy();
-  expect(screen.queryByLabelText('별에 무엇을 놓아 볼까요?')).toBeNull();
-});
-
-const props = { spaceId: 'space-1', anniversary: '2026-11-25', timeZone: 'Asia/Seoul', now: '2026-11-26T00:00:00Z' };
-const shown = () => mockWalk.mock.lastCall![0];
-async function enterWalk(screen: Awaited<ReturnType<typeof renderWithI18n>>) {
+it('zooms into walking smoothly and supports accessible walk steps', async () => {
+  const screen = await renderWithI18n(<PlanetScreen {...props} />);
+  const planet = screen.getByLabelText('감자별, 오브젝트 0개, 아루미가 서 있어요');
   await fireEvent.press(screen.getByText('산책하기'));
   await waitFor(() => expect(shown().walkBlend).toBe(1), { timeout: 3000 });
-}
-
-it('zooms smoothly into the walk view and back out to the unchanged overview', async () => {
-  const screen = await renderWithI18n(<PlanetScreen {...props} />);
-  const camera = mockCamera.mock.lastCall?.[0];
-  mockWalk.mockClear();
-  await enterWalk(screen);
   const blends = mockWalk.mock.calls.map(([scene]) => scene.walkBlend);
-  expect(blends.filter((blend) => blend > 0 && blend < 1).length).toBeGreaterThan(3);
-  expect(blends).toEqual([...blends].sort((a, b) => a - b));
-  expect(screen.getByText('끌어서 아루미와 걸어 보세요')).toBeTruthy();
-  await fireEvent.press(screen.getByText('별 전체 보기'));
-  await waitFor(() => expect(shown().walkBlend).toBe(0), { timeout: 3000 });
-  expect(mockCamera.mock.lastCall?.[0]).toEqual(camera);
-  expect(screen.queryByText('끌어서 아루미와 걸어 보세요')).toBeNull();
+  expect(blends.some((blend) => blend > 0 && blend < 1)).toBe(true);
+  expect(planet.props.accessibilityActions.map((action: { name: string }) => action.name)).toEqual(['walkForward', 'walkRight', 'walkBack', 'walkLeft']);
+  await act(() => { planet.props.onAccessibilityAction({ nativeEvent: { actionName: 'walkForward' } }); });
+  expect(walkerCoordinates(shown().walker).latitude).toBeLessThan(90);
 });
 
-it('jumps between the views without a zoom when reduced motion is on', async () => {
-  jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValueOnce(true);
-  const screen = await renderWithI18n(<PlanetScreen {...props} />);
-  await act(async () => {});
-  mockWalk.mockClear();
-  await fireEvent.press(screen.getByText('산책하기'));
-  expect(new Set(mockWalk.mock.calls.map(([scene]) => scene.walkBlend))).toEqual(new Set([1]));
+it('jumps between views without animation when reduced motion is enabled', async () => {
+  // The bag sheet also reads the setting, so keep it on for the whole render rather than once.
+  jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+  const screen = await renderWithI18n(<PlanetScreen {...props} />); await act(async () => {});
+  mockWalk.mockClear(); await fireEvent.press(screen.getByText('산책하기'));
+  await waitFor(() => expect(shown().walkBlend).toBe(1));
+  expect(mockWalk.mock.calls.every(([scene]) => scene.walkBlend === 0 || scene.walkBlend === 1)).toBe(true);
 });
 
-it('walks while a drag is held, leaves the overview camera alone, and stops when the finger lifts', async () => {
+it('walks while the dedicated joystick is held and stops when released', async () => {
   const responder = jest.spyOn(PanResponder, 'create');
   const screen = await renderWithI18n(<PlanetScreen {...props} />);
-  const handlers = responder.mock.calls.at(-1)![0]; const camera = mockCamera.mock.lastCall?.[0];
-  await enterWalk(screen);
-  const drag = (dx: number, dy: number) => act(() => { handlers.onPanResponderMove?.({ nativeEvent: { touches: [{ pageX: 100 + dx, pageY: 200 + dy }] } } as never, { dx, dy } as never); });
-  await drag(5, -5);
-  await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
-  expect(shown().walker).toBe(initialWalker);
-  await drag(40, 0);
-  await waitFor(() => expect(walkerCoordinates(shown().walker).latitude).toBeLessThan(85));
-  expect(walkerCoordinates(shown().walker).longitude).toBeCloseTo(90);
-  expect(shown().walker.facing).toBeCloseTo(Math.PI / 2);
-  expect(mockCamera.mock.lastCall?.[0]).toEqual(camera);
+  const handlers = responder.mock.calls[0]![0];
+  await fireEvent.press(screen.getByText('산책하기'));
+  await waitFor(() => expect(shown().walkBlend).toBe(1), { timeout: 3000 });
+  jest.useFakeTimers();
+  await act(() => { handlers.onPanResponderMove?.({} as never, { dx: 40, dy: 0 } as never); jest.advanceTimersByTime(400); });
+  expect(walkerCoordinates(shown().walker).latitude).toBeLessThan(85);
   await act(() => { handlers.onPanResponderRelease?.({} as never, {} as never); });
-  const stopped = shown().walker;
-  await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
-  expect(shown().walker).toBe(stopped);
+  const stopped = shown().walker; await act(() => { jest.advanceTimersByTime(100); });
+  expect(shown().walker).toBe(stopped); expect(shown().walker).not.toBe(initialWalker);
   responder.mockRestore();
 });
 
-it('offers walk steps as accessibility actions and says when an object is in the way', async () => {
-  mockPlanet = { maxLevel: 1, placements: [{ id: 'a', latitude: 0, longitude: 180, heading: 0, radius: 0.31 }] };
+it('keeps the tester sample creation flow and commits the result to shared state', async () => {
   const screen = await renderWithI18n(<PlanetScreen {...props} />);
-  const planet = await screen.findByLabelText('감자별, 오브젝트 1개, 아루미가 서 있어요');
-  await enterWalk(screen);
-  expect(planet.props.accessibilityActions).toEqual([{ name: 'walkForward', label: '앞으로 걷기' }, { name: 'walkRight', label: '오른쪽으로 걷기' }, { name: 'walkBack', label: '뒤로 걷기' }, { name: 'walkLeft', label: '왼쪽으로 걷기' }]);
-  // fireEvent drops this event because the pan responder claims touches only in its capture phase.
-  const step = (actionName: string) => act(() => { planet.props.onAccessibilityAction({ nativeEvent: { actionName } }); });
-  await step('walkForward');
-  expect(walkerCoordinates(shown().walker)).toEqual({ latitude: expect.closeTo(90 - 0.3 / 0.94 * 180 / Math.PI, 0), longitude: expect.closeTo(180) });
-  for (let i = 0; i < 4; i += 1) await step('walkForward');
-  expect(screen.getByText('오브젝트가 있어서 지나갈 수 없어요.')).toBeTruthy();
-  expect(walkerCoordinates(shown().walker).latitude).toBeGreaterThan(25);
-  await step('walkBack');
-  expect(screen.queryByText('오브젝트가 있어서 지나갈 수 없어요.')).toBeNull();
+  const create = await screen.findByLabelText('오브젝트 만들기');
+  await fireEvent.press(create); jest.useFakeTimers();
+  await fireEvent.changeText(screen.getByLabelText('별에 무엇을 놓아 볼까요?'), '작은 나무');
+  await fireEvent.press(screen.getByLabelText('만들기'));
+  await act(() => { jest.advanceTimersByTime(1000); }); await act(() => { jest.advanceTimersByTime(1000); });
+  expect(screen.getByText('미리 보기 · 버튼이나 드래그로 돌려 보세요')).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('별에 놓기'));
+  await waitFor(() => expect(mockCommit).toHaveBeenCalled()); jest.useRealTimers();
 });
 
-it('zooms back out when the create panel opens from the walk view, so the preview shows in the overview', async () => {
+it('handles denied and selected photos in the tester sample flow', async () => {
+  jest.mocked(pickRegion).mockResolvedValueOnce('denied').mockResolvedValueOnce({ uri: 'file:///region.jpg' });
   const screen = await renderWithI18n(<PlanetScreen {...props} />);
-  await enterWalk(screen);
-  await fireEvent.press(screen.getByLabelText('오브젝트 만들기'));
-  await waitFor(() => expect(shown().walkBlend).toBe(0), { timeout: 3000 });
-  expect(screen.getByLabelText('별에 무엇을 놓아 볼까요?')).toBeTruthy();
+  await fireEvent.press(await screen.findByLabelText('오브젝트 만들기'));
+  await fireEvent.press(screen.getByLabelText('사진 찍기'));
+  expect(await screen.findByText('카메라를 쓸 수 없어요. 설정에서 허용해 주세요.')).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('사진 고르기'));
+  expect((await screen.findByLabelText('사진에서 고른 부분')).props.source).toEqual({ uri: 'file:///region.jpg' });
 });

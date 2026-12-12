@@ -1,0 +1,55 @@
+begin;
+select plan(29);
+insert into auth.users (id,aud,role,email) values
+ ('00000000-0000-0000-0000-000000000081','authenticated','authenticated','planet-a@example.invalid'),
+ ('00000000-0000-0000-0000-000000000082','authenticated','authenticated','planet-b@example.invalid');
+create temp table planet_ctx (k text primary key, v text);
+insert into planet_ctx select 'space', public.create_space('00000000-0000-0000-0000-000000000081','2026-12-01','Asia/Seoul')->>'spaceId';
+insert into public.space_member(space_id,user_id) select v::uuid,'00000000-0000-0000-0000-000000000082' from planet_ctx where k='space';
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000081',true);
+select public.planet_initialize((select v::uuid from planet_ctx where k='space'));
+select public.planet_initialize((select v::uuid from planet_ctx where k='space'));
+select is((select count(*) from public.planet_item where space_id=(select v::uuid from planet_ctx where k='space')),8::bigint,'initialization is idempotent');
+insert into planet_ctx select 'item', id::text from public.planet_item where asset_id='bench' and space_id=(select v::uuid from planet_ctx where k='space');
+insert into planet_ctx select 'token', public.planet_reserve((select v::uuid from planet_ctx where k='space'),(select v::uuid from planet_ctx where k='item'),1)->>'token';
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000082',true);
+select throws_ok($$select public.planet_reserve((select v::uuid from planet_ctx where k='space'),(select v::uuid from planet_ctx where k='item'),1)$$,'P0001','IN_USE','the partner cannot reserve a held item');
+select throws_ok($$select public.planet_edit((select v::uuid from planet_ctx where k='space'),(select v::uuid from planet_ctx where k='item'),(select v::uuid from planet_ctx where k='token'),1,array[0.0,1.0,0.0]::float8[],0)$$,'P0001','RESERVATION_EXPIRED','the partner cannot use another reservation');
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000081',true);
+select lives_ok($$select public.planet_edit((select v::uuid from planet_ctx where k='space'),(select v::uuid from planet_ctx where k='item'),(select v::uuid from planet_ctx where k='token'),1,array[0.0,1.0,0.0]::float8[],0)$$,'reservation commits placement');
+select is((select version from public.planet_item where id=(select v::uuid from planet_ctx where k='item')),2,'commit increments version');
+select throws_ok($$select public.planet_reserve((select v::uuid from planet_ctx where k='space'),(select v::uuid from planet_ctx where k='item'),1)$$,'P0001','VERSION_CONFLICT','stale version cannot reserve');
+update planet_ctx set v=(public.planet_reserve((select v::uuid from planet_ctx where k='space'),(select v::uuid from planet_ctx where k='item'),2)->>'token') where k='token';
+select public.planet_release((select v::uuid from planet_ctx where k='space'),(select v::uuid from planet_ctx where k='item'),(select v::uuid from planet_ctx where k='token'));
+select is((select position from public.planet_item where id=(select v::uuid from planet_ctx where k='item')),array[0.0,1.0,0.0]::float8[],'cancellation keeps confirmed position');
+select is((select count(*) from public.planet_item where space_id=(select v::uuid from planet_ctx where k='space')),8::bigint,'moving does not create or lose items');
+select ok(not public.planet_valid_position(array[0.0,2.0,0.0]::float8[]),'non-unit position is rejected');
+select ok(not public.planet_valid_position(array[0.0,null,0.0]::float8[]),'null coordinate is rejected');
+-- Farm purchases join the same transaction and reuse the request id on retries.
+insert into planet_ctx select 'purchase', public.planet_acquire_item((select v::uuid from planet_ctx where k='space'),'tree_pine','00000000-0000-0000-0000-000000000099')::text;
+select is(public.planet_acquire_item((select v::uuid from planet_ctx where k='space'),'tree_pine','00000000-0000-0000-0000-000000000099'),(select v::uuid from planet_ctx where k='purchase'),'purchase retry returns the original item');
+select throws_ok($$select public.planet_acquire_item((select v::uuid from planet_ctx where k='space'),'chair','00000000-0000-0000-0000-000000000099')$$,'P0001','IDEMPOTENCY_CONFLICT','a request id cannot buy a different item');
+select is((select count(*) from public.planet_item where space_id=(select v::uuid from planet_ctx where k='space')),9::bigint,'purchase creates one owned item');
+select ok(not has_function_privilege('authenticated','public.planet_acquire_item(uuid,text,uuid)','execute'),'a client cannot grant itself purchased items');
+insert into public.planet_surface_plot(id,space_id,position,radius) select '00000000-0000-0000-0000-000000000098',v::uuid,array[1.0,0.0,0.0]::float8[],0.62 from planet_ctx where k='space';
+select ok(not public.planet_surface_available((select v::uuid from planet_ctx where k='space'),array[1.0,0.0,0.0]::float8[],0.4,null,null),'a plot blocks the same surface used by objects');
+select ok(public.planet_surface_available((select v::uuid from planet_ctx where k='space'),array[0.0,-1.0,0.0]::float8[],0.4,null,null),'a distant surface remains available');
+select is((public.planet_interact((select v::uuid from planet_ctx where k='space'),(select v::uuid from planet_ctx where k='item'),'sit')->>'seat')::integer,0,'first partner gets the first seat');
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000082',true);
+select is((public.planet_interact((select v::uuid from planet_ctx where k='space'),(select v::uuid from planet_ctx where k='item'),'sit')->>'seat')::integer,1,'second partner gets the other seat');
+select is(public.planet_interact((select v::uuid from planet_ctx where k='space'),(select v::uuid from planet_ctx where k='item'),'look')->>'action','look','every placed object supports look');
+select throws_ok($$select public.planet_test_sample((select v::uuid from planet_ctx where k='space'),'00000000-0000-0000-0000-000000000097')$$,'P0001','FORBIDDEN','a regular member cannot create free test items');
+select throws_ok($$select public.planet_test_level((select v::uuid from planet_ctx where k='space'))$$,'P0001','FORBIDDEN','a regular member cannot grant the test level');
+insert into public.tester_accounts(user_id,added_by) values('00000000-0000-0000-0000-000000000082','test');
+select is(public.planet_test_level((select v::uuid from planet_ctx where k='space')),4,'a tester can exercise growth');
+select is((select max_level from public.planet_progress where space_id=(select v::uuid from planet_ctx where k='space')),4,'the highest level is shared and retained');
+select lives_ok($$select public.planet_test_sample((select v::uuid from planet_ctx where k='space'),'00000000-0000-0000-0000-000000000097')$$,'a verified tester can create the development sample');
+select is((select count(*) from public.planet_item where space_id=(select v::uuid from planet_ctx where k='space') and asset_id='sample-tree' and position is null),1::bigint,'the development sample enters the shared bag');
+-- Storing a placed item keeps the same instance and frees its seats.
+update planet_ctx set v=(public.planet_reserve((select v::uuid from planet_ctx where k='space'),(select v::uuid from planet_ctx where k='item'),2)->>'token') where k='token';
+select lives_ok($$select public.planet_edit((select v::uuid from planet_ctx where k='space'),(select v::uuid from planet_ctx where k='item'),(select v::uuid from planet_ctx where k='token'),2,null,0)$$,'storing returns a placed item to the bag');
+select is((select position from public.planet_item where id=(select v::uuid from planet_ctx where k='item')),null::float8[],'the stored item has no planet position');
+select is((select count(*) from public.planet_seat where item_id=(select v::uuid from planet_ctx where k='item')),0::bigint,'storing frees its seats');
+select is((select count(*) from public.planet_item where space_id=(select v::uuid from planet_ctx where k='space')),10::bigint,'storing neither duplicates nor loses the item');
+select * from finish();
+rollback;
