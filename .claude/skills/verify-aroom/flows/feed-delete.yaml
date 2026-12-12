@@ -1,0 +1,12 @@
+appId: com.jinjinstar.aroom.dev
+---
+# Starts on the feed with my post on screen. Stops on the confirmation.
+- scrollUntilVisible:
+    element: "게시물 삭제"
+    direction: UP
+    timeout: 30000
+    speed: 30
+- tapOn: "게시물 삭제"
+- extendedWaitUntil:
+    visible: "이 사진을 삭제할까요\\?"
+    timeout: 20000

@@ -72,3 +72,19 @@ it('V0-F13-AC-02 shows a failed refresh inside the home tab under the app header
   await screen.unmount();
   mockSpace.state = ready;
 });
+
+it('V1-F18-AC-01 home offers the feed only when the V1 flag is on', async () => {
+  const { V1_FEATURES } = jest.requireActual('../../config/features') as { V1_FEATURES: { feed: boolean } };
+  const { router } = jest.requireMock('expo-router') as { router: { push: jest.Mock } };
+  mockSpace.state.snapshot = snapshotFixture();
+  const off = await renderWithI18n(<HomeRoute />);
+  expect(off.queryByLabelText(off.t('feed.open'))).toBeNull();
+  await off.unmount();
+  V1_FEATURES.feed = true;
+  try {
+    const on = await renderWithI18n(<HomeRoute />);
+    await fireEvent.press(on.getByLabelText(on.t('feed.open')));
+    expect(router.push).toHaveBeenLastCalledWith('/feed');
+    await on.unmount();
+  } finally { V1_FEATURES.feed = false; }
+});

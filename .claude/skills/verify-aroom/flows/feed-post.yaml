@@ -1,0 +1,17 @@
+appId: com.jinjinstar.aroom.dev
+---
+# Starts on the feed. Picks the first library photo and stops on the compose sheet with a caption typed.
+- tapOn:
+    text: "올리기"
+    index: 0
+- extendedWaitUntil:
+    visible: "사진, .*"
+    timeout: 20000
+- tapOn:
+    text: "사진, .*"
+    index: 0
+- extendedWaitUntil:
+    visible: "새 사진"
+    timeout: 20000
+- tapOn: "글 쓰기.*"
+- inputText: "우리 첫 사진"

@@ -1,0 +1,15 @@
+appId: com.jinjinstar.aroom.dev
+---
+# Starts on the feed. Opens the first post's thread and writes one comment.
+- tapOn:
+    text: "댓글 0개"
+    index: 0
+- extendedWaitUntil:
+    visible: "첫 댓글을 남겨 보세요."
+    timeout: 20000
+- tapOn: "댓글 쓰기"
+- inputText: "또 가자"
+- tapOn: "댓글 보내기"
+- extendedWaitUntil:
+    visible: "또 가자"
+    timeout: 20000

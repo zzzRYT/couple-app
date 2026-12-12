@@ -26,6 +26,20 @@ export async function sweepHomeCoverDeletes(db: Db, storage: SpaceStorage, at: D
   return deleted;
 }
 
+/** Removes the photo of each deleted post, and of each upload that never finished, before its row goes; feed photos share the cover bucket. */
+export async function sweepFeedPhotos(db: Db, storage: SpaceStorage, at: Date): Promise<number> {
+  const due = await db.rpc<{ post_id: string; object_path: string }[]>('due_feed_photo_removals', { at: at.toISOString(), max_count: 100 });
+  let deleted = 0;
+  for (const item of due) {
+    try {
+      await storage.removeObjects([item.object_path]);
+      await db.rpc('finish_feed_photo_removal', { p_id: item.post_id });
+      deleted++;
+    } catch { /* stays queued for the next run */ }
+  }
+  return deleted;
+}
+
 /**
  * Hard-deletes ended spaces past their retention, one space at a time: Storage objects first, then every row in one
  * transaction. A failure leaves that space `ended` (already invisible to clients) for the next run and never blocks the others.
@@ -56,10 +70,12 @@ export function lifecycleSweepHandler(db: Db, serviceKey: string, storage: Space
     const result = await db.rpc<Record<string, number>>('sweep_prompt_data', { at: at.toISOString() });
     let coverObjectsDeleted = 0;
     try { coverObjectsDeleted = await sweepHomeCoverDeletes(db, storage, at); } catch { /* cover cleanup is retried next run and must not block the purge */ }
+    let feedPhotosDeleted = 0;
+    try { feedPhotosDeleted = await sweepFeedPhotos(db, storage, at); } catch { /* retried next run; must not block the purge */ }
     const purge = await purgeDueSpaces(db, storage, at);
     const deletions = resumeDeletions ? await resumeDeletions(at) : {};
     console.log(JSON.stringify(safeLogFields({ event: 'lifecycle-sweep', status: 200 })));
-    return Response.json({ ...result, coverObjectsDeleted, ...purge, ...deletions });
+    return Response.json({ ...result, coverObjectsDeleted, feedPhotosDeleted, ...purge, ...deletions });
   };
 }
 if (import.meta.main) {

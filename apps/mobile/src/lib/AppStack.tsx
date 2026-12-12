@@ -1,5 +1,5 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
-import { V0_FEATURES } from '../config/features';
+import { V0_FEATURES, V1_FEATURES } from '../config/features';
 import { useAppColor } from '../theme/useAppColor';
 import type { AppGate } from './appGate';
 import { useDisplayAppearance } from './preferences';
@@ -51,6 +51,7 @@ export function AppStack({ gate }: { gate: AppGate['kind'] }) {
       <Stack.Screen name="settings/set-password" />
     </Stack.Protected>
     <Stack.Protected guard={gate === 'active' && V0_FEATURES.prompt} redirectTo={redirectTo}><Stack.Screen name="prompt/index" options={{ presentation: 'modal' }} /><Stack.Screen name="prompt/consent" options={{ presentation: 'modal' }} /></Stack.Protected>
+    <Stack.Protected guard={gate === 'active' && V1_FEATURES.feed} redirectTo={redirectTo}><Stack.Screen name="feed" /></Stack.Protected>
     <Stack.Protected guard={gate === 'active' && V0_FEATURES.reportBlock} redirectTo={redirectTo}><Stack.Screen name="settings/report" /></Stack.Protected>
     {/* S14 end-space (V1 copy about the room); V0 ends a space with 연결 끊기 instead. */}
     <Stack.Protected guard={gate === 'active' && V0_FEATURES.endSpace} redirectTo={redirectTo}><Stack.Screen name="settings/end-space" /></Stack.Protected>

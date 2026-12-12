@@ -1,0 +1,19 @@
+appId: com.jinjinstar.aroom.dev
+---
+# Starts on the feed with the partner's posts, none liked. The heart of the first post likes it, takes the like back, and likes it again.
+- tapOn:
+    text: "좋아요"
+    index: 0
+- extendedWaitUntil:
+    visible: "좋아요 1개"
+    timeout: 20000
+- tapOn: "좋아요 취소"
+- extendedWaitUntil:
+    notVisible: "좋아요 1개"
+    timeout: 20000
+- tapOn:
+    text: "좋아요"
+    index: 0
+- extendedWaitUntil:
+    visible: "좋아요 1개"
+    timeout: 20000

@@ -36,3 +36,4 @@ Each feature file starts with an H1 title and one paragraph on the user-visible 
 - [Couple calendar](./couple-calendar.md) covers the 달력 tab: both partners' events, the add sheet and an alert that rings (V0-13, V0-F19).
 - [Profile photo](./profile-photo.md) covers setting my photo and seeing both partners' photos on the connected screen, settings and calendar.
 - [Planet shell](./planet.md) covers the development-only planet tab and its current simulator limitation.
+- [Couple feed](./feed.md) covers the development-only photo feed: posting, the partner's posts, likes, comments and the next page (V1-F18).
