@@ -1,0 +1,19 @@
+appId: com.jinjinstar.aroom.dev
+---
+# From the walk view: switches to top-view decorating and takes the chair from the same bag.
+- tapOn: "위에서 꾸미기"
+- extendedWaitUntil:
+    visible: "들고 걷기"
+    timeout: 10000
+- tapOn: "보관함"
+- tapOn: "가구"
+# The list redraws slowly on the simulator; wait until the tent (a building) is gone before picking a button.
+- extendedWaitUntil:
+    notVisible: "텐트"
+    timeout: 20000
+- tapOn:
+    text: "들고 나가기"
+    below: "의자"
+- extendedWaitUntil:
+    visible: "45도 돌리기"
+    timeout: 40000

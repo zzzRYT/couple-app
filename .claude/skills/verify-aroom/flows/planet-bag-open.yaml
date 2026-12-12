@@ -1,0 +1,6 @@
+appId: com.jinjinstar.aroom.dev
+---
+- tapOn: "보관함"
+- extendedWaitUntil:
+    visible: "보관 중"
+    timeout: 10000

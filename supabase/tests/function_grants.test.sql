@@ -11,9 +11,19 @@ select set_eq($$
 $$, $$ values
   ('app_now()', 'anon'), ('app_now()', 'authenticated'),
   ('can_join_space_topic(text)', 'authenticated'),
+  ('can_join_planet_topic(text)', 'authenticated'),
   ('is_space_active(uuid)', 'anon'), ('is_space_active(uuid)', 'authenticated'),
   ('is_space_member(uuid)', 'anon'), ('is_space_member(uuid)', 'authenticated'),
   ('is_tester()', 'authenticated'),
+  ('planet_initialize(uuid)', 'authenticated'),
+  ('planet_interact(uuid,uuid,text)', 'authenticated'),
+  ('planet_leave_seat(uuid)', 'authenticated'),
+  ('planet_reserve(uuid,uuid,integer)', 'authenticated'),
+  ('planet_renew(uuid,uuid,uuid)', 'authenticated'),
+  ('planet_edit(uuid,uuid,uuid,integer,double precision[],integer)', 'authenticated'),
+  ('planet_release(uuid,uuid,uuid)', 'authenticated'),
+  ('planet_test_sample(uuid,uuid)', 'authenticated'),
+  ('planet_test_level(uuid)', 'authenticated'),
   ('set_room_version_source()', 'anon'), ('set_room_version_source()', 'authenticated'),
   ('track_milestone_preset_request()', 'anon'), ('track_milestone_preset_request()', 'authenticated')
 $$, 'only the listed public functions are executable by PUBLIC, anon or authenticated');

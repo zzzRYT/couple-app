@@ -1,0 +1,13 @@
+appId: com.jinjinstar.aroom.dev
+---
+# Continues from planet-top-carry: taps a free spot on the lower planet, which moves the chair there, and puts it down.
+- tapOn:
+    point: "50%,62%"
+- extendedWaitUntil:
+    visible: "여기에 놓을 수 있어요"
+    timeout: 30000
+- tapOn: "놓기"
+- extendedWaitUntil:
+    visible: "들고 걷기"
+    timeout: 30000
+- assertNotVisible: "45도 돌리기"
