@@ -1,6 +1,29 @@
+import { useEffect, useState } from 'react';
+import type { Material, Mesh, Object3D } from 'three';
+import { loadBundledAsset } from './planetAsset';
+
+// The pilot tree: Blender-shaped with ambient occlusion baked into its vertex colors, 1.77 tall in Aroomi units.
+// It is fitted to the 0.53 bounding height the sample generator reports for this asset.
+const fit = 0.53 / 1.77;
+let tree: Promise<Object3D> | undefined;
+
 export function SampleObject({ preview = false }: { preview?: boolean }) {
-  return <group>
-    <mesh position={[0, 0.12, 0]}><cylinderGeometry args={[0.045, 0.06, 0.24, 7]} /><meshStandardMaterial color="#A97958" roughness={1} transparent={preview} opacity={preview ? 0.55 : 1} /></mesh>
-    <mesh position={[0, 0.34, 0]}><icosahedronGeometry args={[0.19, 0]} /><meshStandardMaterial color="#A8C58C" roughness={1} transparent={preview} opacity={preview ? 0.55 : 1} /></mesh>
-  </group>;
+  const [model, setModel] = useState<Object3D | null>(null);
+  useEffect(() => {
+    let live = true; const owned: Material[] = [];
+    tree ??= loadBundledAsset(require('../../../assets/planet/tree_round.glb'));
+    tree.then((scene) => {
+      if (!live) return;
+      const copy = scene.clone();
+      // The placement preview is see-through, so it gets its own materials and placed trees stay solid.
+      if (preview) copy.traverse((node) => {
+        const mesh = node as Mesh; if (!mesh.isMesh) return;
+        const see = (material: Material) => { const clone = Object.assign(material.clone(), { transparent: true, opacity: 0.55 }); owned.push(clone); return clone; };
+        mesh.material = Array.isArray(mesh.material) ? mesh.material.map(see) : see(mesh.material);
+      });
+      setModel(copy);
+    }, () => { tree = undefined; });
+    return () => { live = false; for (const material of owned) material.dispose(); };
+  }, [preview]);
+  return model && <primitive object={model} scale={fit} />;
 }

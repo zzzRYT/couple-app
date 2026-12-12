@@ -10,6 +10,7 @@ jest.mock('../../../lib/AppContext', () => ({ useApp: () => ({ supabase: {}, rea
 jest.mock('../../../ui/motion', () => ({ ...jest.requireActual('../../../ui/motion'), useLoopActive: () => true }));
 jest.mock('../PlanetScene', () => ({ PlanetScene: ({ objects }: { objects: ReactElement }) => { mockObjects = objects; return null; } }));
 jest.mock('../TapProbe', () => ({ TapProbe: () => null }));
+jest.mock('../SampleObject', () => ({ SampleObject: () => null }));
 const childrenOf = (element: ReactElement) => Children.toArray((element.props as { children?: ReactNode }).children) as ReactElement<Record<string, unknown>>[];
 jest.mock('../PartnerAvatar', () => ({ PartnerAvatar: () => null }));
 jest.mock('../SurfaceAnchor', () => ({ SurfaceAnchor: () => null }));
