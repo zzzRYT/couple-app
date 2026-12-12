@@ -5,6 +5,11 @@ export async function loadPlanetAsset(glb: ArrayBuffer): Promise<Object3D> {
   return (await new GLTFLoader().parseAsync(glb, '')).scene;
 }
 
+export async function loadBundledAsset(module: number): Promise<Object3D> {
+  // R3F native's FileLoader polyfill resolves a bundled module id through expo-asset.
+  return (await new GLTFLoader().loadAsync(module as unknown as string)).scene;
+}
+
 export function disposePlanetAsset(asset: Object3D): void {
   const resources = new Set<{ dispose(): void }>();
   asset.traverse((node) => {
