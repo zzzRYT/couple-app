@@ -109,7 +109,7 @@ it('walks to a tapped spot along the planet, marks it, and stops there', async (
   const target = [Math.sin(0.4), Math.cos(0.4), 0] as const;
   (scene().find((child) => child.type === TapProbe)!.props.probe as { current: unknown }).current = () => ({ position: target });
   jest.useFakeTimers();
-  const touch = { nativeEvent: { locationX: 120, locationY: 300, touches: [{ pageX: 120, pageY: 300 }] } };
+  const touch = { nativeEvent: { locationX: 120, locationY: 300, timestamp: 1000, touches: [{ pageX: 120, pageY: 300 }] } };
   await act(() => { handlers.onPanResponderGrant?.(touch as never, {} as never); handlers.onPanResponderRelease?.(touch as never, { dx: 0, dy: 0 } as never); });
   expect(scene().some((child) => child.type === SurfaceAnchor)).toBe(true);
   await act(() => { jest.advanceTimersByTime(300); });
@@ -122,14 +122,16 @@ it('walks to a tapped spot along the planet, marks it, and stops there', async (
   responder.mockRestore();
 });
 
-it('treats a drag as a camera gesture rather than a tap', async () => {
+it('treats a drag or a long press as something other than a tap', async () => {
   const responder = jest.spyOn(PanResponder, 'create');
   await renderWithI18n(<PlanetScreen {...props} />);
   const handlers = responder.mock.calls.at(-1)![0];
   const probe = jest.fn(() => ({ position: [1, 0, 0] }));
   ((childrenOf(shown().objects)).find((child) => child.type === TapProbe)!.props.probe as { current: unknown }).current = probe;
-  const at = (x: number) => ({ nativeEvent: { locationX: x, locationY: 300, touches: [{ pageX: x, pageY: 300 }] } });
+  const at = (x: number) => ({ nativeEvent: { locationX: x, locationY: 300, timestamp: 1000, touches: [{ pageX: x, pageY: 300 }] } });
   await act(() => { handlers.onPanResponderGrant?.(at(100) as never, {} as never); handlers.onPanResponderMove?.(at(100) as never, { dx: 0, dy: 0 } as never); handlers.onPanResponderMove?.(at(160) as never, { dx: 60, dy: 0 } as never); handlers.onPanResponderRelease?.(at(160) as never, { dx: 60, dy: 0 } as never); });
+  const held = { nativeEvent: { locationX: 100, locationY: 300, timestamp: 1800, touches: [{ pageX: 100, pageY: 300 }] } };
+  await act(() => { handlers.onPanResponderGrant?.(at(100) as never, {} as never); handlers.onPanResponderRelease?.(held as never, { dx: 0, dy: 0 } as never); });
   expect(probe).not.toHaveBeenCalled();
   expect((mockCamera.mock.lastCall?.[0] as { yaw: number }).yaw).toBeGreaterThanOrEqual(0.6);
   expect(shown().walker).toBe(initialWalker);

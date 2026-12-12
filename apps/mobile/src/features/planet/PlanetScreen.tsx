@@ -124,7 +124,7 @@ export function PlanetScreen({ spaceId, anniversary, timeZone, now }: { spaceId:
   const tapRef = useRef(tap); tapRef.current = tap;
   const surface = useMemo(() => PanResponder.create({
     onStartShouldSetPanResponder: () => true, onMoveShouldSetPanResponder: () => true,
-    onPanResponderGrant: (event) => { cancelAnimationFrame(spin.current); previous.current = null; press.current = { x: event.nativeEvent.locationX, y: event.nativeEvent.locationY, time: Date.now(), moved: false }; },
+    onPanResponderGrant: (event) => { cancelAnimationFrame(spin.current); previous.current = null; press.current = { x: event.nativeEvent.locationX, y: event.nativeEvent.locationY, time: event.nativeEvent.timestamp, moved: false }; },
     onPanResponderMove: (event, gesture) => {
       const touches = event.nativeEvent.touches; const first = touches[0]; if (!first) return;
       // A second finger or a drag past 10 points makes this a camera gesture rather than a tap.
@@ -141,9 +141,10 @@ export function PlanetScreen({ spaceId, anniversary, timeZone, now }: { spaceId:
       }
       previous.current = { x: first.pageX, y: first.pageY, distance, time: nowMs, velocity };
     },
-    onPanResponderRelease: () => {
+    onPanResponderRelease: (event) => {
       const pressed = press.current; press.current = null;
-      if (pressed && !pressed.moved && Date.now() - pressed.time < 500) { previous.current = null; tapRef.current(pressed.x, pressed.y); return; }
+      // Touch timestamps come from the native side, so a JS thread busy drawing a frame cannot turn a tap into a long press.
+      if (pressed && !pressed.moved && event.nativeEvent.timestamp - pressed.time < 500) { previous.current = null; tapRef.current(pressed.x, pressed.y); return; }
       const start = Date.now(); const velocity = previous.current && start - previous.current.time < 100 ? previous.current.velocity : 0; let last = start;
       const animate = () => { const nowMs = Date.now(); const speed = inertia(velocity, nowMs - start, reduced.current); if (!speed) return; updateCamera(drag(cameraRef.current, speed * (nowMs - last), 0)); last = nowMs; spin.current = requestAnimationFrame(animate); };
       spin.current = requestAnimationFrame(animate); previous.current = null;

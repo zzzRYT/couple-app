@@ -100,7 +100,7 @@ it('walks up to a tapped object and selects it without running its action', asyn
   probe.current = () => ({ itemId: 'bench-1' });
   const handlers = responder.mock.calls.at(-1)![0];
   jest.useFakeTimers();
-  const touch = { nativeEvent: { locationX: 200, locationY: 300, touches: [{ pageX: 200, pageY: 300 }] } };
+  const touch = { nativeEvent: { locationX: 200, locationY: 300, timestamp: 1000, touches: [{ pageX: 200, pageY: 300 }] } };
   await act(() => { handlers.onPanResponderGrant?.(touch as never, {} as never); handlers.onPanResponderRelease?.(touch as never, { dx: 0, dy: 0 } as never); });
   await act(() => { jest.advanceTimersByTime(4000); });
   expect(screen.getByText('가까이: 벤치')).toBeTruthy();
