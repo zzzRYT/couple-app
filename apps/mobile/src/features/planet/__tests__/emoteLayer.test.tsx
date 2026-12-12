@@ -6,7 +6,7 @@ jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) =>
 
 function client(rows: PlanetNote[]) {
   const rpc = jest.fn<Promise<{ error: null }>, [string, Record<string, unknown>]>(async () => ({ error: null }));
-  return { rpc, from: () => ({ select: () => ({ eq: async () => ({ data: rows, error: null }) }) }) };
+  return { rpc, from: () => ({ select: () => ({ eq: async () => ({ data: [...rows], error: null }) }) }) };
 }
 const partnerNote: PlanetNote = { author: 'two', phrase: 4, emoji: 0, created_at: '2026-12-14T00:00:00Z', seen_at: null, reply: null, replied_at: null, reply_seen_at: null };
 
@@ -37,6 +37,18 @@ it('leaves a note, shares the reaction through presence, then withdraws it', asy
   expect(shared).toMatchObject({ expression: 'love', gesture: 'pop', phrase: 5 });
   await act(async () => { jest.advanceTimersByTime(EMOTE_MS); });
   expect(shared).toBeNull();
+  await hook.unmount(); jest.useRealTimers();
+});
+
+it('reads notes again when the planet tab shows, so a note left meanwhile is delivered', async () => {
+  jest.useFakeTimers();
+  const rows: PlanetNote[] = []; const api = client(rows);
+  const hook = await renderHook(({ active }: { active: boolean }) => usePlanetEmotes(api as never, 'space', 'one', active, undefined, jest.fn()), { initialProps: { active: false } });
+  await act(async () => {});
+  rows.push(partnerNote);
+  await hook.rerender({ active: true });
+  await act(async () => { hook.result.current.mine.anchor(100, 200, true); });
+  expect(hook.result.current.bubbles.me).toMatchObject({ phrase: 4, emoji: 0 });
   await hook.unmount(); jest.useRealTimers();
 });
 

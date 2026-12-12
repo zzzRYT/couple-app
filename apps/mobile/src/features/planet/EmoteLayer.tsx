@@ -50,6 +50,8 @@ export function usePlanetEmotes(client: ReturnType<typeof createSupabase>, space
     // Presence keeps its last state, so a shared emote is withdrawn once played; a partner who arrives later does not replay it.
     if (shared) { share(emote); later(EMOTE_MS, () => share((current) => (current?.id === emote.id ? null : current))); }
   };
+  // The planet tab stays mounted behind other tabs, so notes are read again each time it shows.
+  useEffect(() => { if (active) void notes.refresh(); }, [active]); // notes.refresh is stable per space.
   // C15: when this person opens the planet, their Aroomi delivers the partner's note, or the partner's answer to their own note.
   const delivering = useRef('');
   // Delivery waits until this person's Aroomi is drawn, so the note is never marked seen behind a loading screen.
