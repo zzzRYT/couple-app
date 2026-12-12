@@ -123,7 +123,8 @@ export function PlanetScreen({ spaceId, anniversary, timeZone, now }: { spaceId:
   };
   const tapRef = useRef(tap); tapRef.current = tap;
   const surface = useMemo(() => PanResponder.create({
-    onStartShouldSetPanResponder: () => true, onMoveShouldSetPanResponder: () => true,
+    // Capture: the R3F canvas inside claims touches on start, which would leave a tap (a touch that never moves) unseen here.
+    onStartShouldSetPanResponderCapture: () => true, onMoveShouldSetPanResponderCapture: () => true,
     onPanResponderGrant: (event) => { cancelAnimationFrame(spin.current); previous.current = null; press.current = { x: event.nativeEvent.locationX, y: event.nativeEvent.locationY, time: event.nativeEvent.timestamp, moved: false }; },
     onPanResponderMove: (event, gesture) => {
       const touches = event.nativeEvent.touches; const first = touches[0]; if (!first) return;
