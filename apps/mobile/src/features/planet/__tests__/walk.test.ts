@@ -66,7 +66,7 @@ it.each(scales)('stops in front of a placed object on a planet of scale %s, turn
   expect(between(walkerPose(walk(walker, Math.PI, 0.2, scale, [object]), scale).position, center)).toBeGreaterThan(0.31 + 0.16 + 0.15);
 });
 
-it.each(scales)('lets a walker that starts within reach of an object step away from it but not closer, on a planet of scale %s', (scale) => {
+it.each(scales)('lets a walker that starts within reach of an object step out of it but not into it, on a planet of scale %s', (scale) => {
   // An object placed right beside the pole, where a walker starts after a reload.
   const object: Placement = { id: 'a', latitude: 80, longitude: 180, heading: 0, radius: 0.31 };
   const center = surfacePosition(80, 180).map((value) => value * scale);
@@ -75,6 +75,10 @@ it.each(scales)('lets a walker that starts within reach of an object step away f
   expect(walk(initialWalker, 0, 0.2, scale, [object]).frame).toBe(initialWalker.frame);
   const away = walk(initialWalker, Math.PI, 0.3, scale, [object]);
   expect(between(walkerPose(away, scale).position, center)).toBeGreaterThan(start + 0.25);
+  // Sideways, slightly towards the object, as a tapped destination often is: it passes by instead of being stuck.
+  const aside = walk(initialWalker, Math.PI / 2 - 0.1, 0.6, scale, [object]);
+  expect(aside.frame).not.toBe(initialWalker.frame);
+  expect(between(walkerPose(aside, scale).position, center)).toBeGreaterThan(0.31 + 0.16);
 });
 
 it.each(scales)('covers one long step like many short ones on a planet of scale %s, and stops at an object instead of passing over it', (scale) => {
