@@ -1,0 +1,4 @@
+appId: com.jinjinstar.aroom.dev
+---
+# Continues next to the placed bench; Aroomi sits for three seconds.
+- tapOn: "앉기"

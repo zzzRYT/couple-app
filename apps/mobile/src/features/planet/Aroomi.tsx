@@ -1,11 +1,14 @@
-import { useRef } from 'react';
+import { useContext, useRef } from 'react';
+import { ArumiActionContext } from './ArumiActionContext';
 import { useFrame } from '@react-three/fiber/native';
 import type { Group } from 'three';
 
 // Temporary primitive model; replace this component when the owner's GLB is available.
 export function Aroomi({ reducedMotion, wander = 1 }: { reducedMotion: boolean; wander?: number }) {
+  const action = useContext(ArumiActionContext);
   const left = useRef<Group>(null); const right = useRef<Group>(null); const character = useRef<Group>(null);
   useFrame(({ clock }) => {
+    if (character.current) character.current.scale.y = action === 'sit' ? 0.27 : 0.38;
     if (reducedMotion) {
       if (character.current) { character.current.rotation.y = 0; character.current.position.set(0, 0, 0); }
       if (left.current) left.current.rotation.z = 0;
@@ -15,7 +18,7 @@ export function Aroomi({ reducedMotion, wander = 1 }: { reducedMotion: boolean; 
     const t = clock.elapsedTime;
     if (character.current) {
       const x = Math.sin(t * 0.18) * 0.14 * wander;
-      character.current.position.set(x, -0.5 * x * x, 0);
+      character.current.position.set(x, -0.5 * x * x + (action === 'happy' ? Math.abs(Math.sin(t * 6)) * 0.12 : 0), 0);
       character.current.rotation.y = Math.sin(t * 0.3) * 0.35 * wander;
     }
     if (left.current) left.current.rotation.z = Math.sin(t * 1.2) * 0.45;

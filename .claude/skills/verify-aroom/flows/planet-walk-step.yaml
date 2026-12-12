@@ -1,7 +1,9 @@
 appId: com.jinjinstar.aroom.dev
 ---
 - assertVisible: "별 전체 보기"
+# The joystick is the round pad at the lower left; dragging elsewhere turns the camera.
 - swipe:
-    start: 50%, 55%
-    end: 75%, 45%
+    from:
+      text: "끌어서 아루미와 걸어 보세요"
+    direction: UP
     duration: 12000

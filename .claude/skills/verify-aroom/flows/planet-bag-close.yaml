@@ -1,0 +1,6 @@
+appId: com.jinjinstar.aroom.dev
+---
+- tapOn: "닫기"
+- extendedWaitUntil:
+    visible: "위에서 꾸미기"
+    timeout: 10000
