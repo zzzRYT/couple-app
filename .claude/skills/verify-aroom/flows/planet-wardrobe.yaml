@@ -1,0 +1,7 @@
+appId: com.jinjinstar.aroom.dev
+---
+# Opens Aroomi's wardrobe from the dock.
+- tapOn: "아루미"
+- extendedWaitUntil:
+    visible: "기본 스카프.*"
+    timeout: 10000

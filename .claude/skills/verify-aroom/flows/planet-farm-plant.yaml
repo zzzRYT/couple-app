@@ -1,0 +1,7 @@
+appId: com.jinjinstar.aroom.dev
+---
+# Next to an empty plot: plant potatoes. The first four plantings of a planet ripen in one minute.
+- tapOn: "심기"
+- extendedWaitUntil:
+    visible: "감자를 심었어요"
+    timeout: 20000

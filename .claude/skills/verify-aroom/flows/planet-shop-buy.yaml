@@ -1,0 +1,15 @@
+appId: com.jinjinstar.aroom.dev
+---
+# In the decorate sheet: get the first affordable object (the pine tree for 12 potatoes) and confirm.
+- tapOn:
+    text: "얻기"
+    index: 0
+- extendedWaitUntil:
+    visible: "감자 12개로 얻을까요\\? 되돌릴 수 없어요\\."
+    timeout: 10000
+# The system alert sits above the sheet, where Maestro's text match finds the list buttons instead; its 얻기 is tapped by point.
+- tapOn:
+    point: "68%,55%"
+- extendedWaitUntil:
+    visible: "소나무 · 가진 것"
+    timeout: 20000

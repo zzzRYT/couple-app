@@ -1,0 +1,7 @@
+appId: com.jinjinstar.aroom.dev
+---
+# Turns on farm mode from the dock; taps on the ground then till a plot.
+- tapOn: "밭"
+- extendedWaitUntil:
+    visible: "땅을 누르면 아루미가 밭을 일궈요.*"
+    timeout: 10000
