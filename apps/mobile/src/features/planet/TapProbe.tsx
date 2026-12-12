@@ -4,7 +4,7 @@ import { Raycaster, Vector2, type Group, type Object3D } from 'three';
 import type { SurfaceVector } from './playContract';
 import { sphereHit } from './tapMove';
 
-export type TapPick = (x: number, y: number) => { itemId: string } | { position: SurfaceVector } | null;
+export type TapPick = (x: number, y: number) => { itemId: string } | { plotId: string } | { position: SurfaceVector } | null;
 
 /** Sits inside the planet group, so its world matrix turns a camera ray through a screen tap into planet space. */
 export function TapProbe({ probe, scale }: { probe: MutableRefObject<TapPick | null>; scale: number }) {
@@ -16,10 +16,11 @@ export function TapProbe({ probe, scale }: { probe: MutableRefObject<TapPick | n
       if (!planet || !size.width || !size.height) return null;
       const raycaster = new Raycaster();
       raycaster.setFromCamera(new Vector2(x / size.width * 2 - 1, 1 - y / size.height * 2), camera);
-      // Placed objects carry their item id; anything else (Aroomi, previews) lets the tap fall through to the ground.
+      // Placed objects carry their item id and farm plots their plot id; anything else (Aroomi, previews) lets the tap fall through to the ground.
       for (const hit of raycaster.intersectObjects(scene.children, true)) {
         for (let node: Object3D | null = hit.object; node; node = node.parent) {
           if (typeof node.userData.itemId === 'string') return { itemId: node.userData.itemId };
+          if (typeof node.userData.plotId === 'string') return { plotId: node.userData.plotId };
         }
       }
       const origin = planet.worldToLocal(raycaster.ray.origin.clone());
