@@ -133,10 +133,14 @@ export function EmoteOverlay({ emotes }: { emotes: PlanetEmotes }) {
 /** C15's "남길 말" sheet: pick a fixed phrase and/or a pixel emoji, answer the partner's note with one emoji, or make Aroomi gesture. Nothing is typed. */
 export function EmoteSheet({ visible, emotes, onClose }: { visible: boolean; emotes: PlanetEmotes; onClose: () => void }) {
   const { t } = useTranslation(); const { type, emphasis } = useType();
-  const [phrase, setPhrase] = useState<number | null>(null); const [emoji, setEmoji] = useState<number | null>(null); const [sending, setSending] = useState(false);
+  const [choice, setChoice] = useState<{ phrase: number | null; emoji: number | null }>({ phrase: null, emoji: null }); const [sending, setSending] = useState(false);
+  // Taps can land before the next render on a busy JS thread, so the buttons read the latest pick rather than the rendered one.
+  const picked = useRef(choice);
+  const pick = (next: Partial<typeof choice>) => { picked.current = { ...picked.current, ...next }; setChoice(picked.current); };
+  const { phrase, emoji } = choice;
   const partner = emotes.names.partner;
   const option = (key: string, label: string, selected: boolean, onPress: () => void, content: ReactNode = <Text style={[emphasis(14), { color: INK }]}>{label}</Text>) => <Pressable key={key} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected }} onPress={onPress} style={{ minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10, borderRadius: 14, borderWidth: 2, borderColor: selected ? INK : '#E3D3BE', backgroundColor: PAPER }}>{content}</Pressable>;
-  const close = () => { setPhrase(null); setEmoji(null); onClose(); };
+  const close = () => { pick({ phrase: null, emoji: null }); onClose(); };
   const status = emotes.status === 'replied' && emotes.myNote?.reply !== null && emotes.myNote ? t('planet.noteReplied', { name: partner, emoji: t(`planet.emoji.${EMOJI[emotes.myNote.reply!]}`) }) : emotes.status === 'seen' ? t('planet.noteSeen', { name: partner }) : emotes.status === 'waiting' ? t('planet.noteWaiting') : null;
   const section = (label: string) => <Text accessibilityRole="header" style={[emphasis(14), { color: INK }]}>{label}</Text>;
   return <BottomSheet visible={visible} title={t('planet.noteTitle', { name: partner })} onClose={close}>
@@ -145,10 +149,10 @@ export function EmoteSheet({ visible, emotes, onClose }: { visible: boolean; emo
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{EMOJI.map((id, index) => option(`reply-${id}`, t(`planet.emoji.${id}`), false, () => void emotes.reply(index).then((ok) => { if (ok) close(); }), <PixelEmoji emoji={index} />))}</View>
     </>}
     {section(t('planet.notePhrases'))}
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{PHRASES.map((id, index) => option(`phrase-${id}`, t(`planet.phrase.${id}`), phrase === index, () => setPhrase(phrase === index ? null : index)))}</View>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{PHRASES.map((id, index) => option(`phrase-${id}`, t(`planet.phrase.${id}`), phrase === index, () => pick({ phrase: picked.current.phrase === index ? null : index })))}</View>
     {section(t('planet.noteEmoji'))}
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{EMOJI.map((id, index) => option(`emoji-${id}`, t(`planet.emoji.${id}`), emoji === index, () => setEmoji(emoji === index ? null : index), <PixelEmoji emoji={index} />))}</View>
-    <Button label={t('planet.noteLeave')} disabled={!validNote(phrase, emoji) || sending} loading={sending} onPress={() => { setSending(true); void emotes.leave(phrase, emoji).then((ok) => { setSending(false); if (ok) close(); }); }} />
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{EMOJI.map((id, index) => option(`emoji-${id}`, t(`planet.emoji.${id}`), emoji === index, () => pick({ emoji: picked.current.emoji === index ? null : index }), <PixelEmoji emoji={index} />))}</View>
+    <Button label={t('planet.noteLeave')} disabled={!validNote(phrase, emoji) || sending} loading={sending} onPress={() => { setSending(true); void emotes.leave(picked.current.phrase, picked.current.emoji).then((ok) => { setSending(false); if (ok) close(); }); }} />
     {status && <Text style={[type('bodySm'), { color: INK }]}>{status}</Text>}
     {section(t('planet.gestures'))}
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{GESTURE_IDS.map((id) => option(`gesture-${id}`, t(`planet.gesture.${id}`), false, () => { emotes.gesture(id); close(); }))}</View>
