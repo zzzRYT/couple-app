@@ -3,4 +3,4 @@ appId: com.jinjinstar.aroom.dev
 - assertVisible: "별 전체 보기"
 # A tap on the ground walks Aroomi there along the planet; a yellow ring marks the spot until Aroomi arrives.
 - tapOn:
-    point: "30%,70%"
+    point: "80%,50%"

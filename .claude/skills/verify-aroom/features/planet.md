@@ -28,7 +28,7 @@ Preconditions:
 - When already signed in on home, run `node .claude/skills/verify-aroom/aroom.mjs drive planet-open` to open the same tab.
 - Run `node .claude/skills/verify-aroom/aroom.mjs shot planet/01-day` to capture the current screen.
 - Run `node .claude/skills/verify-aroom/aroom.mjs drive planet-walk` to enter the walk view. The 별 전체 보기 button appears.
-- Run `node .claude/skills/verify-aroom/aroom.mjs drive planet-walk-step` to tap the ground at the lower left. Aroomi walks there and faces that way.
+- Run `node .claude/skills/verify-aroom/aroom.mjs drive planet-walk-step` to tap the ground right of Aroomi. Aroomi walks there and faces that way.
 - Run `node .claude/skills/verify-aroom/aroom.mjs drive planet-overview` to zoom back out. The 산책하기 button appears and Aroomi stays where it walked.
 - Bag and carry (from the walk view): `drive planet-bag-open` opens the bag, `drive planet-bag-carry` carries the bench out, `drive planet-carry-place` turns it and puts it down, and `drive planet-sit` sits on it. The planet accessibility label then counts one object.
 - Top view: from the walk view, `drive planet-top-carry` switches to 위에서 꾸미기 and takes the chair from the bag; next to the bench it reads 다른 물건이나 밭과 너무 가까워요. `drive planet-top-place` taps a free spot, which moves the chair there, and puts it down.

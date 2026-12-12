@@ -242,7 +242,8 @@ export function PlanetScreen({ spaceId, anniversary, timeZone, now }: { spaceId:
         {partners.map((partner) => <PartnerAvatar key={partner.userId} partner={partner} scale={growth.scale} reducedMotion={reducedMotion} />)}
       </>} /></ArumiActionContext.Provider>}
     </View>
-    {!bag && !creating && <View style={{ position: 'absolute', left: 14, right: 14, bottom: clearance + 12, alignItems: 'center', gap: 6 }}>
+    {/* box-none: the gaps between buttons still reach the planet, so the ground behind the controls can be tapped. */}
+    {!bag && !creating && <View pointerEvents="box-none" style={{ position: 'absolute', left: 14, right: 14, bottom: clearance + 12, alignItems: 'center', gap: 6 }}>
       {/* Notices sit on a paper chip so they stay readable over the night sky and the planet alike. */}
       {(partners.length > 0 || !!recentItem || !!play.error || !!blocked || (!top && !!nearby && !play.held) || (walking && !nearby && !play.held) || !!candidate) && <View style={{ alignItems: 'center', gap: 2, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14, backgroundColor: '#FFFAF2' }}>
         {partners.length > 0 && <Text accessibilityLiveRegion="polite">{t('planet.playPartnerHere')}</Text>}
@@ -253,7 +254,7 @@ export function PlanetScreen({ spaceId, anniversary, timeZone, now }: { spaceId:
         {walking && !nearby && !play.held && <Text>{t('planet.walkHint')}</Text>}
         {candidate && <><Text accessibilityLiveRegion="polite">{t(validityKey)}</Text><Text>{t('planet.playAngle', { n: yaw })}</Text></>}
       </View>}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 }}>
+      <View pointerEvents="box-none" style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 }}>
         {!top && !play.held && button(t(walking ? 'planet.overview' : 'planet.walk'), () => setWalking(!walking))}
         {!top && nearby && !play.held && <>
           {button(t(interactionLabels[planetCatalog[nearby.asset_id]?.interaction ?? ''] ?? 'planet.playLook'), () => void interact(nearby), !play.online)}
