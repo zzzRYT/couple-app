@@ -23,7 +23,8 @@ export function usePlanetNotes(client: Client, spaceId: string, userId: string |
   return {
     notes, loaded, refresh,
     leave: (phrase: number | null, emoji: number | null) => call('planet_note_leave', { new_phrase: phrase, new_emoji: emoji }),
-    seen: () => call('planet_note_seen', {}),
+    // Marks only the shown version: the partner's note by its creation time, or the answer to one's own note by its answer time.
+    seen: (kind: 'note' | 'reply', note: PlanetNote) => call('planet_note_seen', { kind, note_author: note.author, version: kind === 'note' ? note.created_at : note.replied_at }),
     reply: (note: PlanetNote, emoji: number) => call('planet_note_reply', { note_created: note.created_at, new_reply: emoji }),
   };
 }

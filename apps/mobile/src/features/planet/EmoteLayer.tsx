@@ -14,7 +14,7 @@ import { usePlanetNotes } from './usePlanetNotes';
 
 // Board C15: one paper for day and night, Aroomi's outline color, and a dot per person beside the name.
 const PAPER = '#FFF9F1'; const INK = '#4A3426'; const DOT = { me: '#E9A27F', partner: '#8DB6D2' } as const;
-const BUBBLE_MS = 4000;
+const BUBBLE_MS = 4000; const LIVE_MATCH_MS = 30_000;
 type Who = 'me' | 'partner';
 type Bubble = { id: number; phrase: number | null; emoji: number | null; name: string; age: { key: string; n: number }; dot: Who };
 
@@ -57,14 +57,19 @@ export function usePlanetEmotes(client: ReturnType<typeof createSupabase>, space
   // Delivery waits until this person's Aroomi is drawn, so the note is never marked seen behind a loading screen.
   const pending = userId && notes.loaded && active && me.ready ? pendingDelivery(notes.notes, userId) : null;
   const pendingKey = pending ? `${pending.kind}:${pending.note.created_at}:${pending.note.replied_at}` : '';
+  // Words already heard live over the partner's Aroomi; the matching pending item is then marked seen without being shown again.
+  const heardLive = useRef<{ phrase: number | null; emoji: number | null; at: number } | null>(null);
   useEffect(() => {
     if (!pending || delivering.current === pendingKey) return;
     delivering.current = pendingKey;
-    const reply = pending.kind === 'reply'; const note = pending.note;
+    const { kind, note } = pending; const reply = kind === 'reply';
     const phrase = reply ? null : note.phrase; const emoji = reply ? note.reply : note.emoji; const id = Date.now();
+    const heard = heardLive.current;
+    if (heard && id - heard.at < LIVE_MATCH_MS && heard.phrase === phrase && heard.emoji === emoji) { heardLive.current = null; void notes.seen(kind, note); return; }
     play({ id, ...reactionTo(phrase, emoji), phrase, emoji }, false);
     bubble('me', { id, phrase, emoji, name: names.partner, age: ageOf((reply ? note.replied_at : note.created_at) ?? note.created_at, id), dot: 'partner' });
-    later(EMOTE_MS, () => void notes.seen());
+    // Only this shown version is marked; the next unseen item (say the answer behind a new note) is delivered after it.
+    later(EMOTE_MS, () => void notes.seen(kind, note));
   }, [pendingKey]); // Once per note; names and handlers are read at that moment.
   // A partner who is on the planet at the same time says it over their own Aroomi; seeing it counts as delivery.
   // A planet tab left open behind another tab still hears presence, so only a visible planet takes it; otherwise it waits for the next opening.
@@ -75,8 +80,8 @@ export function usePlanetEmotes(client: ReturnType<typeof createSupabase>, space
     heard.current = partnerEmote.id;
     if (partnerEmote.phrase === null && partnerEmote.emoji === null) return;
     bubble('partner', { id: partnerEmote.id, phrase: partnerEmote.phrase, emoji: partnerEmote.emoji, name: names.partner, age: { key: 'planet.noteJustNow', n: 0 }, dot: 'partner' });
-    // seen() rereads the notes after writing, so the words heard live are not delivered a second time.
-    later(EMOTE_MS, () => void notes.seen());
+    heardLive.current = { phrase: partnerEmote.phrase, emoji: partnerEmote.emoji, at: Date.now() };
+    void notes.refresh();
   }, [partnerEmote?.id, active]); // One bubble per received emote id.
   const say = (phrase: number | null, emoji: number | null) => {
     const id = Date.now(); play({ id, ...reactionTo(phrase, emoji), phrase, emoji }, true);

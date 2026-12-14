@@ -27,13 +27,19 @@ begin
     on conflict (space_id, author) do update set phrase=excluded.phrase, emoji=excluded.emoji, created_at=now(), seen_at=null, reply=null, replied_at=null, reply_seen_at=null;
 end $$;
 
--- Opening the planet delivers the partner's note and the partner's answer to one's own note.
-create function public.planet_note_seen(target uuid) returns void
+-- Delivery marks only the version Aroomi showed: the partner's note by its creation time, or the answer to one's own note by its answer time.
+-- Anything else (the other pending item, or a note replaced or answered meanwhile) stays unseen and is shown next.
+create function public.planet_note_seen(target uuid, kind text, note_author uuid, version timestamptz) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   perform public.planet_lock(target);
-  update public.planet_note set seen_at=now() where space_id=target and author<>auth.uid() and seen_at is null;
-  update public.planet_note set reply_seen_at=now() where space_id=target and author=auth.uid() and reply is not null and reply_seen_at is null;
+  if kind = 'note' and note_author <> auth.uid() then
+    update public.planet_note set seen_at=now() where space_id=target and author=note_author and created_at=version and seen_at is null;
+  elsif kind = 'reply' and note_author = auth.uid() then
+    update public.planet_note set reply_seen_at=now() where space_id=target and author=note_author and replied_at=version and reply_seen_at is null;
+  else
+    raise exception 'INVALID_NOTE';
+  end if;
 end $$;
 
 -- The answer names the note it answers, so it never lands on a newer note that replaced it.
@@ -47,5 +53,5 @@ begin
   if not found then raise exception 'NOT_FOUND'; end if;
 end $$;
 
-revoke all on function public.planet_note_leave(uuid,smallint,smallint), public.planet_note_seen(uuid), public.planet_note_reply(uuid,timestamptz,smallint) from public, anon, authenticated;
-grant execute on function public.planet_note_leave(uuid,smallint,smallint), public.planet_note_seen(uuid), public.planet_note_reply(uuid,timestamptz,smallint) to authenticated;
+revoke all on function public.planet_note_leave(uuid,smallint,smallint), public.planet_note_seen(uuid,text,uuid,timestamptz), public.planet_note_reply(uuid,timestamptz,smallint) from public, anon, authenticated;
+grant execute on function public.planet_note_leave(uuid,smallint,smallint), public.planet_note_seen(uuid,text,uuid,timestamptz), public.planet_note_reply(uuid,timestamptz,smallint) to authenticated;

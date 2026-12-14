@@ -20,7 +20,7 @@ $$, $$ values
   ('planet_leave_seat(uuid)', 'authenticated'),
   ('planet_note_leave(uuid,smallint,smallint)', 'authenticated'),
   ('planet_note_reply(uuid,timestamp with time zone,smallint)', 'authenticated'),
-  ('planet_note_seen(uuid)', 'authenticated'),
+  ('planet_note_seen(uuid,text,uuid,timestamp with time zone)', 'authenticated'),
   ('planet_reserve(uuid,uuid,integer)', 'authenticated'),
   ('planet_renew(uuid,uuid,uuid)', 'authenticated'),
   ('planet_edit(uuid,uuid,uuid,integer,double precision[],integer)', 'authenticated'),
