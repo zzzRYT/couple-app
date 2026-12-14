@@ -1,14 +1,18 @@
-import { Children, type ReactElement, type ReactNode } from 'react';
+import { Children, isValidElement, type ReactElement, type ReactNode } from 'react';
 import { act, fireEvent, waitFor } from '@testing-library/react-native';
 import { Alert, PanResponder } from 'react-native';
 import { renderWithI18n } from '../../../test/render';
 import { objectName, PlanetScreen } from '../PlanetScreen';
 import { TapProbe } from '../TapProbe';
+import { SampleObject } from '../SampleObject';
+import { PartnerAvatar } from '../PartnerAvatar';
+import { planetCatalog } from '../playCatalog';
+import { modelId, planetModels } from '../planetModels';
 
-const mockCommit = jest.fn(); let mockReserved = false; let mockPartners: unknown[] = []; let mockTraces: unknown[] = []; let mockAt: number[] | null = null; let mockObjects: ReactElement | null = null; const mockInteract = jest.fn();
+const mockCommit = jest.fn(); let mockReserved = false; let mockPartners: unknown[] = []; let mockTraces: unknown[] = []; let mockAt: number[] | null = null; let mockObjects: ReactElement | null = null; let mockPlacements: { content: ReactNode }[] = []; const mockInteract = jest.fn();
 jest.mock('../../../lib/AppContext', () => ({ useApp: () => ({ supabase: {}, realtime: {}, userId: 'one' }) }));
 jest.mock('../../../ui/motion', () => ({ ...jest.requireActual('../../../ui/motion'), useLoopActive: () => true }));
-jest.mock('../PlanetScene', () => ({ PlanetScene: ({ objects }: { objects: ReactElement }) => { mockObjects = objects; return null; } }));
+jest.mock('../PlanetScene', () => ({ PlanetScene: ({ objects, placements }: { objects: ReactElement; placements: { content: ReactNode }[] }) => { mockObjects = objects; mockPlacements = placements; return null; } }));
 jest.mock('../TapProbe', () => ({ TapProbe: () => null }));
 jest.mock('../SampleObject', () => ({ SampleObject: () => null }));
 const childrenOf = (element: ReactElement) => Children.toArray((element.props as { children?: ReactNode }).children) as ReactElement<Record<string, unknown>>[];
@@ -109,4 +113,33 @@ it('walks up to a tapped object and selects it without running its action', asyn
   expect(screen.getByText('앉기')).toBeTruthy();
   expect(mockInteract).not.toHaveBeenCalled();
   jest.useRealTimers(); responder.mockRestore();
+});
+
+// Every element of a given type anywhere in a rendered tree, including the content handed to mocked parents.
+const elementsOf = (node: ReactNode, type: unknown): ReactElement<Record<string, unknown>>[] => Children.toArray(node).flatMap((child) => {
+  if (!isValidElement<Record<string, unknown>>(child)) return [];
+  return [...(child.type === type ? [child] : []), ...elementsOf(child.props.children as ReactNode, type)];
+});
+
+it('draws the held, previewed, placed and partner-carried item with its own model', async () => {
+  const screen = await renderWithI18n(<PlanetScreen spaceId="space-1" anniversary="2026-11-25" timeZone="Asia/Seoul" now="2026-11-26T00:00:00Z" />);
+  await fireEvent.press(screen.getByText('보관함'));
+  await fireEvent.press(screen.getByText('들고 나가기'));
+  await waitFor(() => expect(screen.getByText('여기에 놓을 수 있어요')).toBeTruthy());
+  expect(elementsOf(mockObjects, SampleObject).map((element) => [element.props.asset, !!element.props.preview])).toEqual([['bench', true], ['bench', false]]);
+  await fireEvent.press(screen.getByText('놓기'));
+  await waitFor(() => expect(mockCommit).toHaveBeenCalled());
+  expect(elementsOf(mockPlacements.map((item) => item.content), SampleObject).map((element) => element.props.asset)).toEqual(['bench']);
+});
+
+it('looks up the item a partner carries in the confirmed list for its model', async () => {
+  mockPartners = [{ userId: 'two', position: [1, 0, 0], facing: 0, orientation: [0, 0, 0, 1], action: 'carry', carriedItemId: 'bench-1', updatedAt: 1 }];
+  await renderWithI18n(<PlanetScreen spaceId="space-1" anniversary="2026-11-25" timeZone="Asia/Seoul" now="2026-11-26T00:00:00Z" />);
+  expect(elementsOf(mockObjects, PartnerAvatar)[0]!.props.carriedAsset).toBe('bench');
+});
+
+it('has a bundled model for every catalog object and keeps the tree stand-in for the development sample only', () => {
+  for (const asset of Object.keys(planetCatalog)) expect(modelId(asset)).toBe(asset === 'sample-tree' ? 'tree_round' : asset);
+  expect(Object.keys(planetModels)).toEqual(expect.arrayContaining(Object.keys(planetCatalog).filter((asset) => asset !== 'sample-tree')));
+  expect(modelId('unknown')).toBeNull();
 });

@@ -1,9 +1,9 @@
+import type { Object3D } from 'three';
 import type { SurfaceVector } from './playContract';
 import type { Walker } from './walk';
 
 type Vec3 = readonly [number, number, number];
 const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
 /** The screen angle `walk` takes to head from the walker towards a surface point, and the arc left between them in radians. */
 export function headingTo(walker: Walker, target: SurfaceVector): { direction: number; arc: number } {
@@ -14,13 +14,22 @@ export function headingTo(walker: Walker, target: SurfaceVector): { direction: n
   return { direction: Math.atan2(local[0]!, -local[2]!), arc: Math.acos(Math.max(-1, Math.min(1, local[1]!))) };
 }
 
-/** Where a ray in planet space first meets a sphere of the given radius, as a unit surface vector, or null when it misses. */
-export function sphereHit(origin: Vec3, direction: Vec3, radius: number): SurfaceVector | null {
-  const size = Math.hypot(...direction); const ray = direction.map((value) => value / size) as unknown as Vec3;
-  const along = dot(origin, ray); const gap = along * along - (dot(origin, origin) - radius * radius);
-  if (gap < 0) return null;
-  const distance = -along - Math.sqrt(gap);
-  if (distance < 0) return null;
-  const point = origin.map((value, i) => value + ray[i]! * distance); const norm = Math.hypot(...point);
-  return [point[0]! / norm, point[1]! / norm, point[2]! / norm];
+export type TapTarget = { itemId: string } | { plotId: string } | { position: SurfaceVector };
+
+/**
+ * The tapped target from hits ordered nearest first: a placed item or farm plot in front of the ground, otherwise the visible ground point.
+ * The first terrain hit hides everything behind it; anything else (Aroomi, previews) lets the tap fall through.
+ */
+export function pickTarget<P>(hits: ReadonlyArray<{ object: Object3D; point: P }>, toPlanet: (point: P) => Vec3): TapTarget | null {
+  for (const hit of hits) {
+    for (let node: Object3D | null = hit.object; node; node = node.parent) {
+      if (typeof node.userData.itemId === 'string') return { itemId: node.userData.itemId };
+      if (typeof node.userData.plotId === 'string') return { plotId: node.userData.plotId };
+    }
+    if (hit.object.userData.ground) {
+      const [x, y, z] = toPlanet(hit.point); const length = Math.hypot(x, y, z);
+      return { position: [x / length, y / length, z / length] };
+    }
+  }
+  return null;
 }

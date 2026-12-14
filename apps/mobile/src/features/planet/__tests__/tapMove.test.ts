@@ -1,4 +1,5 @@
-import { headingTo, sphereHit } from '../tapMove';
+import type { Object3D } from 'three';
+import { headingTo, pickTarget } from '../tapMove';
 import { initialWalker, walk, walkerCoordinates } from '../walk';
 
 const point = (latitude: number, longitude: number) => {
@@ -24,7 +25,24 @@ it('walks onto a tapped spot anywhere on the planet by following the heading', (
   }
 });
 
-it('finds where a camera ray meets the planet and misses beside it', () => {
-  expect(sphereHit([0, 0, 5], [0, 0, -1], 1.3)).toEqual([0, 0, 1]);
-  expect(sphereHit([0, 0, 5], [1, 0, 0], 1.3)).toBeNull();
+describe('a tap ray', () => {
+  type Vec = [number, number, number];
+  const node = (userData: Record<string, unknown>, parent: Object3D | null = null) => ({ userData, parent }) as unknown as Object3D;
+  const pick = (...hits: { object: Object3D; point: Vec }[]) => pickTarget(hits, (point) => point);
+  const ground = { object: node({ ground: true }), point: [0, 0, 1] as Vec };
+
+  it('stops at the ground instead of picking an object hidden behind it', () => {
+    // The review's counterexample: from z=6 the centre ray meets the ground at distance 5, then a box behind the planet at distance 7.
+    expect(pick(ground, { object: node({}, node({ itemId: 'behind' })), point: [0, 0, -1] })).toEqual({ position: [0, 0, 1] });
+  });
+
+  it('picks an item or plot in front of the ground and passes through untagged meshes', () => {
+    expect(pick({ object: node({}, node({ itemId: 'front' })), point: [0, 0, 1.2] }, ground)).toEqual({ itemId: 'front' });
+    expect(pick({ object: node({ plotId: 'plot' }), point: [0, 0, 1.2] }, ground)).toEqual({ plotId: 'plot' });
+    expect(pick({ object: node({}), point: [0, 0, 1.5] }, { object: ground.object, point: [0, 0, 1.3] })).toEqual({ position: [0, 0, 1] });
+  });
+
+  it('misses beside the planet', () => {
+    expect(pick()).toBeNull();
+  });
 });

@@ -1,5 +1,5 @@
 begin;
-select plan(50);
+select plan(53);
 insert into auth.users (id,aud,role,email) values
  ('00000000-0000-0000-0000-000000000091','authenticated','authenticated','farm-a@example.invalid'),
  ('00000000-0000-0000-0000-000000000092','authenticated','authenticated','farm-b@example.invalid');
@@ -109,5 +109,13 @@ select set_eq($$select potatoes, count(*) from public.planet_price where kind='o
 select set_eq($$select asset_id from public.planet_catalog where asset_id not in (select item from public.planet_price) and asset_id <> 'sample-tree'$$, array['tree_round','bush_round','flower_tulip','rock_round','bench','chair','tent','heart_sign'], 'only the starter objects have no price');
 select ok(not has_function_privilege('authenticated','public.planet_harvest_yield(double precision,double precision,boolean)','execute') and not has_function_privilege('authenticated','public.planet_farm_insert(uuid,double precision[],integer)','execute'), 'clients cannot call the farm internals');
 select throws_ok($$select public.planet_test_star(pg_temp.space())$$, 'P0001', 'FORBIDDEN', 'only testers grant star pieces');
+-- A space initialized with the earlier starter set gets rock_round and heart_sign once and keeps what it had.
+insert into auth.users (id,aud,role,email) values ('00000000-0000-0000-0000-000000000093','authenticated','authenticated','farm-c@example.invalid');
+insert into farm_ctx select 'old', (public.create_space('00000000-0000-0000-0000-000000000093','2026-12-01','Asia/Seoul')->>'spaceId')::uuid;
+insert into public.planet_initialized select v from farm_ctx where k='old';
+insert into public.planet_item(space_id, asset_id) select pg_temp.ctx('old'), a from unnest(array['tree_round','bush_round','flower_tulip','bench','chair','lamp_floor','tent','mailbox']) a;
+select ok(public.planet_starter_backfill() >= 2, 'the backfill tops up spaces initialized with the earlier starter set');
+select is(public.planet_starter_backfill(), 0, 'a rerun of the backfill adds nothing');
+select set_eq($$select asset_id from public.planet_item where space_id=pg_temp.ctx('old')$$, array['tree_round','bush_round','flower_tulip','bench','chair','lamp_floor','tent','mailbox','rock_round','heart_sign'], 'the earlier space keeps its objects and gains rock_round and heart_sign once');
 select * from finish();
 rollback;

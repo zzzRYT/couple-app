@@ -67,3 +67,6 @@ export const planetModels: Record<string, number> = {
   well: require('../../../assets/planet/well.glb'),
   windmill: require('../../../assets/planet/windmill.glb'),
 };
+
+/** The bundled model for an item's asset id. Only the development sample stands in as the pilot tree; an unknown id draws nothing rather than a wrong object. */
+export const modelId = (asset: string) => asset === 'sample-tree' ? 'tree_round' : asset in planetModels ? asset : null;

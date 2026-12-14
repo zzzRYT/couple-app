@@ -45,7 +45,7 @@ function Potato({ ground }: { ground: string }) {
     sphere.computeVertexNormals(); return sphere;
   }, []);
   useEffect(() => () => geometry.dispose(), [geometry]);
-  return <mesh receiveShadow geometry={geometry} scale={[1, 0.94, 0.96]}><meshToonMaterial color={ground} gradientMap={groundRamp} /></mesh>;
+  return <mesh receiveShadow geometry={geometry} scale={[1, 0.94, 0.96]} userData={{ ground: true }}><meshToonMaterial color={ground} gradientMap={groundRamp} /></mesh>;
 }
 
 export function PlanetScene({ scene, reducedMotion, objects, placements = [], scale = 1, walker = initialWalker, walkBlend = 0, outfit }: { scene: Scene; reducedMotion: boolean; objects?: ReactNode; placements?: ReadonlyArray<Placement & { content: ReactNode }>; scale?: number; walker?: Walker; walkBlend?: number; outfit?: string }) {
@@ -62,7 +62,7 @@ export function PlanetScene({ scene, reducedMotion, objects, placements = [], sc
     <LookLights timeOfDay={timeOfDay} shadows={map} scale={scale} />
     <group quaternion={planetOrientation(camera, walker, walkBlend)}>
       <group scale={scale}><Potato ground={theme.ground[1]} />
-      <mesh receiveShadow scale={[1.005, 0.945, 0.965]}><sphereGeometry args={[1, 48, 24, 0, Math.PI * 2, 0, 0.78]} /><meshToonMaterial color={theme.cap[0]} gradientMap={groundRamp} /></mesh></group>
+      <mesh receiveShadow scale={[1.005, 0.945, 0.965]} userData={{ ground: true }}><sphereGeometry args={[1, 48, 24, 0, Math.PI * 2, 0, 0.78]} /><meshToonMaterial color={theme.cap[0]} gradientMap={groundRamp} /></mesh></group>
       <Dressed shadows={map}>
         <group position={pose.position} quaternion={pose.quaternion}><Aroomi reducedMotion={reducedMotion} wander={1 - walkBlend} /><AroomiOutfit outfit={outfit} />{!map && <Blob footprint={0.16} />}</group>
         {/* shortcut: the blob footprint is 0.45 of the bounding radius, which fits today's tree and demo asset; measure the model once objects vary more. */}
