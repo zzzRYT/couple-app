@@ -1,29 +1,33 @@
 import { useEffect, useState } from 'react';
 import type { Material, Mesh, Object3D } from 'three';
 import { loadBundledAsset } from './planetAsset';
+import { modelId, planetModels } from './planetModels';
 
-// The pilot tree: Blender-shaped with ambient occlusion baked into its vertex colors, 1.77 tall in Aroomi units.
-// It is fitted to the 0.53 bounding height the sample generator reports for this asset.
-const fit = 0.53 / 1.77;
-let tree: Promise<Object3D> | undefined;
+// Models are Blender-shaped with ambient occlusion baked into their vertex colors, in Aroomi-height units on a 3.2-radius planet
+// that the scene draws at radius 1.
+const fit = 1 / 3.2;
+const loaded = new Map<string, Promise<Object3D>>();
 
-export function SampleObject({ preview = false }: { preview?: boolean }) {
+export function SampleObject({ asset, preview = false }: { asset: string; preview?: boolean }) {
   const [model, setModel] = useState<Object3D | null>(null);
   useEffect(() => {
     let live = true; const owned: Material[] = [];
-    tree ??= loadBundledAsset(require('../../../assets/planet/tree_round.glb'));
-    tree.then((scene) => {
+    const key = modelId(asset);
+    if (!key) { setModel(null); return; }
+    let scene = loaded.get(key);
+    if (!scene) { scene = loadBundledAsset(planetModels[key]!); loaded.set(key, scene); }
+    scene.then((source) => {
       if (!live) return;
-      const copy = scene.clone();
-      // The placement preview is see-through, so it gets its own materials and placed trees stay solid.
+      const copy = source.clone();
+      // The placement preview is see-through, so it gets its own materials and placed objects stay solid.
       if (preview) copy.traverse((node) => {
         const mesh = node as Mesh; if (!mesh.isMesh) return;
         const see = (material: Material) => { const clone = Object.assign(material.clone(), { transparent: true, opacity: 0.55 }); owned.push(clone); return clone; };
         mesh.material = Array.isArray(mesh.material) ? mesh.material.map(see) : see(mesh.material);
       });
       setModel(copy);
-    }, () => { tree = undefined; });
+    }, () => { loaded.delete(key); });
     return () => { live = false; for (const material of owned) material.dispose(); };
-  }, [preview]);
+  }, [asset, preview]);
   return model && <primitive object={model} scale={fit} />;
 }

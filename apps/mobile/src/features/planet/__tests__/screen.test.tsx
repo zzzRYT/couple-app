@@ -18,6 +18,7 @@ jest.mock('../SurfaceAnchor', () => ({ SurfaceAnchor: () => null }));
 jest.mock('../TapProbe', () => ({ TapProbe: () => null }));
 jest.mock('../SampleObject', () => ({ SampleObject: () => null }));
 const childrenOf = (element: ReactElement) => Children.toArray((element.props as { children?: ReactNode }).children) as ReactElement<Record<string, unknown>>[];
+jest.mock('../usePlanetFarm', () => ({ usePlanetFarm: () => ({ wallet: null, plots: [], prices: {}, outfits: [], worn: {}, error: '' }) }));
 jest.mock('../usePlanetPresence', () => ({ usePlanetPresence: () => [] }));
 let mockActive = true;
 const mockUnmounted = jest.fn(); const mockCamera = jest.fn(); const mockWalk = jest.fn<void, [{ walker: Walker; walkBlend: number; objects: ReactElement }]>();

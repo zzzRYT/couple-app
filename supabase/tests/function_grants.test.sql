@@ -24,6 +24,16 @@ $$, $$ values
   ('planet_release(uuid,uuid,uuid)', 'authenticated'),
   ('planet_test_sample(uuid,uuid)', 'authenticated'),
   ('planet_test_level(uuid)', 'authenticated'),
+  ('planet_farm_till(uuid,double precision[],integer)', 'authenticated'),
+  ('planet_farm_plant(uuid,uuid)', 'authenticated'),
+  ('planet_farm_water(uuid)', 'authenticated'),
+  ('planet_farm_harvest(uuid,uuid)', 'authenticated'),
+  ('planet_farm_clear(uuid,uuid)', 'authenticated'),
+  ('planet_shop_buy(uuid,text,uuid)', 'authenticated'),
+  ('planet_outfit_buy(uuid,text,uuid)', 'authenticated'),
+  ('planet_outfit_wear(uuid,text)', 'authenticated'),
+  ('planet_star_exchange(uuid,integer,uuid)', 'authenticated'),
+  ('planet_test_star(uuid)', 'authenticated'),
   ('set_room_version_source()', 'anon'), ('set_room_version_source()', 'authenticated'),
   ('track_milestone_preset_request()', 'anon'), ('track_milestone_preset_request()', 'authenticated')
 $$, 'only the listed public functions are executable by PUBLIC, anon or authenticated');

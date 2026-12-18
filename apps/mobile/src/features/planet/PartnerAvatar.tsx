@@ -7,7 +7,8 @@ import { surfacePosition } from './model';
 import { interpolateSurface, type PartnerPresence } from './playContract';
 import { SampleObject } from './SampleObject';
 
-export function PartnerAvatar({ partner, scale, reducedMotion }: { partner: PartnerPresence; scale: number; reducedMotion: boolean }) {
+/** `carriedAsset` is looked up from the confirmed item list by the partner's carried item id, so presence never names a model itself. */
+export function PartnerAvatar({ partner, carriedAsset, scale, reducedMotion }: { partner: PartnerPresence; carriedAsset?: string; scale: number; reducedMotion: boolean }) {
   const group = useRef<Group>(null); const current = useRef(partner.position);
   useFrame((_state, delta) => {
     if (!group.current) return;
@@ -18,5 +19,5 @@ export function PartnerAvatar({ partner, scale, reducedMotion }: { partner: Part
     const orientation = new Quaternion(...partner.orientation);
     group.current.quaternion.slerp(orientation, reducedMotion ? 1 : Math.min(1, delta * 7));
   });
-  return <group ref={group}><ArumiActionContext.Provider value={partner.action}><Aroomi reducedMotion={reducedMotion} wander={0} /></ArumiActionContext.Provider>{partner.carriedItemId && <group position={[0, 0.28, 0.3]} scale={0.5}><SampleObject /></group>}</group>;
+  return <group ref={group}><ArumiActionContext.Provider value={partner.action}><Aroomi reducedMotion={reducedMotion} wander={0} /></ArumiActionContext.Provider>{carriedAsset && <group position={[0, 0.28, 0.3]} scale={0.5}><SampleObject asset={carriedAsset} /></group>}</group>;
 }

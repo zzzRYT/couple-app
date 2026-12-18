@@ -1,0 +1,7 @@
+appId: com.jinjinstar.aroom.dev
+---
+# Opens the decorate sheet: the potato prices and the star-piece exchange.
+- tapOn: "꾸미기"
+- extendedWaitUntil:
+    visible: "별조각 1개 → 감자 30개"
+    timeout: 10000

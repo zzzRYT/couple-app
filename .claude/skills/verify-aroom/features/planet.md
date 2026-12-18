@@ -12,6 +12,9 @@ A development build exposes a planet tab with the space D+Day and an accessible 
 - Next to a placed object the walk view offers its action (앉기, 켜기/끄기, 열기, 돌보기 or 살펴보기), 옮기기 and 가방에 넣기. The partner sees a trace line such as 상대가 벤치에서 쉬었어요.
 - 위에서 꾸미기 switches to top-view decorating with the same bag and server checks: drag the carried object across the planet or tap where it should go, and press 놓기. Switching while carrying asks 가방에 넣고 전환 or 여기 놓고 전환.
 - When both partners are on the planet tab, each sees the other's Aroomi move, carry and sit in real time, and the line 상대 아루미도 별에 있어요 appears. The partner's Aroomi disappears when they leave.
+- The PlanetDock above the tab bar holds 밭 · 꾸미기 · 아루미 · 보관함; the round 산책하기 button sits at the planet's lower right. A pill under the D+Day shows the couple's shared 감자 and 별조각. Farm state lives on the server (`supabase/migrations/20261213000100_planet_farm.sql`).
+- 밭 turns on farm mode: a tap on open ground stakes a plot at once and Aroomi walks over to till it; a spot too close to a plot or object reads 다른 물건이나 밭과 너무 가까워요. Next to a plot the line shows its stage and time left, with 심기 and 밭 치우기 for an empty plot, 물 주기 for a growing one and 거두기 for a ripe one; a tapped ripe plot is harvested in any mode, and 다 거두기 walks to every ripe plot in turn. A new planet has two tilled plots; its first four plantings ripen in one minute and give three potatoes each. Watering cuts a quarter of every growing plot's time once and starts a two-hour cooldown both partners share.
+- 꾸미기 lists every object with its potato price (가진 것 for owned ones) and 별조각 1개 → 감자 30개; 얻기 asks first, then puts the object in the shared bag. 아루미 opens the wardrobe: 기본 스카프 and 아무것도 안 입기 are free, 잠옷 and 왕자 옷 cost potatoes, and each partner picks their own outfit.
 - 오브젝트 만들기 (testers only) opens a create panel. A text description or the cropped part of a photo goes to a fake generator, and the sample object is previewed and placed through the shared bag.
 
 ## How to get to it (user POV)
@@ -33,10 +36,16 @@ Preconditions:
 - Bag and carry (from the walk view): `drive planet-bag-open` opens the bag, `drive planet-bag-carry` carries the bench out, `drive planet-carry-place` turns it and puts it down, and `drive planet-sit` sits on it. The planet accessibility label then counts one object.
 - Top view: from the walk view, `drive planet-top-carry` switches to 위에서 꾸미기 and takes the chair from the bag; next to the bench it reads 다른 물건이나 밭과 너무 가까워요. `drive planet-top-place` taps a free spot, which moves the chair there, and puts it down.
 - Partner: on a second simulator signed in as the partner (`AROOM_VERIFY_HOME` set to its own folder), `drive planet-open` shows 상대 아루미도 별에 있어요 while the first user is on the tab. `drive planet-bag-open` while the first user carries the bench shows 벤치 · 상대가 사용 중이에요; `drive planet-bag-close` closes it.
+- Farm (from the overview): `drive planet-farm` turns on farm mode, `drive planet-farm-till` taps open ground below the starter plots and waits until Aroomi has tilled it, `drive planet-farm-plant` plants it, and `drive planet-farm-harvest` waits for the one-minute first crop and harvests it. The balance pill then reads 감자 3.
+- Shop and wardrobe: `drive planet-shop` opens 꾸미기 and `drive planet-shop-buy` gets the pine tree for 12 potatoes (it needs the 12 from four first harvests). `drive planet-wardrobe` opens 아루미 from the overview.
 - Text (tester accounts): run `node .claude/skills/verify-aroom/aroom.mjs drive planet-create-text`, which stops at the preview, then `node .claude/skills/verify-aroom/aroom.mjs drive planet-create-place`. The planet accessibility label then counts one more object.
 - Photo: run `node .claude/skills/verify-aroom/aroom.mjs drive planet-create-photo`, which picks the first library photo and stops in the system crop editor. `node .claude/skills/verify-aroom/aroom.mjs drive planet-create-photo-crop` confirms the crop and shows the cropped part in the panel. Then run `node .claude/skills/verify-aroom/aroom.mjs drive planet-create-photo-send` and `node .claude/skills/verify-aroom/aroom.mjs drive planet-create-place`.
 
 ## Gotchas
+
+- The 꾸미기 catalog fills the sheet to 90% of the screen, so only a strip just under the status bar closes it; tap the point `50%,9%`. The confirmation is a system alert above the sheet: Maestro's text match finds the list's 얻기 buttons instead, so the flows tap the alert's 얻기 by point.
+- A star piece has no way to be earned in V1; on a local stack, set `planet_wallet.star_pieces` and call `public.notify_space(space_id, 'planet', '{}')` so the app refetches. Testers also get a 개발용 별조각 +1 button.
+- Harvest and watering notices last three seconds and the simulator redraws the scene only every few seconds, so a shot right after a harvest can still show the ripe crop.
 
 - 사진 찍기 cannot be driven on a simulator. A simulator has no camera, so the button shows 사진을 가져오지 못했어요. Verify the camera on a physical device.
 - The system photo picker and crop editor are driven by their own labels: library cells read `사진, <date>` and the crop editor's confirm button reads `Choose`.

@@ -1,0 +1,8 @@
+appId: com.jinjinstar.aroom.dev
+---
+# Taps open ground below the starter plots in farm mode; Aroomi walks there and tills it.
+- tapOn:
+    point: "50%,55%"
+- extendedWaitUntil:
+    visible: "빈 밭 · 감자를 심을 수 있어요"
+    timeout: 90000

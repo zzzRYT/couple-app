@@ -1,0 +1,10 @@
+appId: com.jinjinstar.aroom.dev
+---
+# Waits beside the planted plot until it is ripe, then harvests it.
+- extendedWaitUntil:
+    visible: "거두기"
+    timeout: 120000
+- tapOn: "거두기"
+- extendedWaitUntil:
+    visible: "(대풍이에요! )?감자 [0-9]+개를 거뒀어요"
+    timeout: 20000
