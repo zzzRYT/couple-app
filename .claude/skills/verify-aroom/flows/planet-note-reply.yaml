@@ -1,0 +1,13 @@
+appId: com.jinjinstar.aroom.dev
+---
+# After the partner's note was delivered: the first emoji row in the sheet is the answer row.
+- tapOn: "마음 전하기"
+- extendedWaitUntil:
+    visible: ".*에게 이모지로 답하기"
+    timeout: 10000
+- tapOn:
+    text: "하트"
+    index: 0
+- extendedWaitUntil:
+    visible: "마음 전하기"
+    timeout: 10000

@@ -1,0 +1,6 @@
+appId: com.jinjinstar.aroom.dev
+---
+- tapOn: "마음 전하기"
+- extendedWaitUntil:
+    visible: ".*에게 남길 말"
+    timeout: 10000

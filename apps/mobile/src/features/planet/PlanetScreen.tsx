@@ -19,7 +19,9 @@ import { SampleObject } from './SampleObject';
 import { PlayPanel } from './PlayPanel';
 import { DevCreatePanel } from './DevCreatePanel';
 import { PartnerAvatar } from './PartnerAvatar';
-import { ArumiActionContext } from './ArumiActionContext';
+import { ArumiActionContext, ArumiEmoteContext } from './ArumiActionContext';
+import { EmoteOverlay, EmoteSheet, usePlanetEmotes } from './EmoteLayer';
+import type { LiveEmote } from './emotes';
 import { TapProbe, type TapPick } from './TapProbe';
 import { headingTo } from './tapMove';
 import { planetCatalog } from './playCatalog';
@@ -77,6 +79,7 @@ export function PlanetScreen({ spaceId, anniversary, timeZone, now }: { spaceId:
   const sampleRequest = useRef(randomUUID());
   const seatTimer = useRef<ReturnType<typeof setTimeout> | null>(null); const seatPrevious = useRef<typeof initialWalker | null>(null);
   const [blocked, setBlocked] = useState(''); const [badSpot, setBadSpot] = useState<SurfaceVector | null>(null); const [action, setAction] = useState<ArumiAction>('idle');
+  const [live, setLive] = useState<LiveEmote | null>(null); const [noting, setNoting] = useState(false);
   const [marker, setMarker] = useState<SurfaceVector | null>(null); const [targetId, setTargetId] = useState<string | null>(null);
   const tapProbe = useRef<TapPick | null>(null); const destination = useRef<{ position: SurfaceVector; stopArc: number } | null>(null);
   const [reducedMotion, setReducedMotion] = useState(false); const reduced = useRef(false); reduced.current = reducedMotion; const [size, setSize] = useState({ width: 0, height: 0 });
@@ -84,7 +87,8 @@ export function PlanetScreen({ spaceId, anniversary, timeZone, now }: { spaceId:
   const earned = planetLevel(count.ok ? Math.max(0, count.dayCount - 1) : 0);
   const growth = planetLevel(0, [earned.level, play.maxLevel]);
   const local = walkerCoordinates(walker); const localPosition = vector(local.latitude, local.longitude); const localPose = walkerPose(walker, growth.scale);
-  const partners = usePlanetPresence(supabase, spaceId, userId, { position: localPosition, facing: walker.facing, orientation: localPose.quaternion, action: play.held ? 'carry' : action, carriedItemId: play.held?.item.id ?? null });
+  const partners = usePlanetPresence(supabase, spaceId, userId, { position: localPosition, facing: walker.facing, orientation: localPose.quaternion, action: play.held ? 'carry' : action, carriedItemId: play.held?.item.id ?? null, emote: live });
+  const emotes = usePlanetEmotes(supabase, spaceId, userId, active, partners[0], setLive);
   const others = play.items.filter((item) => item.position && item.id !== play.held?.item.id);
   const footprints = [...others.map((item) => ({ id: item.id, position: item.position!, radius: planetCatalog[item.asset_id]?.radius ?? 0.4 })), ...play.plots];
   const placements: Placement[] = others.map((item) => ({ id: item.id, ...coordinates(item.position!), heading: item.yaw, radius: (planetCatalog[item.asset_id]?.radius ?? 0.4) * growth.scale / 3.2, assetId: item.asset_id }));
@@ -130,6 +134,8 @@ export function PlanetScreen({ spaceId, anniversary, timeZone, now }: { spaceId:
   const tap = (x: number, y: number) => {
     const picked = tapProbe.current?.(x, y); if (!picked) return;
     if (world.current.top) { if (world.current.held && 'position' in picked) setTopPosition(picked.position); return; }
+    // Tapping one's own Aroomi opens the note sheet (C15).
+    if ('arumi' in picked) { if (picked.arumi === 'me' && !world.current.held) setNoting(true); return; }
     dropJobs();
     if ('plotId' in picked) {
       const plot = farm.plots.find((entry) => entry.id === picked.plotId); if (!plot) return;
@@ -305,22 +311,24 @@ export function PlanetScreen({ spaceId, anniversary, timeZone, now }: { spaceId:
     {farm.wallet && <View style={{ position: 'absolute', left: 20, top: insets.top + 84, zIndex: 1, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 6, backgroundColor: '#FFFAF2' }}><Text accessibilityLiveRegion="polite" style={{ color: '#3F2D22', fontWeight: '700' }}>{t('planet.shop.balance', { potatoes: farm.wallet.potatoes, stars: farm.wallet.star_pieces })}</Text></View>}
     {tester && <Pressable accessibilityRole="switch" accessibilityState={{ checked: devEntitlement }} onPress={() => { if (devEntitlement) setDevEntitlement(false); else void play.testLevel().then((ok) => { if (ok) setDevEntitlement(true); }); }} style={{ position: 'absolute', right: 20, top: insets.top + 16, zIndex: 1, padding: 12, backgroundColor: '#FFFAF2', borderRadius: 20 }}><Text>{t('planet.devEntitlement', { level: growth.level })}</Text></Pressable>}
     <View style={{ flex: 1 }} accessible accessibilityLabel={t('planet.a11y', { n: placements.length })} accessibilityActions={walking ? Object.keys(walkActions).map((name) => ({ name, label: t(`planet.${name}`) })) : [{ name: 'increment', label: t('planet.right') }, { name: 'decrement', label: t('planet.left') }, { name: 'zoomIn', label: t('planet.zoomIn') }, { name: 'zoomOut', label: t('planet.zoomOut') }]} onAccessibilityAction={(event) => { const name = event.nativeEvent.actionName; if (name in walkActions) stride(walkActions[name as keyof typeof walkActions], 0.3); else if (name === 'increment' || name === 'decrement') updateCamera(drag(cameraRef.current, name === 'increment' ? 30 : -30, 0)); else if (name === 'zoomIn' || name === 'zoomOut') updateCamera(pinch(cameraRef.current, name === 'zoomIn' ? 1.2 : 1 / 1.2)); }} {...surface.panHandlers}>
-      {active && <ArumiActionContext.Provider value={play.held ? 'carry' : action}><PlanetScene scene={{ theme: themes.potato, timeOfDay, camera }} reducedMotion={reducedMotion} scale={growth.scale} placements={[...rendered, ...plotRendered]} walker={walker} walkBlend={walkBlend} outfit={userId ? farm.worn[userId] : undefined} objects={<>
+      {active && <ArumiActionContext.Provider value={play.held ? 'carry' : action}><ArumiEmoteContext.Provider value={emotes.mine}><PlanetScene scene={{ theme: themes.potato, timeOfDay, camera }} reducedMotion={reducedMotion} scale={growth.scale} placements={[...rendered, ...plotRendered]} walker={walker} walkBlend={walkBlend} outfit={userId ? farm.worn[userId] : undefined} objects={<>
         <TapProbe probe={tapProbe} />
         {marker && <SurfaceAnchor {...coordinates(marker)} surfaceScale={growth.scale}><mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}><ringGeometry args={[0.05, 0.08, 24]} /><meshBasicMaterial color="#F6C85D" /></mesh></SurfaceAnchor>}
         {badSpot && <SurfaceAnchor {...coordinates(badSpot)} surfaceScale={growth.scale}><mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}><ringGeometry args={[0.17, 0.2, 32]} /><meshBasicMaterial color="#CE514A" /></mesh></SurfaceAnchor>}
         {candidate && <SurfaceAnchor {...coordinates(candidate)} heading={yaw} surfaceScale={growth.scale}><mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.025, 0]}><ringGeometry args={[0.17, 0.21, 32]} /><meshBasicMaterial color={validity === 'ok' ? '#47A56A' : '#CE514A'} /></mesh>{play.held && <group scale={0.7}><SampleObject asset={play.held.item.asset_id} preview /></group>}</SurfaceAnchor>}
         {play.held && <group position={localPose.position} quaternion={localPose.quaternion}><group position={[0, 0.28, 0.3]} scale={0.5}><SampleObject asset={play.held.item.asset_id} /></group></group>}
-        {partners.map((partner) => <PartnerAvatar key={partner.userId} partner={partner} carriedAsset={play.items.find((item) => item.id === partner.carriedItemId)?.asset_id} scale={growth.scale} reducedMotion={reducedMotion} />)}
-      </>} /></ArumiActionContext.Provider>}
+        {partners.map((partner) => <PartnerAvatar key={partner.userId} partner={partner} carriedAsset={play.items.find((item) => item.id === partner.carriedItemId)?.asset_id} scale={growth.scale} reducedMotion={reducedMotion} emote={emotes.partner} />)}
+      </>} /></ArumiEmoteContext.Provider></ArumiActionContext.Provider>}
     </View>
+    {active && <EmoteOverlay emotes={emotes} />}
     {/* box-none: the gaps between buttons still reach the planet, so the ground behind the controls can be tapped. */}
-    {!bag && !creating && !sheet && <View pointerEvents="box-none" style={{ position: 'absolute', left: 14, right: 14, bottom: clearance + 12, alignItems: 'center', gap: 6 }}>
+    {!bag && !creating && !sheet && !noting && <View pointerEvents="box-none" style={{ position: 'absolute', left: 14, right: 14, bottom: clearance + 12, alignItems: 'center', gap: 6 }}>
       {/* The round walk button sits at the planet's lower right, above the controls and the dock. */}
       {!top && !play.held && <Pressable accessibilityRole="button" accessibilityLabel={t(walking ? 'planet.overview' : 'planet.walk')} onPress={() => setWalking(!walking)} style={{ alignSelf: 'flex-end', width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFAF2' }}><Text style={{ fontSize: 11, fontWeight: '700', textAlign: 'center', color: '#3F2D22' }}>{t(walking ? 'planet.overview' : 'planet.walk')}</Text></Pressable>}
       {/* Notices sit on a paper chip so they stay readable over the night sky and the planet alike. */}
-      {(partners.length > 0 || !!recentItem || !!play.error || !!farm.error || !!notice || !!blocked || farming || !!nearPlot || (!top && !!nearby && !play.held) || (walking && !nearby && !play.held) || !!candidate) && <View style={{ alignItems: 'center', gap: 2, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14, backgroundColor: '#FFFAF2' }}>
+      {(partners.length > 0 || !!emotes.notice || !!recentItem || !!play.error || !!farm.error || !!notice || !!blocked || farming || !!nearPlot || (!top && !!nearby && !play.held) || (walking && !nearby && !play.held) || !!candidate) && <View style={{ alignItems: 'center', gap: 2, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14, backgroundColor: '#FFFAF2' }}>
         {partners.length > 0 && <Text accessibilityLiveRegion="polite">{t('planet.playPartnerHere')}</Text>}
+        {!!emotes.notice && <Text accessibilityLiveRegion="polite">{emotes.notice}</Text>}
         {recent && recentItem && <Text accessibilityLiveRegion="polite">{t(`planet.trace.${recent.action}`, objectName(t(`planet.item.${recentItem.asset_id}`)))}</Text>}
         {!!play.error && <Text accessibilityLiveRegion="polite">{t(play.error)}</Text>}
         {!!blocked && <Text accessibilityLiveRegion="polite">{t(blocked)}</Text>}
@@ -345,6 +353,7 @@ export function PlanetScreen({ spaceId, anniversary, timeZone, now }: { spaceId:
         {tester && !play.held && button(t('planet.devPlace'), () => void createSample(), !play.online || !sampleSpot)}
         {tester && !play.held && button(t('planet.devStar'), () => void farm.testStar(), !play.online)}
         {tester && !play.held && button(t('planet.create'), () => { setWalking(false); setCreating(true); }, !play.online || !sampleSpot)}
+        {!top && !play.held && button(t('planet.noteOpen'), () => setNoting(true))}
         {button(t(top ? 'planet.playWalking' : 'planet.playTop'), changeMode)}
         {play.held && <>{button(t('planet.playRotateLeft'), () => setYaw((value) => (value + 315) % 360))}{button(t('planet.playRotate'), () => setYaw((value) => (value + 45) % 360))}{button(t('planet.playPut'), () => { if (candidate) void play.commit(candidate, yaw); }, validity !== 'ok' || !play.online)}{button(t('planet.playCancel'), () => void play.cancel())}</>}
       </View>
@@ -352,6 +361,7 @@ export function PlanetScreen({ spaceId, anniversary, timeZone, now }: { spaceId:
       {/* Focus modes (carrying an object) hide the dock, as DS06 asks. */}
       {!play.held && <PlanetDock selected={dockSelected} onSelect={selectDock} disabled={play.loaded ? [] : ['bag']} />}
     </View>}
+    <EmoteSheet visible={noting} emotes={emotes} onClose={() => setNoting(false)} />
     {creating && <DevCreatePanel onClose={() => setCreating(false)} onPlace={createSample} canPlace={!!sampleSpot} />}
     <ShopSheet visible={sheet === 'decorate'} online={play.online} potatoes={farm.wallet?.potatoes ?? 0} stars={farm.wallet?.star_pieces ?? 0} owned={new Set(play.items.map((item) => item.asset_id))} prices={farm.prices} onClose={() => setSheet(null)}
       onBuy={async (asset, requestId) => { if (await farm.buy(asset, requestId)) setNotice(t('planet.shop.bought', objectName(t(`planet.item.${asset}`)))); }} onExchange={(requestId) => farm.exchange(requestId)} />

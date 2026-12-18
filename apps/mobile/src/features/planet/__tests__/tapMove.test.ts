@@ -36,9 +36,10 @@ describe('a tap ray', () => {
     expect(pick(ground, { object: node({}, node({ itemId: 'behind' })), point: [0, 0, -1] })).toEqual({ position: [0, 0, 1] });
   });
 
-  it('picks an item or plot in front of the ground and passes through untagged meshes', () => {
+  it('picks an item, plot or Aroomi in front of the ground and passes through untagged meshes', () => {
     expect(pick({ object: node({}, node({ itemId: 'front' })), point: [0, 0, 1.2] }, ground)).toEqual({ itemId: 'front' });
     expect(pick({ object: node({ plotId: 'plot' }), point: [0, 0, 1.2] }, ground)).toEqual({ plotId: 'plot' });
+    expect(pick({ object: node({}, node({ arumi: 'me' })), point: [0, 0, 1.2] }, ground)).toEqual({ arumi: 'me' });
     expect(pick({ object: node({}), point: [0, 0, 1.5] }, { object: ground.object, point: [0, 0, 1.3] })).toEqual({ position: [0, 0, 1] });
   });
 

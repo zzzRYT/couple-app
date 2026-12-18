@@ -14,17 +14,18 @@ export function headingTo(walker: Walker, target: SurfaceVector): { direction: n
   return { direction: Math.atan2(local[0]!, -local[2]!), arc: Math.acos(Math.max(-1, Math.min(1, local[1]!))) };
 }
 
-export type TapTarget = { itemId: string } | { plotId: string } | { position: SurfaceVector };
+export type TapTarget = { itemId: string } | { plotId: string } | { arumi: string } | { position: SurfaceVector };
 
 /**
- * The tapped target from hits ordered nearest first: a placed item or farm plot in front of the ground, otherwise the visible ground point.
- * The first terrain hit hides everything behind it; anything else (Aroomi, previews) lets the tap fall through.
+ * The tapped target from hits ordered nearest first: a placed item, farm plot or Aroomi in front of the ground, otherwise the visible ground point.
+ * The first terrain hit hides everything behind it; anything else (previews) lets the tap fall through.
  */
 export function pickTarget<P>(hits: ReadonlyArray<{ object: Object3D; point: P }>, toPlanet: (point: P) => Vec3): TapTarget | null {
   for (const hit of hits) {
     for (let node: Object3D | null = hit.object; node; node = node.parent) {
       if (typeof node.userData.itemId === 'string') return { itemId: node.userData.itemId };
       if (typeof node.userData.plotId === 'string') return { plotId: node.userData.plotId };
+      if (typeof node.userData.arumi === 'string') return { arumi: node.userData.arumi };
     }
     if (hit.object.userData.ground) {
       const [x, y, z] = toPlanet(hit.point); const length = Math.hypot(x, y, z);

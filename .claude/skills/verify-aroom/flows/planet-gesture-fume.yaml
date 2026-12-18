@@ -1,0 +1,12 @@
+appId: com.jinjinstar.aroom.dev
+---
+- tapOn: "마음 전하기"
+- scrollUntilVisible:
+    element: "씩씩"
+    direction: DOWN
+# The first tap after a scroll is lost on the iOS 26.5 simulator, so one tap goes to the section header.
+- tapOn: "아루미 몸짓"
+- tapOn: "씩씩"
+- extendedWaitUntil:
+    visible: "마음 전하기"
+    timeout: 30000
